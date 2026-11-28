@@ -6,15 +6,17 @@ test('quick start builds a plan in a few taps and the first-week guide appears',
   await expect(page.locator('#onb')).toBeVisible();
   await page.click('[data-a="obquick"]');
   const steps = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 7; i++) {
     const st = await page.evaluate(() => OB_STEPS[UI.ob.step]); steps.push(st);
     if (st === 'review') break;
+    if (st === 'skills') await page.click('#onb [data-a="obtog"][data-v="grip"]');
     await page.click('#onb [data-a="obnext"]');
   }
-  expect(steps).toEqual(['goal', 'schedule', 'equip', 'inj', 'review']);
+  expect(steps).toEqual(['goal', 'schedule', 'equip', 'inj', 'skills', 'review']);
   await Promise.all([page.waitForEvent('load'), page.click('#onb [data-a="obfinish"]')]);
   await page.waitForFunction(() => typeof fwCard === 'function');
   expect(await page.evaluate(() => !!S.prof && Object.keys(S.prof.plan.tpls).length > 0)).toBe(true);
+  expect(await page.evaluate(() => skillCfg())).toEqual({ focus: ['grip'], mode: 'section', mins: 10 });
   await page.evaluate(() => { UI.tab = 'home'; rerender(); });
   await expect(page.locator('.fwg')).toContainText('Your first week');
   await expect(page.locator('.fwg .fwi.ok')).toContainText('Build your plan');

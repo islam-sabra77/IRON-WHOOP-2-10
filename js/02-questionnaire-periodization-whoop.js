@@ -2,10 +2,10 @@
 /* =====================================================================
    WELCOME QUESTIONNAIRE + ASSESSMENT
    ===================================================================== */
-const OB_STEPS=['welcome','about','goal','exp','schedule','equip','inj','test1','test2','stack','suppq','review'],OB_FULL=OB_STEPS.slice(),OB_QUICK=['welcome','goal','schedule','equip','inj','review'];
+const OB_STEPS=['welcome','about','goal','exp','schedule','equip','inj','skills','test1','test2','stack','suppq','review'],OB_FULL=OB_STEPS.slice(),OB_QUICK=['welcome','goal','schedule','equip','inj','skills','review'];
 function obFull(){OB_STEPS.length=0;OB_FULL.forEach(x=>OB_STEPS.push(x))}
 function obQuick(){OB_STEPS.length=0;OB_QUICK.forEach(x=>OB_STEPS.push(x));UI.ob.quick=true;if(UI.fresh){UI.ob.a.supps='starter';UI.ob.a.habits='starter'}UI.ob.step=1;drawOb()}
-function obDefaults(){const p=S.prof&&S.prof.ans;return p?JSON.parse(JSON.stringify(p)):{name:'',age:'',weight:'',goal:'muscle',exp:1,days:[0,1,3,4],longDay:6,len:60,weeks:12,start:addD(sunOf(todayS()),8),equip:'gym',cardio:'walk',inj:[],side:'none',pushups:'',squats:'',plank:'',toe:2,overhead:3,deepsq:3,balL:'',balR:'',supps:UI.fresh?'quiz':'keep',habits:UI.fresh?'starter':'keep'}}
+function obDefaults(){const p=S.prof&&S.prof.ans;return p?JSON.parse(JSON.stringify(p)):{name:'',age:'',weight:'',goal:'muscle',exp:1,days:[0,1,3,4],longDay:6,len:60,weeks:12,start:addD(sunOf(todayS()),8),equip:'gym',cardio:'walk',inj:[],skills:[],skillMode:'section',skillMins:10,side:'none',pushups:'',squats:'',plank:'',toe:2,overhead:3,deepsq:3,balL:'',balR:'',supps:UI.fresh?'quiz':'keep',habits:UI.fresh?'starter':'keep'}}
 function openOnboarding(){obFull();UI.ob={step:UI.fresh?0:1,a:obDefaults()};drawOb();document.getElementById('onb').classList.remove('hide');document.body.style.overflow='hidden'}
 function closeOnboarding(){document.getElementById('onb').classList.add('hide');document.body.style.overflow='';UI.ob=null}
 const ch=(f,v,label,sub,multi)=>{const a=UI.ob.a;const on=multi?(a[f]||[]).includes(v):a[f]==v;return`<button class="obopt ${on?'on':''}" data-a="${multi?'obtog':'obpick'}" data-f="${f}" data-v="${v}"><b>${label}</b>${sub?`<span>${sub}</span>`:''}</button>`};
@@ -24,6 +24,7 @@ function drawOb(){
     <label class="fl2">Session length</label><div class="obrow">${ch('len',45,'45 min')}${ch('len',60,'60 min')}${ch('len',90,'75–90 min')}</div>
     <div class="grid2"><div><label class="fl2">Start date</label><input type="date" data-in="ob" data-f="start" value="${a.start}"></div><div><label class="fl2">Plan length</label><select data-in="ob" data-f="weeks">${[8,12,16].map(w=>`<option value="${w}" ${+a.weeks===w?'selected':''}>${w} weeks</option>`).join('')}</select></div></div>`;
   if(st==='equip')h=head('Equipment','Where will you usually train?')+ch('equip','gym','🏢 Full gym','Machines, cables, barbells and dumbbells')+ch('equip','home','🏠 Home: dumbbells and a bench','Plus resistance bands')+ch('equip','bw','🎒 Bodyweight and bands','No weights, train anywhere')+`<label class="fl2" style="margin-top:12px">Favorite cardio</label><div class="obrow wrap">${[['walk','🚶 Walking'],['bike','🚴 Bike'],['row','🚣 Rower'],['ell','⛷️ Elliptical'],['run','🏃 Running'],['swim','🏊 Swimming']].map(([v,l])=>ch('cardio',v,l)).join('')}</div>`;
+  if(st==='skills'&&typeof skillObHTML==='function')h=skillObHTML(head,ch);
   if(st==='inj')h=head('Injuries and limits','Pick any area that hurts, was injured, or you need to protect. IRON removes risky moves and adds targeted mobility.')+`<div class="obrow wrap">${Object.keys(INJ).map(k=>ch('inj',k,INJ[k],'',true)).join('')}</div>${!(a.inj||[]).length?'<p class="muted" style="font-size:13px">None selected: great, no restrictions.</p>':''}
     <label class="fl2" style="margin-top:12px">Weaker or previously injured side?</label><div class="obrow">${ch('side','none','No difference')}${ch('side','left','Left')}${ch('side','right','Right')}</div><p class="muted" style="font-size:13px">Single-leg and single-arm moves then start with that side.</p>`;
   if(st==='test1')h=head('Quick strength test','Do these after a short warm-up. Be honest, there\u2019s no wrong answer. Leave blank to skip.')+`<div class="obtest"><b>1. Push-ups</b><span>Max strict push-ups in one go, chest to fist height. Knees down counts as half.</span>${inp('pushups','','e.g. 18','number','reps')}</div>
@@ -356,7 +357,7 @@ function cardioBase(d){
   if(t.k==='rest')return null;
   if(t.k==='travel')return{mins:readyOf(d)==='r'?20:t.cardio.mins,m:readyOf(d)==='r'?'Easy walk outside or in the hotel':'Low-impact bodyweight circuit',z:readyOf(d)==='r'?'z2':'circ',moves:t.cardio.moves};
   if(readyOf(d)==='r')return{mins:30,m:'Easy walk or bike',z:'z2'};
-  const used=(mobSecs(d)+warmSecs(d)+strSecs(d)+coreSecs(d)+(typeof stretchSecs==='function'?stretchSecs(d):0))/60;
+  const used=(mobSecs(d)+warmSecs(d)+strSecs(d)+coreSecs(d)+(typeof stretchSecs==='function'?stretchSecs(d):0)+(typeof skillSecs==='function'?skillSecs(d):0))/60;
   const PP=(S.custom&&S.custom.target)?S.custom:(S.prof&&S.prof.plan),tgt=PP?PP.target:84,rgc=PP?PP.cardioRange:[10,20];const mins=Math.max(rgc[0],Math.min(rgc[1],Math.round(tgt-used)));
   const wi=weekInt(d);if(t.cardio.z==='int'&&((wi&&wi.lvl==='ease')||readyOf(d)==='y'))return{mins,m:'Zone 2 instead of intervals (recovery is low)',z:'z2'};
   return{mins,m:t.cardio.m,z:t.cardio.z};
@@ -366,7 +367,7 @@ function cardioPhases(c){
   if(c.z==='circ'){const p=[];const n=c.mins;for(let i=0;i<n;i++){p.push({l:c.moves[i%c.moves.length]+' ('+(i+1)+'/'+n+')',s:40});if(i<n-1)p.push({l:'Easy breathing',s:20})}return p}
   return[{l:c.z==='free'?(c.m||'Cardio'):'Zone 2',s:c.mins*60}];
 }
-function estimate(d){const m=mobSecs(d)/60,w=warmSecs(d)/60,s=strSecs(d)/60,c=coreSecs(d)/60,st=typeof stretchSecs==='function'?stretchSecs(d)/60:0,cd=cardioFor(d);return{m,w,s,c,st,cd:cd?cd.mins:0,total:m+w+s+c+st+(cd?cd.mins:0)}}
+function estimate(d){const m=mobSecs(d)/60,w=warmSecs(d)/60,s=strSecs(d)/60,c=coreSecs(d)/60,st=typeof stretchSecs==='function'?stretchSecs(d)/60:0,sk=typeof skillSecs==='function'?skillSecs(d)/60:0,cd=cardioFor(d);return{m,w,s,c,st,sk,cd:cd?cd.mins:0,total:m+w+s+c+st+sk+(cd?cd.mins:0)}}
 
 /* ---------- logs ---------- */
 function L(d){return S.logs[d]||(S.logs[d]={})}
@@ -374,16 +375,17 @@ function slotLog(d,slot,ex,n){const l=L(d);let o=l[slot];if(!o||o.ex!==ex){o=l[s
 function isChk(d,k){return!!(S.logs[d]&&S.logs[d]._x&&S.logs[d]._x[k])}
 function setChk(d,k,v){const l=L(d);l._x=l._x||{};if(v)l._x[k]=1;else delete l._x[k]}
 function units(d){
-  const k=tplOf(d);const r={mob:[0,0],wu:[0,0],str:[0,0],core:[0,0],cardio:[0,0],st:[0,0]};if(!k)return r;
+  const k=tplOf(d);const r={mob:[0,0],wu:[0,0],str:[0,0],core:[0,0],cardio:[0,0],st:[0,0],sk:[0,0]};if(!k)return r;
   mobFor(d).forEach(m=>{r.mob[1]++;if(isChk(d,m.slot))r.mob[0]++});
   warmFor(d).forEach(m=>{r.wu[1]++;if(isChk(d,m.slot))r.wu[0]++});
   blocksFor(d).forEach(b=>b.items.forEach(it=>{const l=S.logs[d]&&S.logs[d][it.slot];const n=it.rx.sets;r.str[1]+=n;if(l&&l.ex===it.ex)r.str[0]+=l.sets.slice(0,n).filter(s=>s.d).length}));
   coreFor(d).forEach(it=>{const l=S.logs[d]&&S.logs[d][it.slot];const n=it.rx.sets;r.core[1]+=n;if(l&&l.ex===it.ex)r.core[0]+=l.sets.slice(0,n).filter(s=>s.d).length});
   if(cardioFor(d)){r.cardio[1]=1;if(isChk(d,'cardio'))r.cardio[0]=1}
   if(typeof stretchFor==='function')stretchFor(d).forEach(m=>{r.st[1]++;if(isChk(d,m.slot))r.st[0]++});
+  if(typeof skillFor==='function')skillFor(d).forEach(it=>{const l=S.logs[d]&&S.logs[d][it.slot];const n=it.rx.sets;r.sk[1]+=n;if(l&&l.ex===it.ex)r.sk[0]+=l.sets.slice(0,n).filter(s=>s.d).length});
   return r;
 }
-function pctOf(u){const ks=['mob','wu','str','core','cardio','st'].filter(k=>u[k]);const a=ks.reduce((x,k)=>x+u[k][0],0),b=ks.reduce((x,k)=>x+u[k][1],0);return b?a/b:0}
+function pctOf(u){const ks=['mob','wu','str','core','cardio','st','sk'].filter(k=>u[k]);const a=ks.reduce((x,k)=>x+u[k][0],0),b=ks.reduce((x,k)=>x+u[k][1],0);return b?a/b:0}
 const isTraining=k=>k&&T[k]&&(T[k].k==='hiit'||T[k].k==='upper'||T[k].k==='lower'||T[k].k==='full'||T[k].k==='long'||T[k].k==='travel');
 
 /* ---------- progression engine ---------- */

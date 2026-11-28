@@ -98,7 +98,7 @@ function renderTrain(){
   const t=T[k],c=KCOLOR(t.k),u=units(d),pct=pctOf(u),est=estimate(d),ph=phaseOf(d),moved=!!S.moves[d];
   let h='';
   // hero
-  const segs=[['Mob',est.m,u.mob],['Warm',est.w,u.wu],['Strength',est.s,u.str],['Core',est.c,u.core],['Cardio',est.cd,u.cardio],['Stretch',est.st||0,u.st||[0,0]]].filter(s=>s[1]>0.5&&s[2][1]>0);
+  const segs=[['Mob',est.m,u.mob],['Warm',est.w,u.wu],['Strength',est.s,u.str],['Core',est.c,u.core],['Cardio',est.cd,u.cardio],['Skills',est.sk||0,u.sk||[0,0]],['Stretch',est.st||0,u.st||[0,0]]].filter(s=>s[1]>0.5&&s[2][1]>0);
   h+=`<section class="hero" style="--c:${c}">
     <div class="big-pct disp num">${Math.round(pct*100)}%<small>done</small></div>
     <div class="when">${nice(d)}</div>
@@ -143,6 +143,8 @@ function renderTrain(){
     h+=secHead('S','Strength',c,u.str,mins(est.s),'','str');
     h+=isCol('str')?csum(blocks.flatMap(b=>b.items.map((it,i)=>({l:b.label+(b.items.length>1?i+1:''),n:E[it.ex].n,a:setsDone(d,it),b:it.rx.sets}))),c,'str'):blocks.map(b=>blockHTML(d,b,c)).join('');
   }
+  // skills you chose to improve: own section, or inside strength
+  if(typeof skillHTML==='function')h+=skillHTML(d,u,est);
   // core
   const core=coreFor(d);
   if(core.length){
@@ -165,7 +167,7 @@ function renderTrain(){
   if(t.k!=='rest')h+=`<div class="finish"><button class="cta" style="--c:${S.done[d]?'var(--ok)':c}" data-a="finish">${S.done[d]?IC.check+' Session complete':'Finish session'}</button></div>`;
   v.innerHTML=h;
 }
-const SECS=['mob','wu','str','core','cardio','st'];
+const SECS=['mob','wu','str','core','cardio','st','sk'];
 const CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 const isCol=k=>!!(S.col&&S.col[k]);
 function secHead(letter,name,c,u,time,extra,key){return`<div class="sec ${isCol(key)?'closed':''}"><button class="sechead" style="--c:${c}" data-a="col" data-v="${key}" aria-expanded="${!isCol(key)}"><span class="sq">${letter}</span><h3 class="disp">${name}</h3><span class="cnt num">${u[0]}/${u[1]}${extra?' · '+extra:''}<br>${time}</span><span class="chev">${CHEV}</span></button></div>`}
