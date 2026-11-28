@@ -153,7 +153,7 @@ function rerender(){HISTCACHE=null;INJCACHE={};PHC={};if(typeof homeChrome==='fu
   if(UI.lastTab!==UI.tab){v.classList.remove('fadein');void v.offsetWidth;v.classList.add('fadein');UI.lastTab=UI.tab}}
 function markStart(d){const l=L(d);if(!l._t0){l._t0=Date.now();askAlerts()}if(d===todayS())wakeOn()}
 function checkComplete(d){const u=units(d);if(pctOf(u)>=1&&!S.done[d]){S.done[d]={t:Date.now()};save();wakeOff();UI.fx=null;rerender();finishSheet(d);return true}return false}
-function findItem(d,slot){for(const b of blocksFor(d)){for(let i=0;i<b.items.length;i++)if(b.items[i].slot===slot)return{it:b.items[i],b,idx:i}}const c=coreFor(d);for(let i=0;i<c.length;i++)if(c[i].slot===slot)return{it:c[i],b:{items:c},idx:i};return null}
+function findItem(d,slot){for(const b of blocksFor(d)){for(let i=0;i<b.items.length;i++)if(b.items[i].slot===slot)return{it:b.items[i],b,idx:i}}const c=coreFor(d);for(let i=0;i<c.length;i++)if(c[i].slot===slot)return{it:c[i],b:{items:c},idx:i};if(typeof skillFor==='function'){const k=skillFor(d);for(let i=0;i<k.length;i++)if(k[i].slot===slot)return{it:k[i],b:{items:[k[i]],key:'sk'},idx:0}}return null}
 function toggleSet(d,k,forceOn){
   const[slot,i]=k.split('|');const f=findItem(d,slot);if(!f)return;const it=f.it,e=E[it.ex];
   const o=slotLog(d,slot,it.ex,it.rx.sets),s=o.sets[+i];const on=forceOn?true:!s.d;

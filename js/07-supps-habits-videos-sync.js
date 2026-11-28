@@ -287,6 +287,7 @@ const PAT_NEAR={hpush:['fly','vpush','tri'],fly:['hpush'],vpush:['lat','hpush'],
   shrug:['carry','rear'],carry:['shrug','coreLat'],coreAE:['coreFlex','coreAR'],coreFlex:['coreAE','coreAR'],coreAR:['coreLat','coreAE'],coreLat:['coreAR','carry'],cardio:['power'],power:['cardio','squat']};
 const WU_DRILLS=['bikeWU','marchWU','scapPU','bandPA','bandER','catCamel','worldGreatest','openBook','hip9090','wallSlide'];
 function altsFor(slot,base,cur){
+  if(slot[0]==='k'&&typeof skillAlts==='function'){const k=skillAlts(base,cur);if(k.length)return k}
   const MIN=5,MAX=8,out=[];const add=x=>{if(x&&E[x]&&x!==cur&&x!=='rampUp'&&!out.includes(x))out.push(x)};
   add(base);if(!(typeof XM==='object'&&XM[base]&&!META[base]))(E[base].a||[]).forEach(add);
   const mb=META[base];
@@ -308,7 +309,7 @@ function altsFor(slot,base,cur){
 }
 function swapSheet(slot,base){
   const d=UI.date,cur=exAt(d,slot,base);const alts=altsFor(slot,base,cur);
-  const c=slot[0]==='m'?COLORS.mob:slot[0]==='z'?COLORS.st:slot[0]==='w'?COLORS.warm:slot[0]==='c'?COLORS.core:KCOLOR(T[tplOf(d)].k);
+  const c=slot[0]==='m'?COLORS.mob:slot[0]==='z'?COLORS.st:slot[0]==='w'?COLORS.warm:slot[0]==='c'?COLORS.core:slot[0]==='k'?COLORS.sk:KCOLOR(T[tplOf(d)].k);
   openSheet(`<h4 class="disp">Replace ${esc(E[cur].n)}</h4><p class="muted" style="font-size:14px;margin:0 0 6px">Pick one of these ${alts.length} alternatives that suits your joints and equipment. Choose whether it applies today only or every time this exercise appears. You can undo either.</p>
   ${alts.map(a=>`<div class="opt" style="--c:${c}"><b>${esc(E[a].n)}${a===base?' <span class="pill" style="--c:'+c+'">original</span>':''}</b><span>${esc(cueOf(E[a]))}</span>${typeof xmTarget==='function'&&xmTarget(a)?`<span class="xmt">${IC.target||'◎'} ${esc(xmTarget(a))}</span>`:''}${E[a].p?`<div><span class="chipinj" style="--c:${c}">${esc(protOf(E[a]))}</span></div>`:''}<div class="row2"><button class="mini demo" style="flex:0 0 auto;--c:${c}" data-a="demo" data-e="${a}">${IC.play}</button><button data-a="doswap" data-k="${slot}" data-b="${base}" data-e="${a}" data-s="day">Today only</button><button class="p" data-a="doswap" data-k="${slot}" data-b="${base}" data-e="${a}" data-s="all">Every session</button></div></div>`).join('')}
   <button class="cta ghost" data-a="close">Cancel</button>`);
