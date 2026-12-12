@@ -317,3 +317,33 @@ test('WHOOP connector for Claude: MCP protocol, read-only tools, and the same di
     globalThis.fetch = realFetch; delete process.env.WHOOP_CLIENT_SECRET; delete process.env.IRON_NO_LIMITS;
   }
 });
+
+test('training chat accepts only a question with training numbers, and shares the coach limits', async () => {
+  const ask = await load('ask.mjs');
+  const was = process.env.IRON_NO_LIMITS; process.env.IRON_NO_LIMITS = '1';
+  const week = { from: '2026-11-01', to: '2026-11-07', complete: true, phase: { name: 'Build', cycle: 1, week: 2, of: 6, deload: false, rir: '2' }, sessions: { done: 3, planned: 4 }, volume: { kg: 12000, sets: 60, prevKg: null },
+    prs: [], lifts: [{ lift: 'Bench press', sets: '80×8', e1rm: 101.3, prevE1rm: 99 }], stalled: [], recovery: { avg: 61 }, weekLevel: null, adjustments: [], body: {}, nutrition: { daysLogged: 0 }, injuries: [], goals: [], nextFocus: 'Same weight, +1 rep.' };
+  const context = { today: { date: '2026-11-08', level: 'y', session: 'Upper A', done: false, adjustments: ['Yellow day: lighter session: One set fewer.'] },
+    days: [{ date: '2026-11-08', level: 'y', recovery: 52, hrv: 48, rhr: 55, sleepH: 6.5, sleepPct: 74, strain: 9.1 }], weeks: [week] };
+  const post = (body, k = 'q'.repeat(40)) => ask(new Request('http://x/api/ask', { method: 'POST', headers: { 'x-iron-key': k }, body: JSON.stringify(body) }));
+  let seen = null;
+  globalThis.__ironAsk = async (b) => { seen = b; return 'Your bench e1RM rose from 99 to 101.3 kg.'; };
+  const ok = await post({ question: 'How is my bench going?', context, history: [{ q: 'Hi', a: 'Hello.' }] });
+  assert.equal(ok.status, 200);
+  const j = await ok.json();
+  assert.match(j.answer, /101\.3/);
+  assert.equal(seen.context.weeks[0].lifts[0].lift, 'Bench press');
+  assert.equal(seen.history.length, 1);
+  assert.equal((await post({ question: 'x?', context }, 'short')).status, 401);
+  assert.equal((await post({ question: 'Why?', context: { ...context, notes: 'my private diary' } })).status, 400); // only the known shape
+  assert.equal((await post({ question: 'q'.repeat(501), context })).status, 400);
+  assert.equal((await post({ question: 'Why?', context, history: Array(4).fill({ q: 'a', a: 'b' }) })).status, 400);
+  assert.equal((await post({ question: 'Why?', context: { ...context, weeks: [] } })).status, 400);
+  for (let i = 0; i < 9; i++) assert.equal((await post({ question: 'Again?', context })).status, 200);
+  assert.equal((await post({ question: 'One more?', context })).status, 429); // 10 a day per device
+  globalThis.__ironAsk = async () => null;
+  assert.equal((await post({ question: 'Why?', context }, 'r'.repeat(40))).status, 422);
+  delete globalThis.__ironAsk;
+  assert.equal((await post({ question: 'Why?', context }, 's'.repeat(40))).status, process.env.ANTHROPIC_API_KEY ? 200 : 501);
+  if (was == null) delete process.env.IRON_NO_LIMITS; else process.env.IRON_NO_LIMITS = was;
+});

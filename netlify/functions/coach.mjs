@@ -7,35 +7,12 @@ import { z } from 'zod';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { getStore } from '@netlify/blobs';
 import { rateLimit, aiBudget } from '../lib/guard.mjs';
+import { Week } from '../lib/week-schema.mjs';
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const hash = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map((b) => b.toString(16).padStart(2, '0')).join('');
 
-// The request is checked against this exact shape, so the route can only be used for a training week.
-const n = () => z.number().finite().nullable().optional();
-const s = (max) => z.string().max(max);
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const Week = z.strictObject({
-  lang: z.enum(['en', 'ar']).optional(),
-  units: z.enum(['kg', 'lb']).optional(),
-  from: date, to: date, complete: z.boolean(),
-  goal: s(20).optional(), level: n(),
-  phase: z.strictObject({ name: s(40), cycle: z.number().int(), week: z.number().int(), of: z.number().int(), deload: z.boolean(), rir: s(4) }),
-  sessions: z.strictObject({ done: z.number().int(), planned: z.number().int() }),
-  volume: z.strictObject({ kg: z.number().finite(), sets: z.number().int(), prevKg: n() }),
-  prs: z.array(z.strictObject({ lift: s(60), e1rm: z.number().finite(), up: z.number().finite() })).max(8),
-  lifts: z.array(z.strictObject({ lift: s(60), sets: s(80), e1rm: z.number().finite(), prevE1rm: n() })).max(12),
-  stalled: z.array(z.strictObject({ lift: s(60), sessions: z.number().int() })).max(5),
-  recovery: z.strictObject({ avg: n(), prevAvg: n(), redDays: n(), sleepH: n(), dayStrain: n(), hrv: n(), rhr: n() }),
-  weekLevel: z.enum(['push', 'ease', 'normal']).nullable(),
-  adjustments: z.array(s(160)).max(8),
-  body: z.strictObject({ weightKg: n(), changeKg: n(), fatPct: n() }),
-  nutrition: z.strictObject({ proteinG: n(), proteinTargetG: n(), kcal: n(), kcalTarget: n(), daysLogged: z.number().int() }),
-  supplementsPct: n(), habitsPct: n(),
-  injuries: z.array(s(30)).max(6),
-  goals: z.array(z.strictObject({ name: s(60), pct: z.number().finite(), eta: s(12).nullable() })).max(4),
-  nextFocus: s(300),
-});
+// The request is checked against this exact shape (netlify/lib/week-schema.mjs), so the route can only be used for a training week.
 const Review = z.object({
   headline: z.string().describe('One sentence that sums up the week, under 20 words'),
   wins: z.array(z.string()).describe('1 to 3 things that went well, each one sentence with the number that shows it'),
