@@ -40,7 +40,7 @@ async function reviewWeek(week) {
   if (globalThis.__ironCoach) return globalThis.__ironCoach(week);
   const client = new Anthropic();
   const r = await client.beta.messages.parse({
-    model: 'claude-opus-5-5', max_tokens: 8000,
+    model: 'claude-sonnet-5-5', max_tokens: 8000,
     betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
     output_config: { effort: 'low', format: betaZodOutputFormat(Review) },
     system: SYSTEM,
