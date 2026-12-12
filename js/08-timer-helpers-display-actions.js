@@ -196,7 +196,7 @@ document.addEventListener('click',ev=>{
   case'wrange':UI.wrange=+el.dataset.v;renderWhoop();break;
   case'wdemo':UI.wdemo=!UI.wdemo;UI.wday=null;rerender();break;
   case'wconnect':S.whoop.pending=Date.now();save();location.href='/api/whoop-login?k='+wKey();break;
-  case'wdisconnect':(async()=>{try{await fetch('/api/whoop-logout',{method:'POST',headers:{'x-iron-key':S.whoop.key||''}})}catch(e){}S.whoop.connected=false;save();closeSheet();rerender();toast('WHOOP disconnected')})();break;
+  case'wdisconnect':(async()=>{try{await fetch('/api/whoop-logout',{method:'POST',headers:{'x-iron-key':S.whoop.key||''}})}catch(e){}S.whoop.connected=false;S.whoop.key='';save();closeSheet();rerender();toast('WHOOP disconnected')})();break;
   case'wauto':S.whoop.auto=!S.whoop.auto;save();rerender();settingsSheet();break;
   case'mob':{const on=!isChk(d,k);setChk(d,k,on);markStart(d);save();delete UI.exo[k];if(!checkComplete(d))rerender();break}
   case'mtimer':{const m=mobFor(d).concat(warmFor(d),typeof stretchFor==='function'?stretchFor(d):[]).find(x=>x.slot===k);const e=E[m.ex];const mc=m.kind==='wu'?COLORS.warm:m.kind==='st'?COLORS.st:COLORS.mob;const ph=e.u?[{l:'Left side',s:m.dose,c:mc},{l:'Right side',s:m.dose,c:mc}]:[{l:e.n,s:m.dose,c:mc}];startTimer(e.n,ph,()=>{setChk(d,k,1);save();if(!checkComplete(d))rerender()});break}

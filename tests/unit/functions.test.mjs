@@ -268,3 +268,52 @@ test('WHOOP stays connected through temporary errors; only a revoked login disco
     globalThis.fetch = realFetch; delete process.env.WHOOP_CLIENT_SECRET; delete process.env.IRON_NO_LIMITS;
   }
 });
+
+test('WHOOP connector for Claude: MCP protocol, read-only tools, and the same disconnect rules', async () => {
+  const mcp = await load('whoop-mcp.mjs');
+  const realFetch = globalThis.fetch;
+  process.env.WHOOP_CLIENT_SECRET = 'test-secret';
+  process.env.IRON_NO_LIMITS = '1';
+  const dev = 'm'.repeat(64), store = globalThis.__ironStore('whoop');
+  const { hashKey } = await import(pathToFileURL(path.join(root, 'netlify/lib/whoop-token.mjs')).href);
+  const id = 'tok:' + (await hashKey(dev));
+  let tokenMode = 'ok';
+  const DAY = 864e5;
+  const recs = [...Array(10).keys()].map((i) => ({ cycle_id: i, sleep_id: 's' + i, created_at: new Date(Date.now() - i * DAY).toISOString(), score_state: 'SCORED', score: { recovery_score: i === 0 ? 70 : 80, resting_heart_rate: 50, hrv_rmssd_milli: i === 0 ? 80 : 100 } }));
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes('/oauth2/token')) return tokenMode === 'revoked' ? new Response('{"error":"invalid_grant"}', { status: 400 }) : tokenMode === 'down' ? new Response('down', { status: 503 }) : Response.json({ access_token: 'at-new', refresh_token: 'rt-new', expires_in: 3600 });
+    const p = new URL(u).pathname;
+    if (p.endsWith('/v2/recovery')) return Response.json({ records: recs });
+    if (p.endsWith('/body')) return Response.json({ height_meter: 1.8, weight_kilogram: 80, max_heart_rate: 190 });
+    return Response.json({ records: [] });
+  };
+  const rpc = (method, params, k = dev) => mcp(new Request('https://iron.example/api/whoop-mcp' + (k ? '?k=' + k : ''), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }));
+  try {
+    let j = await (await rpc('initialize', { protocolVersion: '2025-06-18' })).json();
+    assert.equal(j.result.serverInfo.name, 'iron-whoop'); assert.ok(j.result.capabilities.tools);
+    j = await (await rpc('tools/list', {})).json();
+    assert.deepEqual(j.result.tools.map((t) => t.name).sort(), ['whoop_body', 'whoop_recovery', 'whoop_sleep', 'whoop_strain', 'whoop_today']);
+    assert.equal((await rpc('ping', {}, '')).status, 401);
+    assert.equal((await mcp(new Request('https://iron.example/api/whoop-mcp?k=' + dev))).status, 405);
+    assert.equal((await mcp(new Request('https://iron.example/api/whoop-mcp?k=' + dev, { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) }))).status, 202);
+    assert.equal((await (await mcp(new Request('https://iron.example/api/whoop-mcp?k=' + dev, { method: 'POST', body: 'not json' }))).json()).error.code, -32700);
+    // Not connected yet
+    j = await (await rpc('tools/call', { name: 'whoop_body', arguments: {} })).json();
+    assert.equal(j.result.isError, true);
+    // Connected: today's readiness matches the app's rules (70% but HRV 20% low -> yellow)
+    await store.setJSON(id, { rt: 'rt-0', at: 'at-0', exp: Date.now() + 3600e3 });
+    j = await (await rpc('tools/call', { name: 'whoop_today', arguments: {} })).json();
+    assert.ok(!j.result.isError, JSON.stringify(j));
+    assert.match(j.result.content[0].text, /"level": "yellow"/);
+    // A WHOOP outage keeps the login; a revoked login removes it
+    tokenMode = 'down'; await store.setJSON(id, { rt: 'rt-0', at: 'at-0', exp: Date.now() - 1 });
+    j = await (await rpc('tools/call', { name: 'whoop_body', arguments: {} })).json();
+    assert.equal(j.result.isError, true); assert.ok(await store.get(id, { type: 'json' }));
+    tokenMode = 'revoked';
+    j = await (await rpc('tools/call', { name: 'whoop_body', arguments: {} })).json();
+    assert.equal(j.result.isError, true); assert.equal(await store.get(id, { type: 'json' }), null);
+  } finally {
+    globalThis.fetch = realFetch; delete process.env.WHOOP_CLIENT_SECRET; delete process.env.IRON_NO_LIMITS;
+  }
+});
