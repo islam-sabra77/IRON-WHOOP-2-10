@@ -85,6 +85,9 @@ test('feedback stores short messages and keeps them private', async () => {
   const list = await (await fb(new Request('http://x/api/feedback?key=k1'))).json();
   assert.equal(list.at(-1).text, 'Timer froze');
   assert.equal(list.at(-1).kind, 'problem');
+  const viaHeader = await (await fb(new Request('http://x/api/feedback', { headers: { 'x-iron-admin': 'k1', 'x-nf-client-connection-ip': '192.0.2.7' } }))).json();
+  assert.equal(viaHeader.at(-1).text, 'Timer froze');
+  assert.equal((await fb(new Request('http://x/api/feedback', { headers: { 'x-iron-admin': 'nope', 'x-nf-client-connection-ip': '192.0.2.7' } }))).status, 403);
   delete process.env.ERROR_LOG_KEY;
 });
 
@@ -191,4 +194,77 @@ test('coach review accepts only a training week and limits each device', async (
   delete globalThis.__ironCoach;
   assert.equal((await post({ week }, 'y'.repeat(40))).status, process.env.ANTHROPIC_API_KEY ? 200 : 501);
   if (was == null) delete process.env.IRON_NO_LIMITS; else process.env.IRON_NO_LIMITS = was;
+});
+
+test('WHOOP stays connected through temporary errors; only a revoked login disconnects', async () => {
+  const data = await load('whoop-data.mjs');
+  const realFetch = globalThis.fetch;
+  process.env.WHOOP_CLIENT_SECRET = 'test-secret';
+  process.env.IRON_NO_LIMITS = '1';
+  const dev = 'w'.repeat(64), store = globalThis.__ironStore('whoop');
+  const { hashKey } = await import(pathToFileURL(path.join(root, 'netlify/lib/whoop-token.mjs')).href);
+  const id = 'tok:' + (await hashKey(dev));
+  let tokenMode = 'ok', tokenHits = 0, apiMode = 'ok';
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.includes('/oauth2/token')) {
+      tokenHits++;
+      const body = Object.fromEntries(new URLSearchParams(init.body));
+      assert.equal(body.scope, 'offline');
+      const fail = (s, b) => new Response(b, { status: s });
+      if (tokenMode === 'down') return fail(503, 'upstream down');
+      if (tokenMode === 'ratelimit') return fail(429, '{"error":"rate_limited"}');
+      if (tokenMode === 'badsecret') return fail(401, '{"error":"invalid_client"}');
+      if (tokenMode === 'revoked') return fail(400, '{"error":"invalid_grant"}');
+      if (tokenMode === 'offline') throw new TypeError('fetch failed');
+      return Response.json({ access_token: 'at-' + tokenHits, refresh_token: 'rt-' + tokenHits, expires_in: 3600 });
+    }
+    const p = new URL(u).pathname;
+    if (apiMode === '500' && p.endsWith('/v2/recovery')) return new Response('oops', { status: 500 });
+    if (apiMode === '429' && p.endsWith('/v2/recovery')) return new Response('slow down', { status: 429 });
+    if (p.endsWith('/v2/recovery')) return Response.json({ records: [{ cycle_id: 1, sleep_id: 's1', created_at: new Date().toISOString(), score_state: 'SCORED', score: { recovery_score: 70, resting_heart_rate: 50, hrv_rmssd_milli: 80 } }] });
+    if (p.endsWith('/v2/activity/workout') && apiMode === 'noworkout') return new Response('', { status: 403 });
+    if (p.includes('/v2/')) return Response.json(p.endsWith('/body') ? { height_meter: 1.8, weight_kilogram: 80, max_heart_rate: 190 } : { records: [] });
+    return new Response('nope', { status: 404 });
+  };
+  const call = () => data(new Request('http://x/api/whoop-data?days=7', { headers: { 'x-iron-key': dev } }));
+  const seed = (exp) => store.setJSON(id, { rt: 'rt-0', at: 'at-0', exp });
+  try {
+    // A fresh login reads data without touching the token endpoint.
+    await seed(Date.now() + 3600e3);
+    let r = await call(); assert.equal(r.status, 200);
+    let j = await r.json(); assert.equal(j.records[0].rec, 70); assert.equal(j.workoutAccess, true); assert.equal(j.body.weight, 80);
+    assert.equal(tokenHits, 0);
+    // Expired access token + every kind of temporary failure: 502, login kept unchanged.
+    for (const mode of ['down', 'ratelimit', 'badsecret', 'offline']) {
+      tokenMode = mode; await seed(Date.now() - 1);
+      r = await call(); assert.equal(r.status, 502, mode);
+      assert.equal((await r.json()).connected, true, mode);
+      assert.equal((await store.get(id, { type: 'json' })).rt, 'rt-0', mode);
+    }
+    // A missing client secret is a setup problem, not a dead login.
+    tokenMode = 'ok'; delete process.env.WHOOP_CLIENT_SECRET; await seed(Date.now() - 1);
+    assert.equal((await call()).status, 502); assert.ok(await store.get(id, { type: 'json' }));
+    process.env.WHOOP_CLIENT_SECRET = 'test-secret';
+    // WHOOP outages on the data itself keep the login too.
+    for (const mode of ['500', '429']) {
+      apiMode = mode; await seed(Date.now() + 3600e3);
+      assert.equal((await call()).status, 502, mode); assert.ok(await store.get(id, { type: 'json' }), mode);
+    }
+    apiMode = 'ok';
+    // A successful refresh saves the rotated token before it is used.
+    await seed(Date.now() - 1);
+    assert.equal((await call()).status, 200);
+    assert.match((await store.get(id, { type: 'json' })).rt, /^rt-\d+$/); assert.notEqual((await store.get(id, { type: 'json' })).rt, 'rt-0');
+    // Missing workout permission is reported, not treated as a disconnect.
+    apiMode = 'noworkout'; await seed(Date.now() + 3600e3);
+    r = await call(); assert.equal(r.status, 200); assert.equal((await r.json()).workoutAccess, false);
+    apiMode = 'ok';
+    // Only an explicit invalid_grant removes the saved login.
+    tokenMode = 'revoked'; await seed(Date.now() - 1);
+    r = await call(); assert.equal(r.status, 401); assert.equal((await r.json()).connected, false);
+    assert.equal(await store.get(id, { type: 'json' }), null);
+  } finally {
+    globalThis.fetch = realFetch; delete process.env.WHOOP_CLIENT_SECRET; delete process.env.IRON_NO_LIMITS;
+  }
 });

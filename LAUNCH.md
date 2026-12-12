@@ -13,7 +13,7 @@ Netlify → Site configuration → Environment variables:
 | `ANTHROPIC_API_KEY` | InBody reading, Arabic translations, meal-photo estimates, AI coach review | Without it those features turn themselves off. |
 | `OURA_CLIENT_ID`, `OURA_CLIENT_SECRET` | Oura connect | Create an app at cloud.ouraring.com/oauth/applications with redirect URI `https://<your site>/api/oura-callback`. Without them the Oura button explains it isn't set up yet. |
 | `AI_MONTHLY_CAP` | Cost control | Max paid AI calls per month across all users (default 3000). |
-| `ERROR_LOG_KEY` | Reading error reports and feedback | Any long random string. Read with `/api/log-error?key=…` and `/api/feedback?key=…`. |
+| `ERROR_LOG_KEY` | Reading error reports and feedback | Any long random string. Open `https://<your-site>/admin.html` and enter it to see feedback and error reports by date. |
 
 ## 2. WHOOP (before other people connect)
 

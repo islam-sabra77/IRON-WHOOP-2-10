@@ -1,6 +1,6 @@
 // In-app feedback: ideas, problems and praise.
 //   POST /api/feedback  body { kind, text, tab, v, ua }
-//   GET  /api/feedback?key=<ERROR_LOG_KEY>  -> latest 300 messages (same key as error reports)
+//   GET  /api/feedback  header x-iron-admin: <ERROR_LOG_KEY>  -> latest 300 messages (read them at /admin.html)
 import { getStore } from '@netlify/blobs';
 import { rateLimit } from '../lib/guard.mjs';
 
@@ -9,7 +9,8 @@ export default async (req) => {
   { const lim = await rateLimit(getStore('limits'), req, 'feedback', 5, 30); if (lim) return lim; }
   const store = getStore('feedback');
   if (req.method === 'GET') {
-    const key = new URL(req.url).searchParams.get('key');
+    // The reports page (admin.html) sends the key in a header; ?key= still works for old links.
+    const key = req.headers.get('x-iron-admin') || new URL(req.url).searchParams.get('key');
     if (!process.env.ERROR_LOG_KEY || key !== process.env.ERROR_LOG_KEY) return json({ error: 'forbidden' }, 403);
     return json((await store.get('recent', { type: 'json' })) || []);
   }
