@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const stores = new Map();
-globalThis.__ironStore = (n) => { if (!stores.has(n)) stores.set(n, new Map()); const m = stores.get(n); return { get: async (k, o) => (m.has(k) ? (o && o.type === 'json' ? JSON.parse(m.get(k)) : m.get(k)) : null), setJSON: async (k, v) => m.set(k, JSON.stringify(v)), delete: async (k) => m.delete(k) }; };
+globalThis.__ironStore = (n) => { if (!stores.has(n)) stores.set(n, new Map()); const m = stores.get(n); return { get: async (k, o) => (m.has(k) ? (o && o.type === 'json' ? JSON.parse(m.get(k)) : m.get(k)) : null), setJSON: async (k, v) => m.set(k, JSON.stringify(v)), delete: async (k) => m.delete(k), list: async (o = {}) => ({ blobs: [...m.keys()].filter((k) => k.startsWith(o.prefix || '')).map((key) => ({ key, etag: '' })), directories: [] }) }; };
 async function load(name) {
   const src = fs.readFileSync(path.join(root, 'netlify/functions', name), 'utf8').replace(/^import \{ getStore \} from '@netlify\/blobs';/m, 'const getStore = (n) => globalThis.__ironStore(n);');
   const dir = path.join(root, 'netlify', '.fn-tmp'); fs.mkdirSync(dir, { recursive: true }); const f = path.join(dir, 'unit-' + name); fs.writeFileSync(f, src);
@@ -346,4 +346,48 @@ test('training chat accepts only a question with training numbers, and shares th
   delete globalThis.__ironAsk;
   assert.equal((await post({ question: 'Why?', context }, 's'.repeat(40))).status, process.env.ANTHROPIC_API_KEY ? 200 : 501);
   if (was == null) delete process.env.IRON_NO_LIMITS; else process.env.IRON_NO_LIMITS = was;
+});
+
+test('user counter: one count per phone and WHOOP account per day, counts only for the report key', async () => {
+  const usage = await load('usage.mjs');
+  const realFetch = globalThis.fetch, was = process.env.IRON_NO_LIMITS, wasKey = process.env.ERROR_LOG_KEY;
+  process.env.IRON_NO_LIMITS = '1'; process.env.ERROR_LOG_KEY = 'report-key';
+  const { hashKey } = await import(pathToFileURL(path.join(root, 'netlify/lib/whoop-token.mjs')).href);
+  const whoop = globalThis.__ironStore('whoop');
+  const fresh = (at) => ({ rt: 'r', at, exp: Date.now() + 600_000 });
+  // two phones on the same WHOOP account, one phone on another account, one phone without WHOOP
+  const wA1 = 'A'.repeat(40), wA2 = 'B'.repeat(40), wC = 'C'.repeat(40);
+  await whoop.setJSON('tok:' + (await hashKey(wA1)), fresh('tokA1'));
+  await whoop.setJSON('tok:' + (await hashKey(wA2)), fresh('tokA2'));
+  await whoop.setJSON('tok:' + (await hashKey(wC)), { rt: 'r', at: 'old', exp: Date.now() - 1000 }); // expired: never refreshed here
+  let profileCalls = 0, tokenCalls = 0;
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.includes('/oauth2/token')) { tokenCalls++; return new Response('{}', { status: 500 }); }
+    if (u.endsWith('/v2/user/profile/basic')) { profileCalls++; const t = init.headers.Authorization; return Response.json({ user_id: t.endsWith('tokA1') || t.endsWith('tokA2') ? 101 : 202, email: 'x@y.z', first_name: 'X' }); }
+    return new Response('no', { status: 404 });
+  };
+  const ping = (id, wk) => usage(new Request('http://x/api/usage', { method: 'POST', headers: { 'x-iron-usage': id, ...(wk ? { 'x-iron-key': wk } : {}) } }));
+  assert.equal((await ping('p1aaaaaaaaaaaaaaaa', wA1)).status, 200);
+  assert.equal((await ping('p1aaaaaaaaaaaaaaaa', wA1)).status, 200); // same phone again today
+  assert.equal((await ping('p2bbbbbbbbbbbbbbbb', wA2)).status, 200);
+  assert.equal((await ping('p3cccccccccccccccc', wC)).status, 200);
+  assert.equal((await ping('p4dddddddddddddddd')).status, 200);
+  assert.equal((await ping('short')).status, 400);
+  assert.equal(profileCalls, 2, 'the WHOOP account is looked up once per phone and only with a fresh token');
+  assert.equal(tokenCalls, 0, 'never refreshes a WHOOP token');
+  const admin = (k) => usage(new Request('http://x/api/usage', { headers: k ? { 'x-iron-admin': k } : {} }));
+  assert.equal((await admin()).status, 403);
+  assert.equal((await admin('wrong')).status, 403);
+  const j = await (await admin('report-key')).json();
+  assert.equal(j.devices.total, 4); assert.equal(j.devices.today, 4); assert.equal(j.devices.d7, 4); assert.equal(j.devices.d30, 4);
+  assert.equal(j.devices.daily.length, 30); assert.equal(j.devices.daily[29].n, 4);
+  assert.equal(j.whoop.total, 1); assert.equal(j.whoop.today, 1); assert.equal(j.whoop.connectedNow, 3);
+  assert.equal(j.since, new Date().toISOString().slice(0, 10));
+  // nothing personal is stored: no raw ids, keys, WHOOP user numbers or profile details
+  const stored = JSON.stringify([...(await globalThis.__ironStore('usage').list()).blobs.map((b) => b.key)]);
+  for (const s of ['p1aaaa', wA1, 'tokA1', '101', 'x@y.z']) assert.ok(!stored.includes(s), 'stores no ' + s);
+  globalThis.fetch = realFetch;
+  if (was == null) delete process.env.IRON_NO_LIMITS; else process.env.IRON_NO_LIMITS = was;
+  if (wasKey == null) delete process.env.ERROR_LOG_KEY; else process.env.ERROR_LOG_KEY = wasKey;
 });

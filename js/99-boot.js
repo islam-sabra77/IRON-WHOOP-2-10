@@ -13,5 +13,7 @@ if(WH_ON&&(S.whoop.connected||S.whoop.pending))whoopSync(false);
 if(syncOn())setTimeout(()=>syncNow(false),800);
 window.addEventListener('online',()=>{if(syncOn())syncNow(false)});
 document.addEventListener('visibilitychange',()=>{if(syncOn()&&document.visibilityState==='hidden'){clearTimeout(SYNC_T);syncNow(false)}if(syncOn()&&document.visibilityState==='visible')syncNow(false);if(document.visibilityState==='visible')remSync(false);if(document.visibilityState==='visible'&&WH_ON&&(S.whoop.connected||S.whoop.pending))whoopSync(false)});
+/* anonymous user count for the owner's reports page: once a day, a random id kept only on this phone (not your sync code or name). With WHOOP connected the server also counts the WHOOP account, as a scrambled id. */
+setTimeout(function(){try{const d=new Date().toISOString().slice(0,10);if(localStorage.getItem('iron-seen')===d||!navigator.onLine)return;let id=localStorage.getItem('iron-usage-id');if(!id){id=crypto.randomUUID().replace(/-/g,'');localStorage.setItem('iron-usage-id',id)}const h={'x-iron-usage':id};if(S.whoop&&S.whoop.connected&&S.whoop.key)h['x-iron-key']=S.whoop.key;fetch('/api/usage',{method:'POST',headers:h,cache:'no-store'}).then(r=>{if(r.ok)localStorage.setItem('iron-seen',d)}).catch(()=>{})}catch(e){/* counting is optional */}},5000);
 window.__S=()=>S;window.__est=estimate;window.__UI=UI;window.__iron={save,rerender,syncNow,syncOn,mergeState};
 

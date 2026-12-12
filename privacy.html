@@ -33,6 +33,9 @@
 <h2>Error reports and feedback</h2>
 <p>If something breaks, IRON sends a short error report (the error message, the screen you were on and the app version). Feedback you send includes only what you write plus the same details. Neither includes your workout or body data.</p>
 
+<h2>Counting users</h2>
+<p>To know how many people use IRON, the app tells the server once a day that this phone opened it, using a random id made on the phone for this purpose only. If WHOOP is connected, the server also notes which WHOOP account it is, as a scrambled (hashed) form of its WHOOP user number. Only these scrambled ids and the days they were seen are kept, never your name, email, WHOOP data or anything you logged, and the owner sees only totals.</p>
+
 <h2>Abuse protection</h2>
 <p>To stop floods of requests, the server keeps short-lived counters for each device, keyed by a scrambled (hashed) form of its IP address. Raw IP addresses are not stored, and counters reset every day.</p>
 

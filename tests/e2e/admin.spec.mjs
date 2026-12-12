@@ -29,3 +29,35 @@ test('reports page explains a wrong key', async ({ page }) => {
   await expect(page.locator('#status')).toContainText('not accepted');
   await expect(page.locator('#login')).toBeVisible();
 });
+
+test('reports page shows anonymous user counts', async ({ page }) => {
+  const now = Date.now(), day = (n) => new Date(now - n * 864e5).toISOString().slice(0, 10);
+  let usageKey = null;
+  await page.route('**/api/feedback*', (r) => r.fulfill({ json: [] }));
+  await page.route('**/api/log-error*', (r) => r.fulfill({ json: [] }));
+  await page.route('**/api/usage*', (r) => { usageKey = r.request().headers()['x-iron-admin']; return r.fulfill({ json: {
+    since: day(20),
+    devices: { total: 12, today: 3, d7: 7, d30: 11, daily: Array.from({ length: 30 }, (_, i) => ({ day: day(29 - i), n: i % 4 })) },
+    whoop: { total: 9, connectedNow: 8, today: 2, d7: 6, d30: 9, daily: [] },
+  } }); });
+  await page.goto('/admin.html');
+  await page.fill('#key', 'secret-key-123');
+  await page.click('#login button[type=submit]');
+  const users = page.locator('#users');
+  await expect(users).toContainText('Phones using IRON');
+  await expect(users.locator('.stats').first().locator('.stat b')).toHaveText(['3', '7', '11', '12']);
+  await expect(users.locator('.stats').nth(1).locator('.stat b')).toHaveText(['6', '9', '9', '8']);
+  await expect(users.locator('.bars i')).toHaveCount(30);
+  expect(usageKey).toBe('secret-key-123');
+});
+
+test('reports page still opens when the user count is missing', async ({ page }) => {
+  await page.route('**/api/feedback*', (r) => r.fulfill({ json: [] }));
+  await page.route('**/api/log-error*', (r) => r.fulfill({ json: [] }));
+  await page.route('**/api/usage*', (r) => r.fulfill({ status: 404, body: 'not found' }));
+  await page.goto('/admin.html');
+  await page.fill('#key', 'secret-key-123');
+  await page.click('#login button[type=submit]');
+  await expect(page.locator('#users')).toContainText('not available yet');
+  await expect(page.locator('#list')).toContainText('Nothing here yet');
+});
