@@ -755,3 +755,32 @@ body.onhome .top .icbtn{background:#23265C;border-color:#2D3170;color:#EEF0FF}
 .mini.on{background:#0891B2;border-color:transparent;color:#fff}
 .sktags{margin:2px 0 8px;font-size:13px;color:var(--mu);font-weight:650}
 .skblend{margin:12px 0 6px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--c)}
+
+/* ---------- why: reasons for every adjustment ---------- */
+.whycard{border-left:6px solid var(--upper);padding-bottom:6px}
+.whyhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.whyhead h4{margin:0}.whyhead span{font-size:13px}
+.whyit{border-left:4px solid var(--c,var(--upper));padding:2px 0 2px 10px;margin:0 0 10px}
+.whyit b{font-weight:800}.whyit p{margin:2px 0 0;font-size:14px}
+.whyit .whybc{color:var(--mu);font-size:13px}.whybc i{font-style:normal;font-weight:800;color:var(--ink)}
+.whyline{display:flex;align-items:center;gap:8px;width:100%;text-align:start;border:0;font:inherit;color:inherit;font-size:13px;margin-top:8px;padding:7px 10px;border-radius:10px;background:color-mix(in srgb,var(--c) 10%,var(--sf2));cursor:pointer}
+.whyline b{flex:0 0 auto;font-weight:800;color:var(--c)}
+.whyline span{flex:1;min-width:0}.whyline em{font-style:normal;color:var(--mu)}
+.whyline u{flex:0 0 auto;text-decoration:none;font-weight:800;color:var(--c)}
+.whybox{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--sf2);border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px}
+.whybox.on{background:color-mix(in srgb,var(--upper) 14%,transparent)}.whybox b{font-weight:800;white-space:nowrap}
+.whyrow{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px}
+.whyrow .pill{flex:0 0 auto;margin-top:2px;white-space:nowrap}
+.whyrow p{margin:2px 0 0;font-size:14px}
+
+/* ---------- AI coach review ---------- */
+.aircard{margin-top:10px;border-left:6px solid var(--upper)}
+.airhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.airhead b{display:flex;align-items:center;gap:6px;font-weight:800}.airhead svg{width:18px;height:18px}
+.airline{font-size:16px;font-weight:700;margin:0 0 10px}
+.airsec{border-left:4px solid var(--c);padding-left:10px;margin:0 0 10px}
+.airsec span{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--c)}
+.airsec ul{margin:4px 0 0;padding-left:18px;font-size:14px}.airsec li{margin:0 0 4px}
+.airfoot{font-size:12px;margin:0}.airerr{color:var(--bad);font-size:14px;font-weight:650;margin:0 0 8px}
+.airwait{margin:0;animation:airpulse 1.4s ease-in-out infinite}
+@keyframes airpulse{50%{opacity:.45}}
