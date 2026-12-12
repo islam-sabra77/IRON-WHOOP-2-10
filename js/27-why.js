@@ -5,15 +5,17 @@
    one card at the top of the session, one line on each changed exercise, and a full breakdown on tap. */
 const WHY_LVL={g:'Green',y:'Yellow',r:'Red'};
 const whyCap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
-/* where the day's color came from: your own choice, the readiness check, or WHOOP */
+/* where the day's color came from: your own choice, the readiness check, the morning check-in, or WHOOP / Oura */
 function readyWhy(d){
   const lv=readyOf(d);if(!lv)return null;
   if(S.ready[d]){
     const rc=(S.rcheck||{})[d];
+    if(rc&&rc.lvl===S.ready[d]&&rc.src==='checkin'&&typeof checkinScore==='function'){const w=checkinScore(rc,d).why;return`your morning check-in scored ${rc.score}%${w.length?': '+w.join(', '):''}`}
     if(rc&&rc.lvl===S.ready[d]){const w=readinessScore(d,rc.sore,rc.energy).why;return`your readiness check scored ${rc.score} (soreness ${rc.sore}/5, energy ${rc.energy}/5${w.length?': '+w.join(', '):''})`}
     return`you set this day to ${WHY_LVL[lv]}`}
   const w=whoopDay(d);if(!w)return null;
-  return'WHOOP r'+w.why.join(', ').slice(1)}
+  const src=w.src==='oura'?'Oura':w.src==='checkin'?'Morning check-in':'WHOOP';
+  return src+' r'+w.why.join(', ').slice(1)}
 /* the weekly WHOOP review text is "Last week: signals. What changes." */
 function weekWhyParts(wi){const i=wi.why.indexOf('. ');return i<0?{why:wi.why,fx:''}:{why:wi.why.slice(0,i+1),fx:wi.why.slice(i+2)}}
 /* one reason per code: delta (what changed), title, and the why */
