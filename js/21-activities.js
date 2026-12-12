@@ -66,12 +66,12 @@ function cardioOv(d,c){
 function cardioSheet(){
   const d=UI.date,k=tplOf(d);if(!k)return;const cd=cardioFor(d)||{mins:30,z:'z2'},none=!cardioBase(d),cs=cardioSet(),cur=(cs.day||{})[d]||(cs.all||{})[k]||{};
   UI.cdraft=UI.cdraft&&UI.cdraft.d===d?UI.cdraft:{d,a:cur.a||(none?'incline':''),z:cur.z||(cd.z==='circ'?'free':cd.z),mins:cur.mins||cd.mins,scope:(cs.day||{})[d]||none?'day':'all'};const q=UI.cdraft;
-  openSheet(`<h4 class="disp">${none?'Add cardio':'Change cardio'}</h4><p class="muted" style="font-size:14px;margin:0 0 8px">${esc(T[k].n)} · ${nice(d)}. Pick what you'd rather do; IRON keeps the time and effort sensible.</p>
+  openSheet(`<h4 class="disp">${none?'Add cardio':'Change cardio'}</h4><p class="muted u-fs-14 u-m-0-0-8">${esc(T[k].n)} · ${nice(d)}. Pick what you'd rather do; IRON keeps the time and effort sensible.</p>
   <label class="fl2">Activity</label><div class="actgrid">${CARDIO_ACTS.map(a=>`<button class="actchip ${q.a===a?'on':''}" data-a="cdset" data-f="a" data-v="${a}" aria-pressed="${q.a===a}">${esc(ACTS[a].n)}</button>`).join('')}</div>
   <label class="fl2">Style</label><div class="obrow">${Object.keys(CARDIO_Z).map(z=>`<button class="obopt ${q.z===z?'on':''}" data-a="cdset" data-f="z" data-v="${z}"><b>${CARDIO_Z[z]}</b></button>`).join('')}</div>
   <label class="fl2">Minutes</label><div class="pcrow"><button class="mini big" data-a="cdmin" data-v="-5" aria-label="5 minutes less">−</button><b class="disp num" style="font-size:34px;min-width:90px;text-align:center">${q.mins}′</b><button class="mini big" data-a="cdmin" data-v="5" aria-label="5 minutes more">＋</button></div>
   <label class="fl2">Apply to</label><div class="obrow"><button class="obopt ${q.scope==='day'?'on':''}" data-a="cdset" data-f="scope" data-v="day"><b>This day only</b></button><button class="obopt ${q.scope==='all'?'on':''}" data-a="cdset" data-f="scope" data-v="all"><b>Every ${esc(T[k].n)}</b></button></div>
-  <button class="cta" style="--c:var(--cardio)" data-a="cdsave">Save cardio</button>${cur.a||cur.z||cur.mins?(none?'<button class="cta ghost" data-a="cdreset">Remove this cardio</button>':'<button class="cta ghost" data-a="cdreset">Back to the plan’s cardio</button>'):''}<button class="cta ghost" data-a="close">Cancel</button>`)}
+  <button class="cta u-c-cardio" data-a="cdsave">Save cardio</button>${cur.a||cur.z||cur.mins?(none?'<button class="cta ghost" data-a="cdreset">Remove this cardio</button>':'<button class="cta ghost" data-a="cdreset">Back to the plan’s cardio</button>'):''}<button class="cta ghost" data-a="close">Cancel</button>`)}
 
 /* ---------- activities ---------- */
 function actsFor(d){
@@ -83,7 +83,7 @@ function actKcal(x){const w=lastVal('weight',todayS());const kg=w?+w.v:75;return
 function actWhoop(d,x){if(!S.whoop||!S.whoop.connected||typeof wkList!=='function')return null;const words=(ACTS[x.a]&&ACTS[x.a].w)||[x.a];return wkList(d,d).find(w=>words.some(k=>String(w.sport||'').toLowerCase().replace(/[-_]/g,' ').includes(k)))||null}
 function actRisk(d,x){const set=injOn(d),j=((ACTS[x.a]&&ACTS[x.a].j)||[]).find(q=>set.has(q));return j?INJ_SHORT[j]:''}
 function actCards(d){
-  const L=actsFor(d);let h=`<div class="sec"><div class="sechead" style="--c:var(--travel)"><span class="sq">+</span><h3 class="disp">Activities</h3><span class="cnt num">${L.filter(x=>x.done).length}/${L.length}</span></div></div>`;
+  const L=actsFor(d);let h=`<div class="sec"><div class="sechead u-c-travel"><span class="sq">+</span><h3 class="disp">Activities</h3><span class="cnt num">${L.filter(x=>x.done).length}/${L.length}</span></div></div>`;
   h+=L.map(x=>{const wk=actWhoop(d,x),risk=actRisk(d,x);return`<div class="actcard ${x.done?'done':''}">
     <div class="acthead"><div><b>${esc(actName(x.a))}</b><span class="muted">${x.mins} min · ${EFF[x.eff]?EFF[x.eff][0]:'Moderate'} · about ${actKcal(x)} kcal${x.rep?' · every '+DN[dow(d)]:''}</span>${x.note?`<span class="muted">${esc(x.note)}</span>`:''}</div>
     <button class="tick ${x.done?'on':''}" data-a="actdone" data-k="${x.id}" aria-label="Mark ${esc(actName(x.a))} done">${IC.check}</button></div>
@@ -98,13 +98,13 @@ function actSheet(id){
   const all=Object.keys(ACTS),hit=k=>!q.q||ACTS[k].n.toLowerCase().includes(q.q.toLowerCase());
   const groups=ACT_GROUPS.map(([g,l])=>{const ks=all.filter(k=>ACTS[k].g===g&&hit(k));return ks.length?`<h5 class="srh">${l}</h5><div class="actgrid">${ks.map(k=>`<button class="actchip ${q.a===k?'on':''}" data-a="adset" data-f="a" data-v="${k}" aria-pressed="${q.a===k}">${esc(ACTS[k].n)}</button>`).join('')}</div>`:''}).join('');
   const custom=q.q&&!all.some(k=>ACTS[k].n.toLowerCase()===q.q.toLowerCase())?`<button class="actchip ${q.a==='c:'+q.q?'on':''}" data-a="adset" data-f="a" data-v="c:${esc(q.q)}">Add “${esc(q.q)}”</button>`:'';
-  openSheet(`<h4 class="disp">${id?'Edit activity':'Add an activity'}</h4><p class="muted" style="font-size:14px;margin:0 0 8px">${nice(d)}. Sports and classes sit alongside your plan and count toward your week.</p>
+  openSheet(`<h4 class="disp">${id?'Edit activity':'Add an activity'}</h4><p class="muted u-fs-14 u-m-0-0-8">${nice(d)}. Sports and classes sit alongside your plan and count toward your week.</p>
   <input type="search" id="actq" data-in="actq" placeholder="Search, or type your own" value="${esc(q.q)}" autocomplete="off" aria-label="Search activities"><div id="actlist">${custom}${groups||'<p class="muted">No match. Tap Add above to use your own name.</p>'}</div>
   <label class="fl2">Minutes</label><div class="pcrow"><button class="mini big" data-a="admin" data-v="-15" aria-label="15 minutes less">−</button><b class="disp num" style="font-size:34px;min-width:90px;text-align:center">${q.mins}′</b><button class="mini big" data-a="admin" data-v="15" aria-label="15 minutes more">＋</button></div>
   <label class="fl2">Effort</label><div class="obrow">${Object.keys(EFF).map(e=>`<button class="obopt ${q.eff===e?'on':''}" data-a="adset" data-f="eff" data-v="${e}"><b>${EFF[e][0]}</b></button>`).join('')}</div>
   ${id?'':`<label class="fl2">Repeat</label><div class="obrow"><button class="obopt ${!q.rep?'on':''}" data-a="adset" data-f="rep" data-v="0"><b>Just this day</b></button><button class="obopt ${q.rep?'on':''}" data-a="adset" data-f="rep" data-v="1"><b>Every ${DN[dow(d)]}</b></button></div>`}
   <label class="fl2">Note</label><input type="text" id="actnote" maxlength="120" placeholder="Optional, e.g. doubles with Omar" value="${esc(q.note)}" aria-label="Note">
-  <button class="cta" style="--c:var(--travel)" data-a="adsave">${id?'Save':'Add activity'}</button><button class="cta ghost" data-a="close">Cancel</button>`)}
+  <button class="cta u-c-travel" data-a="adsave">${id?'Save':'Add activity'}</button><button class="cta ghost" data-a="close">Cancel</button>`)}
 function actSave(){
   const q=UI.adraft;if(!q||!q.a){toast('Pick an activity first');return}
   const n=document.getElementById('actnote');q.note=n?n.value.trim():q.note;
@@ -145,15 +145,15 @@ function addMoveSheet(){
   const words=q.q.toLowerCase().split(/\s+/).filter(Boolean);
   let ids=Object.keys(E).filter(id=>id!=='rampUp'&&(!q.g||mvGroup(id)===q.g)&&words.every(w=>(E[id].n+' '+mvGroup(id)).toLowerCase().includes(w)));
   ids.sort((a,b)=>(YT[b]?1:0)-(YT[a]?1:0)||E[a].n.localeCompare(E[b].n));const more=ids.length>60;ids=ids.slice(0,60);
-  openSheet(`<h4 class="disp">Add a move</h4><p class="muted" style="font-size:14px;margin:0 0 8px">${esc(T[k].n)} · ${nice(d)}. Added moves get sets and reps that follow your cycle, and log like any other.</p>
+  openSheet(`<h4 class="disp">Add a move</h4><p class="muted u-fs-14 u-m-0-0-8">${esc(T[k].n)} · ${nice(d)}. Added moves get sets and reps that follow your cycle, and log like any other.</p>
   <input type="search" id="mvq" data-in="mvq" placeholder="Search ${Object.keys(E).length} exercises, e.g. curl" value="${esc(q.q)}" autocomplete="off" aria-label="Search exercises">
   <div class="actgrid">${[['','All']].concat(MV_GROUPS.map(g=>[g[0],g[1]])).map(([g,l])=>`<button class="actchip ${q.g===g?'on':''}" data-a="mvgrp" data-v="${g}">${l}</button>`).join('')}</div>
-  <div class="mvlist">${ids.map(id=>{const j=injHit(id,set),m=typeof musclesOf==='function'&&musclesOf(id);return`<button class="mvrow ${q.pick===id?'on':''}" data-a="mvpick" data-v="${id}" aria-pressed="${q.pick===id}"><span><b>${esc(E[id].n)}</b><small>${m?m.p.map(x=>MUSC_NAME[x]).join(', '):esc(MV_GROUPS.find(g=>g[0]===mvGroup(id))[1])}${have.has(id)?' · already in this day':''}${j?' · loads your '+INJ_SHORT[j]:''}</small></span><i>${q.pick===id?IC.check:'+'}</i></button>`}).join('')||'<p class="muted">No match. Try a shorter word.</p>'}${more?'<p class="muted" style="font-size:13px">Showing 60. Search to narrow down.</p>':''}</div>
+  <div class="mvlist">${ids.map(id=>{const j=injHit(id,set),m=typeof musclesOf==='function'&&musclesOf(id);return`<button class="mvrow ${q.pick===id?'on':''}" data-a="mvpick" data-v="${id}" aria-pressed="${q.pick===id}"><span><b>${esc(E[id].n)}</b><small>${m?m.p.map(x=>MUSC_NAME[x]).join(', '):esc(MV_GROUPS.find(g=>g[0]===mvGroup(id))[1])}${have.has(id)?' · already in this day':''}${j?' · loads your '+INJ_SHORT[j]:''}</small></span><i>${q.pick===id?IC.check:'+'}</i></button>`}).join('')||'<p class="muted">No match. Try a shorter word.</p>'}${more?'<p class="muted u-fs-13">Showing 60. Search to narrow down.</p>':''}</div>
   <label class="fl2">Add to</label><div class="obrow"><button class="obopt ${q.scope==='day'?'on':''}" data-a="mvscope" data-v="day"><b>This day only</b></button><button class="obopt ${q.scope==='all'?'on':''}" data-a="mvscope" data-v="all"><b>Every ${esc(T[k].n)}</b></button></div>
-  <button class="cta" style="--c:var(--upper)" data-a="mvadd" ${q.pick?'':'disabled'}>${q.pick?'Add '+esc(E[q.pick].n):'Pick a move'}</button><button class="cta ghost" data-a="close">Cancel</button>`)}
+  <button class="cta u-c-upper" data-a="mvadd" ${q.pick?'':'disabled'}>${q.pick?'Add '+esc(E[q.pick].n):'Pick a move'}</button><button class="cta ghost" data-a="close">Cancel</button>`)}
 function moveRemove(d,id){const a=addSet(),k=tplOf(d),inDay=((a.day[d]||[]).includes(id)),inAll=((a.all[k]||[]).includes(id));
   if(inDay&&!inAll){a.day[d]=a.day[d].filter(x=>x!==id);save();rerender();toast('Removed '+E[id].n);return}
-  openSheet(`<h4 class="disp">Remove ${esc(E[id].n)}?</h4><p class="muted" style="font-size:14px">You added it to every ${esc(T[k].n)}.</p><button class="cta ghost" data-a="mvdel1" data-v="${id}">Remove today only</button><button class="cta" style="--c:var(--bad)" data-a="mvdelall" data-v="${id}">Remove from every ${esc(T[k].n)}</button><button class="cta ghost" data-a="close">Keep it</button>`)}
+  openSheet(`<h4 class="disp">Remove ${esc(E[id].n)}?</h4><p class="muted u-fs-14">You added it to every ${esc(T[k].n)}.</p><button class="cta ghost" data-a="mvdel1" data-v="${id}">Remove today only</button><button class="cta u-c-bad" data-a="mvdelall" data-v="${id}">Remove from every ${esc(T[k].n)}</button><button class="cta ghost" data-a="close">Keep it</button>`)}
 /* the bar at the top of every day: add a move, change or add cardio, add an activity */
 function dayTools(d){const has=!!cardioFor(d);return`<div class="daytools" aria-label="Customize this day"><span>Customize this day</span><div><button class="dtbtn" data-a="mvopen">${IC.plus} Add a move</button><button class="dtbtn" data-a="cdopen">${has?IC.swap+' Change cardio':IC.plus+' Add cardio'}</button><button class="dtbtn" data-a="actnew">${IC.plus} Add an activity</button></div></div>`}
 document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset&&el.dataset.in==='mvq'&&UI.mvd){UI.mvd.q=el.value;const pos=el.selectionStart;addMoveSheet();const i=document.getElementById('mvq');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(e){}}}});

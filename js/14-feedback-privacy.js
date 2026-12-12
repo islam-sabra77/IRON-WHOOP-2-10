@@ -1,12 +1,12 @@
 "use strict";
 /* ---------- FEEDBACK and PRIVACY ---------- */
-function feedbackSheet(){UI.fb=UI.fb||{kind:'idea'};openSheet(`<h4 class="disp">Send feedback</h4><p class="muted" style="font-size:14px;margin:0 0 8px">Ideas, problems or something you like. It goes straight to the person who builds IRON.</p>
+function feedbackSheet(){UI.fb=UI.fb||{kind:'idea'};openSheet(`<h4 class="disp">Send feedback</h4><p class="muted u-fs-14 u-m-0-0-8">Ideas, problems or something you like. It goes straight to the person who builds IRON.</p>
   <div class="obrow">${[['idea','Idea'],['problem','Problem'],['love','I like this']].map(([k,l])=>`<button class="obopt ${UI.fb.kind===k?'on':''}" data-a="fbkind" data-v="${k}"><b>${l}</b></button>`).join('')}</div>
   <textarea id="fbtext" rows="5" maxlength="2000" placeholder="${UI.fb.kind==='problem'?'What happened, and what did you expect?':'Tell us more…'}" aria-label="Your feedback" style="width:100%;margin-top:8px">${esc(UI.fb.text||'')}</textarea>
-  <p class="muted" style="font-size:12px;margin:4px 0 0">Sent with the screen you were on and your app version, nothing else.</p>
-  <button class="cta" style="--c:var(--upper)" data-a="fbsend">Send</button><button class="cta ghost" data-a="close">Cancel</button>`)}
+  <p class="muted u-fs-12 u-m-4-0-0">Sent with the screen you were on and your app version, nothing else.</p>
+  <button class="cta u-c-upper" data-a="fbsend">Send</button><button class="cta ghost" data-a="close">Cancel</button>`)}
 function privacySheet(){const so=typeof syncOn==='function'&&syncOn();openSheet(`<h4 class="disp">Privacy and your data</h4>
-  <p style="font-size:14px">Your plan, logs and body data live on this phone. Nothing is sold or shared.</p>
+  <p class="u-fs-14">Your plan, logs and body data live on this phone. Nothing is sold or shared.</p>
   <ul class="pvl"><li><b>Cloud backup</b> ${so?'is on. It is encrypted on your phone first, so the server can’t read it.':'is off.'}</li>
   <li><b>WHOOP</b> ${S.whoop&&S.whoop.connected?'is connected. IRON reads recovery, sleep and workouts only.':'is not connected.'}</li>
   <li><b>InBody photos</b> are read once to fill in your numbers, then discarded.</li>
@@ -14,7 +14,7 @@ function privacySheet(){const so=typeof syncOn==='function'&&syncOn();openSheet(
   <a class="cta ghost" style="text-decoration:none;display:block;text-align:center" href="privacy.html" target="_blank" rel="noopener">Read the full privacy policy</a>
   <a class="cta ghost" style="text-decoration:none;display:block;text-align:center" href="terms.html" target="_blank" rel="noopener">Terms of use</a>
   <button class="cta ghost" data-a="bkfile">Download all my data</button>
-  <button class="cta" style="--c:var(--bad)" data-a="wipe1">Delete my data</button>
+  <button class="cta u-c-bad" data-a="wipe1">Delete my data</button>
   <button class="cta ghost" data-a="close">Close</button>`)}
 async function wipeAll(){
   toast('Deleting…');
@@ -32,7 +32,7 @@ document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if
   if(a==='fbsend'){const t=document.getElementById('fbtext'),text=(t&&t.value||'').trim();if(text.length<3){toast('Write a few words first');return}
     el.disabled=true;fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:UI.fb.kind,text,tab:UI.tab,v:typeof SW_VERSION!=='undefined'?SW_VERSION:'',ua:navigator.userAgent})})
       .then(r=>{if(!r.ok)throw 0;UI.fb=null;closeSheet();toast('Thanks! Feedback sent')}).catch(()=>{el.disabled=false;toast('Couldn’t send. Check your connection and try again')})}
-  if(a==='wipe1'){openSheet(`<h4 class="disp">Delete everything?</h4><p style="font-size:15px">This removes your plan, every logged workout, body data, supplements and habits from this phone${syncOn()?', deletes your cloud backup':''}${S.whoop&&S.whoop.connected?', disconnects WHOOP':''} and stops reminders. It can’t be undone.</p><p class="muted" style="font-size:14px">Tip: download your data first.</p><button class="cta ghost" data-a="bkfile">Download my data</button><button class="cta" style="--c:var(--bad)" data-a="wipe2">Yes, delete everything</button><button class="cta ghost" data-a="close">Keep my data</button>`)}
+  if(a==='wipe1'){openSheet(`<h4 class="disp">Delete everything?</h4><p class="u-fs-15">This removes your plan, every logged workout, body data, supplements and habits from this phone${syncOn()?', deletes your cloud backup':''}${S.whoop&&S.whoop.connected?', disconnects WHOOP':''} and stops reminders. It can’t be undone.</p><p class="muted u-fs-14">Tip: download your data first.</p><button class="cta ghost" data-a="bkfile">Download my data</button><button class="cta u-c-bad" data-a="wipe2">Yes, delete everything</button><button class="cta ghost" data-a="close">Keep my data</button>`)}
   if(a==='wipe2')wipeAll();
 });
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a="setjump"]');if(!el)return;const t=document.getElementById(el.dataset.v);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})});
@@ -41,9 +41,9 @@ const TERMS_V=1;
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el||!el.closest('#onb'))return;
   if(['obnext','obquick','obskip','obfinish','pksignin','oblink'].includes(el.dataset.a)&&!(S.terms&&S.terms.v>=TERMS_V)){S.terms={v:TERMS_V,at:todayS()};save()}});
 function termsCheck(){if(FRESH||(S.terms&&S.terms.v>=TERMS_V))return;
-  openSheet(`<h4 class="disp">Before you train</h4><p style="font-size:15px">IRON gives general fitness, recovery and supplement guidance. It is <b>not medical advice</b>. Check with a doctor before a new program or supplement, and stop if you feel chest pain, dizziness or sharp pain.</p>
-  <p class="muted" style="font-size:14px">Please read and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a>. You must be 16 or older.</p>
-  <button class="cta" style="--c:var(--upper)" data-a="termsok">I agree</button>`)}
+  openSheet(`<h4 class="disp">Before you train</h4><p class="u-fs-15">IRON gives general fitness, recovery and supplement guidance. It is <b>not medical advice</b>. Check with a doctor before a new program or supplement, and stop if you feel chest pain, dizziness or sharp pain.</p>
+  <p class="muted u-fs-14">Please read and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a>. You must be 16 or older.</p>
+  <button class="cta u-c-upper" data-a="termsok">I agree</button>`)}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a="termsok"]');if(!el)return;S.terms={v:TERMS_V,at:todayS()};save();closeSheet()});
 /* ---------- DATA SAFETY ----------
    Everything lives on the phone, and browsers can clear website storage (Safari after weeks unused,
@@ -58,5 +58,5 @@ function protectCard(){
   if(typeof syncOn!=='function'||syncOn())return'';const t=todayS(),days=Object.keys(S.logs||{}).length;
   if(!days&&!S.prof)return'';if(S.bkNag&&diffD(S.bkNag,t)<14)return'';
   return`<section class="card protect"><div><b>${IC.cloud||''} Your data is only on this phone</b><p>If the phone is lost or the browser clears its storage, ${days?days+' logged day'+(days>1?'s':'')+' and ':''}your plan would be gone. Encrypted cloud backup takes 20 seconds.</p></div>
-  <div class="grid2"><button class="cta" style="margin:0;--c:var(--upper)" data-a="syncopen">Turn on backup</button><button class="cta ghost" style="margin:0" data-a="bklater">Remind me later</button></div></section>`}
+  <div class="grid2"><button class="cta u-m-0 u-c-upper" data-a="syncopen">Turn on backup</button><button class="cta ghost u-m-0" data-a="bklater">Remind me later</button></div></section>`}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a="bklater"]');if(!el)return;S.bkNag=todayS();save();rerender()});

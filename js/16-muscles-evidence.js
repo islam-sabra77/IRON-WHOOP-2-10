@@ -27,4 +27,4 @@ const SUPP_GRADE={A:'creatine whey casein plantprot eggprot beefprot caffeine vi
 const GRADE_TXT={A:['Strong evidence','Many good human studies support the main use.'],B:['Good evidence','Supported by human studies, though smaller or for narrower uses.'],C:['Mixed evidence','Results are limited or inconsistent. Worth trying only for a clear reason.'],D:['Little evidence','Little reliable human evidence it works. Usually not worth the money.']};
 (function(){const g={};Object.keys(SUPP_GRADE).forEach(k=>SUPP_GRADE[k].split(' ').forEach(id=>{g[id]=k}));SUPP_DB.forEach(e=>{e.g=g[e.id]||'C'})})();
 function gradeBadge(e){if(!e||!e.g)return'';return`<span class="grade g${e.g}" title="${GRADE_TXT[e.g][0]}">${e.g}</span>`}
-function gradeRow(e){if(!e||!e.g)return'';const t=GRADE_TXT[e.g];return`<div class="sirow grow"><span>Evidence</span><b>${gradeBadge(e)} ${t[0]}</b></div><p class="muted" style="font-size:12.5px;margin:0 0 6px">${t[1]}</p>`}
+function gradeRow(e){if(!e||!e.g)return'';const t=GRADE_TXT[e.g];return`<div class="sirow grow"><span>Evidence</span><b>${gradeBadge(e)} ${t[0]}</b></div><p class="muted u-fs-12_5 u-m-0-0-6">${t[1]}</p>`}

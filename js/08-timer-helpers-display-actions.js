@@ -36,12 +36,12 @@ function plateSheet(ex,w){
 function drawPlates(){
   const p=prefs(),q=UI.pl8,res=platesFor(q.w,p.bar,p.plates),made=q.w-2*res.rest;
   const stack=res.list.map(x=>`<i class="plate" style="--c:${PLATE_C[x]||'#888'};height:${40+x*3.2}px" title="${x} kg"><span>${x}</span></i>`).join('');
-  openSheet(`<h4 class="disp">Plate calculator</h4>${q.ex&&E[q.ex]?`<p class="muted" style="font-size:14px;margin:0 0 6px">${esc(E[q.ex].n)}</p>`:''}
+  openSheet(`<h4 class="disp">Plate calculator</h4>${q.ex&&E[q.ex]?`<p class="muted u-fs-14 u-m-0-0-6">${esc(E[q.ex].n)}</p>`:''}
   <div class="pcrow"><button class="mini big" data-a="pl8w" data-v="-2.5" aria-label="Less weight">−</button><label class="fld pcw"><input inputmode="decimal" id="pl8in" data-in="pl8" value="${q.w}" aria-label="Total weight"><em>kg total</em></label><button class="mini big" data-a="pl8w" data-v="2.5" aria-label="More weight">＋</button></div>
   ${res.side==null?`<div class="note">That's lighter than the bar (${p.bar} kg).</div>`:`<div class="pcbar" aria-label="Plates on each side">${stack||'<span class="muted">Empty bar</span>'}<b></b></div>
-  <p style="font-size:15px;margin:8px 0 0" data-raw><b>${isAr()?'كل جانب:':'Each side:'}</b> ${res.list.length?res.list.join(' + ')+(res.lb?' lb':' kg'):'nothing'}${res.rest>0?`<br><span class="muted">Closest you can load: ${made} kg (${res.rest} kg per side missing).</span>`:''}</p>`}
-  <label class="fl2" style="margin-top:12px">Bar</label><div class="chipsrow">${imperial()?[45,35,25,15,0].map(b=>`<button class="mini ${(p.barLb??45)===b?'on':''}" data-a="pl8barlb" data-v="${b}" data-raw>${b?b+' lb':'No bar'}</button>`).join(''):[20,15,10,7,0].map(b=>`<button class="mini ${p.bar===b?'on':''}" data-a="pl8bar" data-v="${b}">${b?b+' kg':'No bar'}</button>`).join('')}</div>
-  <label class="fl2" style="margin-top:10px">Plates your gym has</label><div class="chipsrow">${imperial()?'<span class="muted" style="font-size:13px">45, 35, 25, 10, 5 and 2.5 lb plates</span>':PLATE_ALL.map(x=>`<button class="mini ${p.plates.includes(x)?'on':''}" data-a="pl8p" data-v="${x}">${x}</button>`).join('')}</div>
+  <p class="u-fs-15 u-m-8-0-0" data-raw><b>${isAr()?'كل جانب:':'Each side:'}</b> ${res.list.length?res.list.join(' + ')+(res.lb?' lb':' kg'):'nothing'}${res.rest>0?`<br><span class="muted">Closest you can load: ${made} kg (${res.rest} kg per side missing).</span>`:''}</p>`}
+  <label class="fl2 u-mt-12">Bar</label><div class="chipsrow">${imperial()?[45,35,25,15,0].map(b=>`<button class="mini ${(p.barLb??45)===b?'on':''}" data-a="pl8barlb" data-v="${b}" data-raw>${b?b+' lb':'No bar'}</button>`).join(''):[20,15,10,7,0].map(b=>`<button class="mini ${p.bar===b?'on':''}" data-a="pl8bar" data-v="${b}">${b?b+' kg':'No bar'}</button>`).join('')}</div>
+  <label class="fl2 u-mt-10">Plates your gym has</label><div class="chipsrow">${imperial()?'<span class="muted u-fs-13">45, 35, 25, 10, 5 and 2.5 lb plates</span>':PLATE_ALL.map(x=>`<button class="mini ${p.plates.includes(x)?'on':''}" data-a="pl8p" data-v="${x}">${x}</button>`).join('')}</div>
   <button class="cta ghost" data-a="close">Done</button>`);
 }
 /* keep the screen on during a session, and alert when rest ends even if the app is in the background */
@@ -74,14 +74,14 @@ function nextSet(d){
 function focusOpen(){const d=UI.date;UI.fx={d};wakeOn();askAlerts();drawFocus()}
 function drawFocus(){
   const q=UI.fx;if(!q)return;const d=q.d,n=nextSet(d);
-  if(!n){openSheet(`<div class="fxwrap"><div class="disp" style="font-size:34px">All sets done 💪</div><p class="muted">Finish the core and cardio from the Train tab, or share the workout.</p><button class="cta" style="--c:var(--upper)" data-a="wshare" data-d="${d}">${IC.share} Share workout</button><button class="cta ghost" data-a="close">Close</button></div>`);return}
+  if(!n){openSheet(`<div class="fxwrap"><div class="disp u-fs-34">All sets done 💪</div><p class="muted">Finish the core and cardio from the Train tab, or share the workout.</p><button class="cta u-c-upper" data-a="wshare" data-d="${d}">${IC.share} Share workout</button><button class="cta ghost" data-a="close">Close</button></div>`);return}
   const it=n.it,e=E[it.ex],k=it.slot+'|'+n.r,o=slotLog(d,it.slot,it.ex,it.rx.sets),s=o.sets[n.r],sg=e.bw||e.t?null:suggest(it,d);
   if(q.k!==k){q.k=k;q.w=s.w!==''?+s.w:(sg?sg.w:(o.sets.slice(0,n.r).reverse().find(x=>x.w!=='')||{}).w||'');q.r=s.r!==''?+s.r:(e.t?secsOf(it):rangeOf(it.rx.reps)[1])}
   const step=imperial()?(isBarbell(it.ex)?5:2.5)/LB:(isBarbell(it.ex)?2.5:(['acc','arm','pre'].includes(it.role)?1:2));
   const tot=groupsTotal(d),done=tot.done;
-  openSheet(`<div class="fxwrap"><div class="fxtop"><span class="pill" style="--c:var(--upper)">${done} of ${tot.all} sets</span><button class="mini" data-a="close" aria-label="Exit focus mode">Exit</button></div>
-  <div class="fxname disp">${esc(e.n)}</div><div class="muted" style="font-size:14px">Set ${n.r+1} of ${it.rx.sets} · target ${repTxt(it)}${it.rx.rir!=null&&!/^core/.test(it.role)?' · RIR '+it.rx.rir:''}</div>
-  ${sg?`<div class="sugg" style="margin-top:6px">${esc(sg.why)}. Suggested <b>${sg.w} kg</b>.</div>`:''}
+  openSheet(`<div class="fxwrap"><div class="fxtop"><span class="pill u-c-upper">${done} of ${tot.all} sets</span><button class="mini" data-a="close" aria-label="Exit focus mode">Exit</button></div>
+  <div class="fxname disp">${esc(e.n)}</div><div class="muted u-fs-14">Set ${n.r+1} of ${it.rx.sets} · target ${repTxt(it)}${it.rx.rir!=null&&!/^core/.test(it.role)?' · RIR '+it.rx.rir:''}</div>
+  ${sg?`<div class="sugg u-mt-6">${esc(sg.why)}. Suggested <b>${sg.w} kg</b>.</div>`:''}
   ${!e.bw&&!e.t?`<div class="fxctl"><span>Weight</span><button data-a="fxadj" data-f="w" data-v="${-step}" aria-label="Less weight">−</button><b class="num" data-raw>${q.w===''?'–':toDisp(q.w)}<small>${uW()}</small></b><button data-a="fxadj" data-f="w" data-v="${step}" aria-label="More weight">＋</button></div>`:''}
   <div class="fxctl"><span>${e.t?'Seconds':'Reps'}</span><button data-a="fxadj" data-f="r" data-v="${e.t?-5:-1}" aria-label="Less">−</button><b class="num">${q.r}<small>${e.t?'s':''}</small></b><button data-a="fxadj" data-f="r" data-v="${e.t?5:1}" aria-label="More">＋</button></div>
   <button class="fxdone" data-a="fxdone">✓ Set done</button>

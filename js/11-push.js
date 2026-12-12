@@ -57,8 +57,8 @@ function remSync(ask){clearTimeout(REM_T);REM_T=setTimeout(async()=>{
   const sub=await pushSub(!!ask);if(!sub)return;
   try{const r=await fetch('/api/push?step=reminders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:remDevice(),sub,items:remItems()})});if(r.ok){prefs().remSent=any?Date.now():0;save()}}catch(e){}
 },ask?0:1500)}
-function remCard(){const R=remPrefs();return`<div class="card" id="remcard" style="margin-top:12px"><h4 class="disp" style="font-size:22px">Reminders</h4>
-  <p class="muted" style="font-size:14px;margin:0 0 8px">Sent as notifications, even when IRON is closed.</p>
+function remCard(){const R=remPrefs();return`<div class="card u-mt-12" id="remcard"><h4 class="disp u-fs-22">Reminders</h4>
+  <p class="muted u-fs-14 u-m-0-0-8">Sent as notifications, even when IRON is closed.</p>
   ${REM_KINDS.map(([k,l,,sub])=>`<div class="remrow"><button class="obopt ${R[k].on?'on':''}" data-a="remtog" data-f="${k}"><b>${R[k].on?'✓ ':''}${l}</b><span>${sub}</span></button><input type="time" data-in="remt" data-k="${k}" value="${R[k].t}" aria-label="${l} time"></div>`).join('')}</div>`}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a="remtog"]');if(!el)return;const R=remPrefs(),k=el.dataset.f;R[k].on=!R[k].on;save();
   if(R[k].on&&!pushSupported()){toast(pushStatus())}remSync(true);const c=document.getElementById('remcard');if(c)c.outerHTML=remCard()});

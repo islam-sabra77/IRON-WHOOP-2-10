@@ -25,11 +25,11 @@ function morningSheet(d) {
   const prev = (S.rcheck || {})[d] || {}, q = UI.mc = UI.mc && UI.mc.d === d ? UI.mc : Object.assign({ d, sleep: 7, sq: 3, sore: 2, energy: 3, stress: 2, rhr: '' }, prev);
   const r = checkinScore(q, d), c = { g: 'var(--ok)', y: 'var(--warn)', r: 'var(--bad)' }[r.lvl];
   const row = (f, l, labels) => `<label class="fl2">${l}</label><div class="obrow">${[1, 2, 3, 4, 5].map((v) => `<button class="obopt ${q[f] === v ? 'on' : ''}" data-a="mcset" data-f="${f}" data-v="${v}"><b>${v}</b><span>${labels[v - 1]}</span></button>`).join('')}</div>`;
-  openSheet(`<h4 class="disp">Morning check-in</h4><p class="muted" style="font-size:14px;margin:0 0 6px">20 seconds, no wearable needed. It gives you a recovery score and sets today’s session.</p>
+  openSheet(`<h4 class="disp">Morning check-in</h4><p class="muted u-fs-14 u-m-0-0-6">20 seconds, no wearable needed. It gives you a recovery score and sets today’s session.</p>
   <label class="fl2">Hours slept</label><div class="nstep"><button class="mini" data-a="mcsl" data-v="-0.5">−</button><b class="disp num mcsl">${q.sleep} h</b><button class="mini" data-a="mcsl" data-v="0.5">+</button></div>
   ${row('sq', 'How rested do you feel?', ['Wrecked', 'Tired', 'OK', 'Rested', 'Great'])}${row('sore', 'Muscle soreness', ['None', 'Slight', 'Some', 'Sore', 'Very'])}${row('energy', 'Energy', ['Drained', 'Low', 'OK', 'Good', 'Great'])}${row('stress', 'Stress', ['Calm', 'Low', 'Some', 'High', 'Very high'])}
   <label class="fl2">Resting heart rate (optional)</label><input id="mcrhr" inputmode="numeric" placeholder="e.g. 58 bpm, from any watch or a 60-second count on waking" value="${q.rhr || ''}">
-  <div class="rcscore" style="--c:${c}">${ring(r.score / 100, c, 96, 11, r.score + '%')}<div><b class="disp" style="font-size:24px">${{ g: 'Ready to push', y: 'Train lighter', r: 'Recovery day' }[r.lvl]}</b><p style="font-size:14px;margin:4px 0 0">${r.why.length ? esc(r.why.join(', ')) + '. ' : ''}${{ g: 'Full session as planned.', y: 'One set fewer on accessories, main lifts stop 2 reps short, cardio stays easy.', r: 'Lifting off today: mobility, core and an easy walk.' }[r.lvl]}</p></div></div>
+  <div class="rcscore" style="--c:${c}">${ring(r.score / 100, c, 96, 11, r.score + '%')}<div><b class="disp u-fs-24">${{ g: 'Ready to push', y: 'Train lighter', r: 'Recovery day' }[r.lvl]}</b><p class="u-fs-14 u-m-4-0-0">${r.why.length ? esc(r.why.join(', ')) + '. ' : ''}${{ g: 'Full session as planned.', y: 'One set fewer on accessories, main lifts stop 2 reps short, cardio stays easy.', r: 'Lifting off today: mobility, core and an easy walk.' }[r.lvl]}</p></div></div>
   <button class="cta" style="--c:${c}" data-a="mcsave">Save and set today</button><button class="cta ghost" data-a="close">Cancel</button>`);
 }
 function checkinSave() {
@@ -63,11 +63,11 @@ async function ouraSync(force) {
 function recSourceCard() {
   const o = S.oura || {}, src = recName();
   const soon = (n, why) => `<div class="srcrow off"><span><b>${n}</b><small>${why}</small></span><em>Coming</em></div>`;
-  return `<div class="card" id="set-rec" style="margin-top:12px"><h4 class="disp" style="font-size:22px">Recovery source</h4>
-  <p class="muted" style="font-size:14px;margin:0 0 8px">Today’s session follows your recovery. Now using: <b>${src === 'Check-in' ? 'morning check-in (no wearable)' : src}</b>.</p>
+  return `<div class="card u-mt-12" id="set-rec"><h4 class="disp u-fs-22">Recovery source</h4>
+  <p class="muted u-fs-14 u-m-0-0-8">Today’s session follows your recovery. Now using: <b>${src === 'Check-in' ? 'morning check-in (no wearable)' : src}</b>.</p>
   <div class="srcrow ${S.whoop && S.whoop.connected ? 'on' : ''}"><span><b>WHOOP</b><small>${S.whoop && S.whoop.connected ? 'Connected' : 'Connect in the WHOOP section above'}</small></span></div>
   <div class="srcrow ${o.connected ? 'on' : ''}"><span><b>Oura</b><small>${!WH_ON ? 'Works once IRON is online' : o.connected ? 'Connected · last sync ' + (o.last ? new Date(o.last).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : 'never') : o.pending ? 'Waiting for Oura approval' : 'Readiness, HRV, resting HR and sleep'}</small></span>
-  ${!WH_ON ? '' : o.connected ? `<button class="mini" data-a="osync">Sync</button><button class="mini" style="color:var(--bad)" data-a="odisconnect">Disconnect</button>` : `<button class="mini p" data-a="oconnect">${o.pending ? 'Check' : 'Connect'}</button>`}</div>
+  ${!WH_ON ? '' : o.connected ? `<button class="mini" data-a="osync">Sync</button><button class="mini u-tc-bad" data-a="odisconnect">Disconnect</button>` : `<button class="mini p" data-a="oconnect">${o.pending ? 'Check' : 'Connect'}</button>`}</div>
   <div class="srcrow ${!recLive() ? 'on' : ''}"><span><b>No wearable: morning check-in</b><small>Sleep, how rested, soreness, energy, stress and optional resting heart rate</small></span><button class="mini" data-a="rcopen">Check in</button></div>
   ${soon('Apple Health (iPhone, Apple Watch)', 'Comes with the App Store app')}${soon('Health Connect (Android, Galaxy Watch, Fitbit)', 'Comes with the Play Store app')}${soon('Garmin', 'Needs Garmin developer-program approval')}</div>`;
 }

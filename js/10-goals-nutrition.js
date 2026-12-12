@@ -29,13 +29,13 @@ function goalStatus(g){
 const goalName=g=>g.type==='lift'?(E[g.ex]?E[g.ex].n:'Lift'):GOAL_TYPES[g.type].l;
 function goalFmt(g,v){if(v==null)return'–';const u=GOAL_TYPES[g.type].u;return(u==='%'?(+v).toFixed(1):Math.round(v*10)/10)+' '+u}
 function renderGoals(){
-  const gs=goalList();let h=`<div class="phead"><h2 class="pagetitle disp">Goals</h2><button class="addbtn" style="--c:var(--upper)" data-a="goaladd">${IC.plus}Add</button></div><p class="sub">Each goal shows your progress and when you'll get there at your current rate.</p>`;
-  if(!gs.length)h+=`<div class="card"><p style="margin:0 0 8px">No goals yet. Try a lift target like a 100 kg bench, or a body target like 15% body fat.</p><button class="cta" style="--c:var(--upper)" data-a="goaladd">Set a goal</button></div>`;
+  const gs=goalList();let h=`<div class="phead"><h2 class="pagetitle disp">Goals</h2><button class="addbtn u-c-upper" data-a="goaladd">${IC.plus}Add</button></div><p class="sub">Each goal shows your progress and when you'll get there at your current rate.</p>`;
+  if(!gs.length)h+=`<div class="card"><p class="u-m-0-0-8">No goals yet. Try a lift target like a 100 kg bench, or a body target like 15% body fat.</p><button class="cta u-c-upper" data-a="goaladd">Set a goal</button></div>`;
   gs.forEach(g=>{const st=goalStatus(g),pts=goalSeries(g);const c=st.done?'var(--ok)':'var(--upper)';
-    h+=`<div class="card goal" style="--c:${c}"><div class="ctop"><div><span class="hlab">${GOAL_TYPES[g.type].l}</span><h4 class="disp" style="margin:2px 0 0">${esc(goalName(g))}</h4></div><button class="mini" data-a="goaldel" data-v="${g.id}" aria-label="Remove goal">✕</button></div>
+    h+=`<div class="card goal" style="--c:${c}"><div class="ctop"><div><span class="hlab">${GOAL_TYPES[g.type].l}</span><h4 class="disp u-m-2-0-0">${esc(goalName(g))}</h4></div><button class="mini" data-a="goaldel" data-v="${g.id}" aria-label="Remove goal">✕</button></div>
     <div class="gnums num"><b class="disp">${goalFmt(g,st.cur)}</b><span>→ ${goalFmt(g,g.target)}${g.by?' by '+short(g.by):''}</span></div>
     <div class="hbar" style="height:10px"><i style="width:${Math.round(st.pct*100)}%"></i></div>
-    <p style="font-size:14px;margin:8px 0 0">${st.eta?`<b>Projected: ${nice(st.eta)}</b><br>`:''}${esc(st.msg)}</p>${pts.length>1?bigChart(pts.slice(-20).map(p=>p.v),c,GOAL_TYPES[g.type].u,pts.slice(-20).map(p=>p.d)):''}</div>`});
+    <p class="u-fs-14 u-m-8-0-0">${st.eta?`<b>Projected: ${nice(st.eta)}</b><br>`:''}${esc(st.msg)}</p>${pts.length>1?bigChart(pts.slice(-20).map(p=>p.v),c,GOAL_TYPES[g.type].u,pts.slice(-20).map(p=>p.d)):''}</div>`});
   document.getElementById('view').innerHTML=h;
 }
 function goalSheet(){
@@ -44,10 +44,10 @@ function goalSheet(){
   const ib=typeof ibLatest==='function'?ibLatest():null;
   const hint=q.type==='weight'&&ib&&ib.r.target_weight_kg!=null?`<button class="mini" data-a="goalfill" data-v="${ib.r.target_weight_kg}">Use InBody target ${ib.r.target_weight_kg} kg</button>`:q.type==='bfm'&&ib&&ib.r.fat_control_kg!=null&&ib.r.body_fat_mass_kg!=null?`<button class="mini" data-a="goalfill" data-v="${Math.round((ib.r.body_fat_mass_kg+ib.r.fat_control_kg)*10)/10}">Use InBody target ${Math.round((ib.r.body_fat_mass_kg+ib.r.fat_control_kg)*10)/10} kg</button>`:'';
   openSheet(`<h4 class="disp">New goal</h4><div class="obrow wrap">${Object.keys(GOAL_TYPES).map(k=>`<button class="obopt ${q.type===k?'on':''}" data-a="goaltype" data-v="${k}"><b>${GOAL_TYPES[k].l}</b></button>`).join('')}</div>
-  ${q.type==='lift'?`<label class="fl2">Exercise</label><select id="gex">${(lifts.length?lifts:Object.keys(META).filter(k=>META[k].main)).map(e=>`<option value="${e}" ${q.ex===e?'selected':''}>${esc(E[e].n)}</option>`).join('')}</select><p class="muted" style="font-size:13px;margin:4px 0 0">Target is an estimated one-rep max, worked out from your sets.</p>`:''}
+  ${q.type==='lift'?`<label class="fl2">Exercise</label><select id="gex">${(lifts.length?lifts:Object.keys(META).filter(k=>META[k].main)).map(e=>`<option value="${e}" ${q.ex===e?'selected':''}>${esc(E[e].n)}</option>`).join('')}</select><p class="muted u-fs-13 u-m-4-0-0">Target is an estimated one-rep max, worked out from your sets.</p>`:''}
   <label class="fl2">Target</label><div class="fld" style="height:52px"><input id="gtarget" inputmode="decimal" value="${q.target}" placeholder="e.g. ${q.type==='lift'?100:q.type==='fat'?15:q.type==='weight'?75:q.type==='smm'?37:12}"><em>${GOAL_TYPES[q.type].u==='kg'?uW():GOAL_TYPES[q.type].u}</em></div>${hint}
   <label class="fl2">By (optional)</label><input type="date" id="gby" value="${q.by}" min="${todayS()}">
-  <button class="cta" style="--c:var(--upper)" data-a="goalsave">Save goal</button><button class="cta ghost" data-a="close">Cancel</button>`);
+  <button class="cta u-c-upper" data-a="goalsave">Save goal</button><button class="cta ghost" data-a="close">Cancel</button>`);
 }
 function goalSave(){const q=UI.gd,ex=document.getElementById('gex');let t=parseFloat((document.getElementById('gtarget').value||'').replace(',','.'));if(isNaN(t)||t<=0){toast('Enter a target');return}
   if(GOAL_TYPES[q.type].u==='kg')t=+fromDisp(t);const g={id:'g'+Date.now(),type:q.type,ex:ex?ex.value:null,target:t,by:document.getElementById('gby').value||null,created:todayS()};
@@ -69,18 +69,18 @@ function nutDay(d){const l=(S.food||{})[d]||[];return{p:l.reduce((a,x)=>a+(+x.p|
 function renderFood(){if(typeof renderNutrition==='function'){renderNutrition();return}
   const d=UI.fday||todayS(),n=nutDay(d),tg=nutTargets(d),t=todayS();
   let bars='';for(let i=6;i>=0;i--){const dd=addD(d,-i),x=nutDay(dd),tt=nutTargets(dd);const hp=Math.min(1,x.p/tt.prot);bars+=`<button class="fbar ${dd===d?'on':''}" data-a="fday" data-v="${dd}"><i style="height:${Math.max(4,hp*60)}px;background:${hp>=.9?'var(--ok)':'color-mix(in srgb,#12B76A 45%,var(--sf2))'}"></i><span>${DS[dow(dd)][0]}</span></button>`}
-  let h=`<div class="phead"><h2 class="pagetitle disp">Nutrition</h2><button class="addbtn" style="--c:#12B76A" data-a="foodadd">${IC.plus}Add</button></div><p class="sub">${d===t?'Today':nice(d)} · ${tg.training?'training day':'rest day'}</p>
-  <div class="card"><div class="frings">${ring(Math.min(1,n.p/tg.prot),'#12B76A',104,12,Math.round(n.p)+'g')}<div><span class="hlab">Protein</span><b class="disp" style="font-size:26px">${Math.round(n.p)} / ${tg.prot} g</b><span class="muted" style="font-size:13px">${n.p>=tg.prot?'Target hit 💪':Math.round(tg.prot-n.p)+' g to go'}</span></div></div>
-  <div class="frings" style="margin-top:10px">${ring(Math.min(1,n.c/tg.kcal),'#FF6A13',104,12,Math.round(n.c))}<div><span class="hlab">Calories</span><b class="disp" style="font-size:26px">${Math.round(n.c)} / ${tg.kcal}</b><span class="muted" style="font-size:13px">${n.c>tg.kcal?Math.round(n.c-tg.kcal)+' over':Math.round(tg.kcal-n.c)+' left'}</span></div></div>
-  <p class="muted" style="font-size:13px;margin:10px 0 0">Targets: ${esc(tg.why)}</p></div>
-  <div class="card"><h4 class="disp" style="margin:0 0 6px">Quick add</h4><div class="chipsrow">${FOOD_PRESETS.map((f,i)=>`<button class="mini" data-a="foodq" data-v="${i}">${esc(f[0])} <small class="muted">${f[1]}g</small></button>`).join('')}</div></div>
-  <div class="card"><h4 class="disp" style="margin:0 0 4px">${d===t?'Today':short(d)}</h4>${n.list.length?n.list.map((x,i)=>`<div class="hrow" style="grid-template-columns:1fr auto auto auto"><span>${esc(x.n)}</span><b class="num">${x.p} g</b><span class="num muted">${x.c} kcal</span><button class="mini" data-a="fooddel" data-v="${i}" aria-label="Remove">✕</button></div>`).join(''):'<p class="muted" style="margin:0;font-size:14px">Nothing logged yet. Tap a quick add or Add.</p>'}</div>
-  <div class="card"><h4 class="disp" style="margin:0 0 6px">Protein this week</h4><div class="fbars">${bars}</div></div>`;
+  let h=`<div class="phead"><h2 class="pagetitle disp">Nutrition</h2><button class="addbtn u-c-ok" data-a="foodadd">${IC.plus}Add</button></div><p class="sub">${d===t?'Today':nice(d)} · ${tg.training?'training day':'rest day'}</p>
+  <div class="card"><div class="frings">${ring(Math.min(1,n.p/tg.prot),'#12B76A',104,12,Math.round(n.p)+'g')}<div><span class="hlab">Protein</span><b class="disp u-fs-26">${Math.round(n.p)} / ${tg.prot} g</b><span class="muted u-fs-13">${n.p>=tg.prot?'Target hit 💪':Math.round(tg.prot-n.p)+' g to go'}</span></div></div>
+  <div class="frings u-mt-10">${ring(Math.min(1,n.c/tg.kcal),'#FF6A13',104,12,Math.round(n.c))}<div><span class="hlab">Calories</span><b class="disp u-fs-26">${Math.round(n.c)} / ${tg.kcal}</b><span class="muted u-fs-13">${n.c>tg.kcal?Math.round(n.c-tg.kcal)+' over':Math.round(tg.kcal-n.c)+' left'}</span></div></div>
+  <p class="muted u-fs-13 u-m-10-0-0">Targets: ${esc(tg.why)}</p></div>
+  <div class="card"><h4 class="disp u-m-0-0-6">Quick add</h4><div class="chipsrow">${FOOD_PRESETS.map((f,i)=>`<button class="mini" data-a="foodq" data-v="${i}">${esc(f[0])} <small class="muted">${f[1]}g</small></button>`).join('')}</div></div>
+  <div class="card"><h4 class="disp u-m-0-0-4">${d===t?'Today':short(d)}</h4>${n.list.length?n.list.map((x,i)=>`<div class="hrow" style="grid-template-columns:1fr auto auto auto"><span>${esc(x.n)}</span><b class="num">${x.p} g</b><span class="num muted">${x.c} kcal</span><button class="mini" data-a="fooddel" data-v="${i}" aria-label="Remove">✕</button></div>`).join(''):'<p class="muted u-m-0 u-fs-14">Nothing logged yet. Tap a quick add or Add.</p>'}</div>
+  <div class="card"><h4 class="disp u-m-0-0-6">Protein this week</h4><div class="fbars">${bars}</div></div>`;
   document.getElementById('view').innerHTML=h;
 }
 function foodSheet(){openSheet(`<h4 class="disp">Add food</h4><label class="fl2">What</label><input id="fn" placeholder="e.g. Chicken wrap" maxlength="40">
   <div class="grid2"><div><label class="fl2">Protein (g)</label><input id="fp" inputmode="decimal" placeholder="30"></div><div><label class="fl2">Calories</label><input id="fc" inputmode="numeric" placeholder="450"></div></div>
-  <button class="cta" style="--c:#12B76A" data-a="foodsave">Add</button><button class="cta ghost" data-a="close">Cancel</button>`)}
+  <button class="cta u-c-ok" data-a="foodsave">Add</button><button class="cta ghost" data-a="close">Cancel</button>`)}
 function foodPush(d,n,p,c){S.food=S.food||{};(S.food[d]=S.food[d]||[]).push({n,p:Math.round(p),c:Math.round(c),t:Date.now()});save()}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,v=el.dataset.v,d=UI.fday||todayS();
   if(a==='goaladd'){UI.gd=null;goalSheet()}

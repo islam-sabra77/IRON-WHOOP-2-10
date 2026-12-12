@@ -63,16 +63,16 @@ function macroBar(lbl, v, t, c, unit) { const pc = t ? Math.min(1, v / t) : 0; r
 function renderNutrition() {
   const d = UI.fday || todayS(), t = todayS(), tg = nutMacros(d), n = nutTot(d), left = tg.kcal - n.kcal;
   let bars = ''; for (let i = 6; i >= 0; i--) { const dd = addD(d, -i), x = nutTot(dd), tt = nutTargets(dd), hp = Math.min(1, x.p / tt.prot); bars += `<button class="fbar ${dd === d ? 'on' : ''}" data-a="fday" data-v="${dd}"><i style="height:${Math.max(4, hp * 60)}px;background:${hp >= 0.9 ? 'var(--ok)' : 'color-mix(in srgb,#12B76A 45%,var(--sf2))'}"></i><span>${DS[dow(dd)][0]}</span></button>`; }
-  let h = `<div class="phead"><h2 class="pagetitle disp">Nutrition</h2><button class="addbtn" style="--c:#12B76A" data-a="nadd" data-v="${mealNow()}">${IC.plus}Add</button></div>
+  let h = `<div class="phead"><h2 class="pagetitle disp">Nutrition</h2><button class="addbtn u-c-ok" data-a="nadd" data-v="${mealNow()}">${IC.plus}Add</button></div>
   <p class="sub">${d === t ? 'Today' : nice(d)} · ${tg.training ? 'training day' : 'rest day'}${d !== t ? ` · <button class="linkbtn" data-a="fday" data-v="${t}">Back to today</button>` : ''}</p>
-  <div class="card nsum"><div class="frings">${ring(Math.min(1, n.kcal / tg.kcal), left < 0 ? 'var(--bad)' : '#FF6A13', 110, 12, Math.abs(left))}<div><span class="hlab">${left >= 0 ? 'Calories left' : 'Calories over'}</span><b class="disp" style="font-size:24px">${n.kcal} / ${tg.kcal}</b><span class="muted" style="font-size:13px">${tg.training ? 'Training-day' : 'Rest-day'} target</span></div></div>
+  <div class="card nsum"><div class="frings">${ring(Math.min(1, n.kcal / tg.kcal), left < 0 ? 'var(--bad)' : '#FF6A13', 110, 12, Math.abs(left))}<div><span class="hlab">${left >= 0 ? 'Calories left' : 'Calories over'}</span><b class="disp u-fs-24">${n.kcal} / ${tg.kcal}</b><span class="muted u-fs-13">${tg.training ? 'Training-day' : 'Rest-day'} target</span></div></div>
   ${macroBar('Protein', n.p, tg.prot, '#12B76A', ' g')}${macroBar('Carbs', n.cb, tg.carb, '#2F5BFF', ' g')}${macroBar('Fat', n.f, tg.fat, '#E8A900', ' g')}
-  <p class="muted" style="font-size:12.5px;margin:10px 0 0">${esc(tg.why)} Fat about 27% of calories, carbs fill the rest.</p></div>
+  <p class="muted u-fs-12_5 u-m-10-0-0">${esc(tg.why)} Fat about 27% of calories, carbs fill the rest.</p></div>
   <div class="nquick"><button data-a="nadd" data-v="${mealNow()}" data-t="search">${IC.search || '🔎'}<span>Search</span></button><button data-a="nadd" data-v="${mealNow()}" data-t="scan"><span class="nqi">▦</span><span>Scan barcode</span></button><button data-a="nadd" data-v="${mealNow()}" data-t="photo"><span class="nqi">📷</span><span>Meal photo</span></button><button data-a="nplan"><span class="nqi">🍽️</span><span>Meal plan</span></button></div>`;
   MEALS.forEach(([m, lbl, ic]) => { const items = n.list.map((x, i) => [x, i]).filter(([x]) => (x.meal || 's') === m), kc = items.reduce((a, [x]) => a + (+x.c || 0), 0);
     h += `<div class="card nmeal"><div class="nmh"><b>${ic} ${lbl}</b><span class="muted num">${Math.round(kc)} kcal</span><button class="mini" data-a="nadd" data-v="${m}" aria-label="Add to ${lbl}">${IC.plus}</button></div>
     ${items.length ? items.map(([x, i]) => `<div class="nrow"><span><b>${esc(x.n)}</b><small>${x.g ? x.g + ' g · ' : ''}P ${Math.round(x.p)} · C ${Math.round(x.cb || 0)} · F ${Math.round(x.f || 0)}${x.src === 'photo' ? ' · 📷 estimate' : ''}</small></span><b class="num">${Math.round(x.c)}</b><button class="mini" data-a="fooddel" data-v="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join('') : `<p class="muted nempty">Nothing yet</p>`}</div>`; });
-  h += `<div class="card"><h4 class="disp" style="margin:0 0 6px">Protein this week</h4><div class="fbars">${bars}</div></div>`;
+  h += `<div class="card"><h4 class="disp u-m-0-0-6">Protein this week</h4><div class="fbars">${bars}</div></div>`;
   document.getElementById('view').innerHTML = h;
 }
 
@@ -85,7 +85,7 @@ function nAddSheet() {
     <label class="fl2">Amount (g)</label><div class="nstep"><button class="mini" data-a="ng" data-v="-10">−</button><input id="ngrams" inputmode="decimal" value="${g}" aria-label="Grams"><button class="mini" data-a="ng" data-v="10">+</button></div>
     ${sv ? `<div class="chipsrow">${[0.5, 1, 1.5, 2].map((k) => `<button class="mini ${Math.round(sv.g * k) === g ? 'on' : ''}" data-a="ngset" data-v="${Math.round(sv.g * k)}">${k === 1 ? esc(sv.label) : k + '×'}</button>`).join('')}</div>` : ''}
     <div class="nmac"><div><b class="num">${m.kcal}</b><span>kcal</span></div><div><b class="num">${m.p}</b><span>protein</span></div><div><b class="num">${m.cb}</b><span>carbs</span></div><div><b class="num">${m.f}</b><span>fat</span></div></div>
-    <button class="cta" style="--c:#12B76A" data-a="nlog">Add to ${MEALS.find((x) => x[0] === q.meal)[1]}</button><button class="cta ghost" data-a="nback">Back</button></div>`;
+    <button class="cta u-c-ok" data-a="nlog">Add to ${MEALS.find((x) => x[0] === q.meal)[1]}</button><button class="cta ghost" data-a="nback">Back</button></div>`;
   } else if (q.tab === 'search') {
     const term = (q.term || '').toLowerCase(), local = FOOD_DB.filter((f) => !term || f.name.toLowerCase().includes(term)).slice(0, term ? 30 : 16);
     body = `<input id="nq" data-in="nq" placeholder="Search foods, e.g. chicken, oats, labneh" value="${esc(q.term || '')}" autocomplete="off">
@@ -94,19 +94,19 @@ function nAddSheet() {
     ${term.length >= 2 ? `<button class="cta ghost" data-a="nremote">${q.busy ? 'Searching…' : q.remote ? 'Search again online' : 'Search more foods online (Open Food Facts)'}</button>` : ''}`;
   } else if (q.tab === 'scan') {
     const can = 'BarcodeDetector' in window;
-    body = `${can ? `<div class="nscan"><video id="nvid" playsinline muted></video><i></i></div><p class="muted" style="font-size:13px">Point the camera at the barcode.</p>` : `<p class="note">This browser can’t read barcodes from the camera (iPhone Safari can’t yet). Type the number under the barcode instead. The App Store version will scan directly.</p>`}
+    body = `${can ? `<div class="nscan"><video id="nvid" playsinline muted></video><i></i></div><p class="muted u-fs-13">Point the camera at the barcode.</p>` : `<p class="note">This browser can’t read barcodes from the camera (iPhone Safari can’t yet). Type the number under the barcode instead. The App Store version will scan directly.</p>`}
     <label class="fl2">Barcode number</label><div class="nstep"><input id="ncode" inputmode="numeric" placeholder="e.g. 5000159407236" value="${esc(q.code || '')}"><button class="mini p" data-a="ncode">Look up</button></div>${q.msg ? `<p class="note">${esc(q.msg)}</p>` : ''}`;
   } else if (q.tab === 'photo') {
-    body = q.est ? `<p class="muted" style="font-size:13px;margin:0 0 6px">Estimated from your photo (${esc(q.est.confidence)} confidence). Adjust grams if needed, then add.</p>
+    body = q.est ? `<p class="muted u-fs-13 u-m-0-0-6">Estimated from your photo (${esc(q.est.confidence)} confidence). Adjust grams if needed, then add.</p>
       ${q.est.items.map((it, i) => `<div class="nrow"><span><b>${esc(it.name)}</b><small>P ${Math.round(it.protein_g)} · C ${Math.round(it.carbs_g)} · F ${Math.round(it.fat_g)} · ${Math.round(it.kcal)} kcal</small></span><input class="ngin" data-in="nestg" data-k="${i}" inputmode="numeric" value="${Math.round(it.grams)}" aria-label="Grams of ${esc(it.name)}"><small>g</small></div>`).join('')}
-      ${q.est.note ? `<p class="note" style="font-size:13px">${esc(q.est.note)}</p>` : ''}<button class="cta" style="--c:#12B76A" data-a="nestlog">Add all to ${MEALS.find((x) => x[0] === q.meal)[1]}</button><button class="cta ghost" data-a="nphoto">Try another photo</button>`
-      : `<div class="nphoto"><span>📷</span><b>Snap your meal</b><p class="muted">Claude estimates the foods, portions, calories and macros. The photo isn’t stored.</p><button class="cta" style="--c:#12B76A" data-a="nphoto">${q.busy ? 'Reading your meal…' : 'Take or choose a photo'}</button></div>${q.msg ? `<p class="note">${esc(q.msg)}</p>` : ''}`;
+      ${q.est.note ? `<p class="note u-fs-13">${esc(q.est.note)}</p>` : ''}<button class="cta u-c-ok" data-a="nestlog">Add all to ${MEALS.find((x) => x[0] === q.meal)[1]}</button><button class="cta ghost" data-a="nphoto">Try another photo</button>`
+      : `<div class="nphoto"><span>📷</span><b>Snap your meal</b><p class="muted">Claude estimates the foods, portions, calories and macros. The photo isn’t stored.</p><button class="cta u-c-ok" data-a="nphoto">${q.busy ? 'Reading your meal…' : 'Take or choose a photo'}</button></div>${q.msg ? `<p class="note">${esc(q.msg)}</p>` : ''}`;
   } else if (q.tab === 'recent') {
     const r = S.foodRecent || [];
     body = r.length ? `<div class="nlist">${r.map((x, i) => `<button class="nres" data-a="nrecent" data-v="${i}"><span><b>${esc(x.n)}</b><small>${x.g ? x.g + ' g · ' : ''}P ${Math.round(x.p)} · C ${Math.round(x.cb)} · F ${Math.round(x.f)}</small></span><span class="num">${Math.round(x.c)} kcal</span></button>`).join('')}</div>` : '<p class="muted">Foods you log appear here for one-tap adding.</p>';
-    body += `<h4 class="disp" style="margin:12px 0 6px">Quick add</h4><div class="chipsrow">${FOOD_PRESETS.map((f, i) => `<button class="mini" data-a="foodq2" data-v="${i}">${esc(f[0])}</button>`).join('')}</div>`;
+    body += `<h4 class="disp u-m-12-0-6">Quick add</h4><div class="chipsrow">${FOOD_PRESETS.map((f, i) => `<button class="mini" data-a="foodq2" data-v="${i}">${esc(f[0])}</button>`).join('')}</div>`;
   } else {
-    body = `<label class="fl2">What</label><input id="fn" placeholder="e.g. Chicken wrap" maxlength="60"><div class="grid2"><div><label class="fl2">Calories</label><input id="fc" inputmode="numeric" placeholder="450"></div><div><label class="fl2">Protein (g)</label><input id="fp" inputmode="decimal" placeholder="30"></div><div><label class="fl2">Carbs (g)</label><input id="fcb" inputmode="decimal" placeholder="40"></div><div><label class="fl2">Fat (g)</label><input id="ff" inputmode="decimal" placeholder="15"></div></div><button class="cta" style="--c:#12B76A" data-a="nmanual">Add</button>`;
+    body = `<label class="fl2">What</label><input id="fn" placeholder="e.g. Chicken wrap" maxlength="60"><div class="grid2"><div><label class="fl2">Calories</label><input id="fc" inputmode="numeric" placeholder="450"></div><div><label class="fl2">Protein (g)</label><input id="fp" inputmode="decimal" placeholder="30"></div><div><label class="fl2">Carbs (g)</label><input id="fcb" inputmode="decimal" placeholder="40"></div><div><label class="fl2">Fat (g)</label><input id="ff" inputmode="decimal" placeholder="15"></div></div><button class="cta u-c-ok" data-a="nmanual">Add</button>`;
   }
   openSheet(`<h4 class="disp">Add to ${MEALS.find((x) => x[0] === q.meal)[1]}</h4><div class="chipsrow nmealpick">${MEALS.map(([m, l]) => `<button class="mini ${q.meal === m ? 'on' : ''}" data-a="nmeal" data-v="${m}">${l}</button>`).join('')}</div>
   ${q.pick ? '' : `<div class="ntabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${q.tab === k}" class="${q.tab === k ? 'on' : ''}" data-a="ntab" data-v="${k}">${l}</button>`).join('')}</div>`}${body}
@@ -168,12 +168,12 @@ function mealPlan(d, seed) {
 }
 function planSheet() {
   const d = UI.fday || todayS(); UI.pseed = UI.pseed == null ? null : UI.pseed; const P = mealPlan(d, UI.pseed);
-  openSheet(`<h4 class="disp">Meal plan</h4><p class="muted" style="font-size:13.5px;margin:0 0 6px">One day built to hit your ${P.tg.training ? 'training' : 'rest'}-day targets: ${P.tg.kcal} kcal, ${P.tg.prot} g protein.</p>
+  openSheet(`<h4 class="disp">Meal plan</h4><p class="muted u-fs-13_5 u-m-0-0-6">One day built to hit your ${P.tg.training ? 'training' : 'rest'}-day targets: ${P.tg.kcal} kcal, ${P.tg.prot} g protein.</p>
   <div class="chipsrow"><button class="mini ${S.foodVeg ? '' : 'on'}" data-a="nveg" data-v="0">Everything</button><button class="mini ${S.foodVeg ? 'on' : ''}" data-a="nveg" data-v="1">Vegetarian</button><button class="mini" data-a="nshuffle">🔀 Another plan</button></div>
   ${P.plan.map((x) => { const M = MEALS.find((y) => y[0] === x.m), kc = x.items.reduce((a, i) => a + i.kcal, 0);
     return `<div class="card nmeal"><div class="nmh"><b>${M[2]} ${M[1]}</b><span class="muted num">${kc} kcal</span><button class="mini p" data-a="nplanlog" data-v="${x.m}">Log</button></div>${x.items.map((i) => `<div class="nrow"><span><b>${esc(i.n)}</b><small>${i.g} g · P ${Math.round(i.p)} · C ${Math.round(i.cb)} · F ${Math.round(i.f)}</small></span><b class="num">${i.kcal}</b></div>`).join('')}</div>`; }).join('')}
   <div class="nmac"><div><b class="num">${Math.round(P.tot.kcal)}</b><span>kcal</span></div><div><b class="num">${Math.round(P.tot.p)}</b><span>protein</span></div><div><b class="num">${Math.round(P.tot.cb)}</b><span>carbs</span></div><div><b class="num">${Math.round(P.tot.f)}</b><span>fat</span></div></div>
-  <button class="cta" style="--c:#12B76A" data-a="nplanall">Log the whole day</button><button class="cta ghost" data-a="close">Close</button>`);
+  <button class="cta u-c-ok" data-a="nplanall">Log the whole day</button><button class="cta ghost" data-a="close">Close</button>`);
 }
 
 document.addEventListener('input', (ev) => { const el = ev.target; if (!el.dataset || !UI.nadd) return;

@@ -55,12 +55,12 @@ function whySheet(d,slot){
   const e=E[it.ex],ph=phaseOf(d),a=whyItem(d,it),isCore=it.role==='coreR'||it.role==='coreT',sug=e.bw||e.t?null:suggest(it,d);
   const rxTxt=(n,rir)=>`${n} × ${repTxt(it)}`+(isCore?'':` · RIR ${rir}`);
   const row=x=>`<div class="whyrow"><span class="pill" style="--c:${x.move?'var(--warn)':'var(--upper)'}">${esc(x.dl)}</span><div><b>${esc(x.t)}</b><p>${esc(x.why)}</p></div></div>`;
-  openSheet(`<h4 class="disp">Why this today</h4><p class="muted" style="margin:-4px 0 10px">${esc(e.n)}</p>
+  openSheet(`<h4 class="disp">Why this today</h4><p class="muted u-m--4-0-10">${esc(e.n)}</p>
   <div class="whybox"><span>Standard for ${esc(SCH[ph.s].name.toLowerCase())}, week ${ph.cw}</span><b class="num">${rxTxt(it.rx.base,it.rx.rir0)}</b></div>
-  ${a.length?a.map(row).join(''):'<p class="muted" style="font-size:14px">Nothing was adjusted. This is the standard plan for this week.</p>'}
+  ${a.length?a.map(row).join(''):'<p class="muted u-fs-14">Nothing was adjusted. This is the standard plan for this week.</p>'}
   <div class="whybox on"><span>Today</span><b class="num">${rxTxt(it.rx.sets,it.rx.rir)}</b></div>
-  ${sug?`<div class="whyrow"><span class="pill" style="--c:var(--ok)">${sug.w} kg</span><div><b>Suggested weight</b><p>${esc(sug.why)}. Last time (${short(sug.lp.d)}): ${sug.lp.sets.map(s=>s.w+'×'+s.r).join(', ')}.</p></div></div>`:''}
-  <p class="muted" style="font-size:13px;margin:10px 0">You stay in charge: change the day's color at the top of the session, or add and remove sets on the card.</p>
+  ${sug?`<div class="whyrow"><span class="pill u-c-ok">${sug.w} kg</span><div><b>Suggested weight</b><p>${esc(sug.why)}. Last time (${short(sug.lp.d)}): ${sug.lp.sets.map(s=>s.w+'×'+s.r).join(', ')}.</p></div></div>`:''}
+  <p class="muted u-fs-13 u-m-10-0">You stay in charge: change the day's color at the top of the session, or add and remove sets on the card.</p>
   <button class="cta ghost" data-a="close">Close</button>`)}
 /* everything that differs from the standard plan for the whole session */
 function dayWhy(d){
