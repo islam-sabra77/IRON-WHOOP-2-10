@@ -795,6 +795,7 @@ body.onhome .top .icbtn{background:#23265C;border-color:#2D3170;color:#EEF0FF}
 .askq{align-self:flex-end;max-width:85%;background:var(--upper);color:#fff;border-radius:16px 16px 4px 16px;padding:8px 12px;font-size:14px;font-weight:600}
 .aska{align-self:flex-start;max-width:92%;background:var(--sf2);border-radius:16px 16px 16px 4px;padding:10px 12px;font-size:14.5px;line-height:1.5;margin:0}
 .askwait{font-style:italic}
+.askclr{align-self:center;font-size:13px}
 .askideas{display:flex;flex-wrap:wrap;gap:8px}.askideas button{min-height:40px;border:1.5px solid var(--ln);background:var(--sf);border-radius:20px;padding:6px 12px;font-size:13.5px;font-weight:650;cursor:pointer;text-align:left}
 #askin{height:72px;font-family:inherit;font-size:15px;font-weight:500;resize:vertical}
 html[dir="rtl"] .askq{align-self:flex-start;border-radius:16px 16px 16px 4px}html[dir="rtl"] .aska{align-self:flex-end;border-radius:16px 16px 4px 16px}.airerr{color:var(--bad);font-size:14px;font-weight:650;margin:0 0 8px}

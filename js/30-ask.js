@@ -24,6 +24,7 @@ function askLogHtml(){
   if(st.busy)h+=`<div class="askq" data-raw>${esc(st.q)}</div><p class="muted aska askwait">Reading your numbers… this takes about 10 seconds.</p>`;
   if(st.err)h+=`<p class="airerr">${esc(st.err)}</p>`;
   if(!L.length&&!st.busy)h+=`<div class="askideas">${ASK_IDEAS.map(q=>`<button class="chip" data-a="askidea">${esc(q)}</button>`).join('')}</div>`;
+  else if(L.length&&!st.busy)h+=`<button class="linkbtn askclr" data-a="askclear">Clear this chat</button>`;
   return h}
 function askOpen(){
   openSheet(`<h4 class="disp">Ask about my training</h4>
@@ -32,7 +33,7 @@ function askOpen(){
   <label class="fl2" for="askin">Your question</label><textarea id="askin" maxlength="500" rows="2" placeholder="For example: why did my squat stall?"></textarea>
   <button class="cta u-c-upper" data-a="askgo">${S.askOk?'Ask':'Agree and ask'}</button>
   <p class="muted airfoot">Sends your question, this chat’s last three questions and answers, and your training numbers (sessions, lifts, recovery, sleep, weight, nutrition totals and active injury areas) to Anthropic’s Claude. Your name, notes and photos are never sent, and IRON’s server stores nothing. The chat stays on this phone.</p>
-  ${askLog().length?'<button class="cta ghost" data-a="askclear">Clear this chat</button>':''}<button class="cta ghost" data-a="close">Close</button>`)}
+  <button class="cta ghost" data-a="close">Close</button>`)}
 function askRedraw(){const el=document.getElementById('asklog');if(el){el.innerHTML=askLogHtml();el.scrollTop=el.scrollHeight;if(typeof localizeNode==='function')localizeNode(el)}}
 async function askGo(q){
   q=String(q||'').trim();if(UI.ask&&UI.ask.busy)return;
