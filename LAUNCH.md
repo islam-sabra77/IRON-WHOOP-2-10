@@ -29,7 +29,7 @@ Set a monthly spend limit in the Anthropic console as a second safety net, on to
 
 ## 4. Before announcing
 
-- Read `terms.html` and `privacy.html` and adjust them to your situation (your name or company, country, contact email). For a paid or large public launch, have a lawyer review them.
+- **Still to do: replace the placeholders.** `privacy.html` ("Who runs IRON" and "Your rights where you live") and `terms.html` ("Who runs IRON and contact") show `[Owner name]`, `[Country]` and `[contact email]`. Search both files for `[` and put in the real owner (your name or company), the country you run IRON from, and a contact email people can write to. The country is where the owner is based, not where each user is. For a paid or large public launch, have a lawyer review both pages.
 - On an iPhone: add IRON to the Home Screen, turn on alerts, run "Test in 10 s", and connect WHOOP.
 - Turn on cloud backup on your own phone before any big update.
 
