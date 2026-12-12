@@ -10,6 +10,12 @@ function hMoves(d){const out=[];blocksFor(d).forEach(b=>b.items.forEach(it=>{if(
 function hSpark(pts,col){if(pts.length<2)return'';const mn=Math.min(...pts),mx=Math.max(...pts),rg=(mx-mn)||1;
   return`<svg width="150" height="60" viewBox="0 0 150 60" aria-hidden="true"><polyline points="${pts.map((v,i)=>(4+i*(142/(pts.length-1))).toFixed(1)+','+(54-(v-mn)/rg*48).toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
 
+/* one line under the readiness gauge: today's main plan change, else the headline of your latest coach review */
+function hCoachNote(t){
+  const a=typeof dayWhy==='function'&&inPlan(t)?dayWhy(t):[];
+  if(a.length)return a[0].t+(a.length>1?` and ${a.length-1} more change${a.length>2?'s':''} today`:'');
+  const rv=typeof airStore==='function'?airStore():{},k=Object.keys(rv).filter(w=>w>=addD(sunOf(t),-14)).sort().pop();
+  return k&&rv[k].r&&rv[k].r.headline?'Coach: '+rv[k].r.headline:''}
 function renderHome(){
   const v=document.getElementById('view'),t=todayS(),ws=sunOf(t);
   if(!UI.hday||UI.hday<ws||UI.hday>addD(ws,6))UI.hday=t;
@@ -27,6 +33,7 @@ function renderHome(){
       ${wd&&wd.why?`<p class="hg-note">${esc(wd.why.join(' · '))}${ld!==t?' · from '+short(ld):''}</p>`:''}<button class="hg-link" data-a="hgo" data-v="whoop">Open Body ›</button>`}
   }else if(HLIVE){h+=`<button class="hg-ready" data-a="rcopen">${hGauge(null,col,false)}<span class="hg-rtx"><b>${L?L[0]:'No recovery yet'}</b><span>${L?L[1]:'WHOOP hasn’t scored today. Tap for a quick readiness check'}</span></span></button>`}
   else h+=`<div class="hg-cta2"><button class="hg-ready" data-a="rcopen"><span class="hg-rtx"><b>${L?L[0]:'How do you feel today?'}</b><span>${L?L[1]:'A 20-second morning check-in gives your recovery score'}</span></span><span class="lhgo">›</span></button><button class="hg-link" data-a="recsrc">Connect WHOOP or Oura to do this automatically ›</button></div>`;
+  {const cn=hCoachNote(t);if(cn)h+=`<p class="hg-coach">${IC.bolt||''}<span>${esc(cn)}</span></p>`}
   h+=`</section>`;
   if(typeof fwCard==='function')h+=fwCard();
   if(typeof protectCard==='function')h+=protectCard();
@@ -68,15 +75,15 @@ function renderHome(){
   if(typeof weekCard==='function'){h+=recapBanner();h+=weekCard()}
   // at a glance
   {const ph=phaseOf(inPlan(t)?t:S.start),tw=weekVol(ws),lw2=addD(ws,-7),wdd=weekData(lw2),g=goalList()[0],ibl=ibLatest(),bw=lastVal('weight',t),trip=(S.trips||[]).filter(q=>q.to>=t).sort((a,b)=>a.from<b.from?-1:1)[0];
-   const tile=(a,lab,val,sub,c,extra)=>`<button class="hg-mini" style="--c:${c}" ${a}><span>${lab}</span><b>${val}</b><small>${sub}</small>${extra||''}</button>`;
-   h+=`<h3 class="hg-sec">At a glance</h3><div class="hg-grid">`
+   const tile=(a,lab,val,sub,c)=>`<button class="hg-chip" style="--c:${c}" ${a} aria-label="${lab}: ${val}${sub?', '+sub:''}"><span>${lab}</span><b>${val}</b></button>`;
+   h+=`<nav class="hg-strip" aria-label="At a glance">`
     +tile('data-a="hgo" data-v="build"',`Cycle ${ph.c+1} · week ${ph.cw}/${ph.CL}`,ph.name,esc(ph.focus||''),PH_COLOR[ph.s])
     +tile('data-a="hgo" data-v="progress"','Volume this week',fvol(tw.vol),tw.sets+' sets','var(--lower)')
     +tile(`data-a="report" data-v="${lw2}"`,'Weekly report'+(S.seenReport!==lw2?' · new':''),wdd.done+'/'+wdd.sched,`sessions last week · ${wdd.prs.length} PR${wdd.prs.length===1?'':'s'}`,'#00A3FF')
     +(g?(()=>{const st=goalStatus(g);return tile('data-a="tab" data-v="goals"','Goal',Math.round(st.pct*100)+'%',esc(goalName(g)),'var(--upper)')})():tile('data-a="tab" data-v="goals"','Goals','Set one','A target with a date','var(--upper)'))
     +(ibl?tile('data-a="ibopen"','InBody '+short(ibl.d),(ibl.r.skeletal_muscle_mass_kg??'–')+' kg',`muscle · ${ibl.r.percent_body_fat??'–'}% fat`,WC.body):tile('data-a="ibupload"','Body',bw?bw.v+' kg':'Upload InBody',bw?'Latest weight':'Photo or PDF',WC.body))
     +tile('data-a="hgo" data-v="travel"','Travel',trip?(trip.from<=t?'On a trip':short(trip.from)):'No trips',trip?'Until '+short(trip.to):'Plan a hotel workout','var(--travel)')
-    +`</div>`}
+    +`</nav>`}
   v.innerHTML=h;
 }
 function homeChrome(){document.body.classList.toggle('onhome',UI.tab==='home')}
