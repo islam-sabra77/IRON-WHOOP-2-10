@@ -10,6 +10,13 @@
   [headers.values]
     Cache-Control = "no-cache"
 
+# The private reports page: never indexed, never cached.
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+
 # Security headers for every page. The content security policy allows only IRON's own scripts,
 # Google Fonts, and YouTube for exercise demos; everything else is blocked.
 [[headers]]

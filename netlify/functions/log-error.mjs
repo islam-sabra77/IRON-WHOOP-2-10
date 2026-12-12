@@ -1,6 +1,6 @@
 // Collects error reports from the app so problems on real phones can be found.
 //   POST /api/log-error  body { msg, src, stack, tab, v, ua, t }
-//   GET  /api/log-error?key=<ERROR_LOG_KEY>  -> latest 200 reports (set ERROR_LOG_KEY in Netlify to read them)
+//   GET  /api/log-error  header x-iron-admin: <ERROR_LOG_KEY>  -> latest 200 reports (read them at /admin.html)
 import { getStore } from '@netlify/blobs';
 import { rateLimit } from '../lib/guard.mjs';
 
@@ -9,7 +9,8 @@ export default async (req) => {
   { const lim = await rateLimit(getStore('limits'), req, 'log-error', 20, 300); if (lim) return lim; }
   const store = getStore('errors');
   if (req.method === 'GET') {
-    const key = new URL(req.url).searchParams.get('key');
+    // The reports page (admin.html) sends the key in a header; ?key= still works for old links.
+    const key = req.headers.get('x-iron-admin') || new URL(req.url).searchParams.get('key');
     if (!process.env.ERROR_LOG_KEY || key !== process.env.ERROR_LOG_KEY) return json({ error: 'forbidden' }, 403);
     return json((await store.get('recent', { type: 'json' })) || []);
   }

@@ -1,58 +1,36 @@
 // Returns your recent WHOOP recovery, sleep, cycles, workouts and body measurements.
 import { getStore } from '@netlify/blobs';
 import { rateLimit } from '../lib/guard.mjs';
-// WHOOP app keys. The secret must live in Netlify environment variables.
-const CLIENT_ID = process.env.WHOOP_CLIENT_ID || '7cd8e320-a15a-42d9-a4e8-c913b1eff798';
-const CLIENT_SECRET = process.env.WHOOP_CLIENT_SECRET; // set in Netlify → Environment variables (never in code)
+// Token handling (refresh, rotation, which errors end a connection) lives in ../lib/whoop-token.mjs.
+import { openSession, dropSession, ensureFresh, authedFetch, pull, API, WhoopAuthError } from '../lib/whoop-token.mjs';
 
-const TOKEN = 'https://api.prod.whoop.com/oauth/oauth2/token';
-const API = 'https://api.prod.whoop.com/developer';
-const hash = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map(b => b.toString(16).padStart(2, '0')).join('');
 export default async (req) => {
   { const lim = await rateLimit(getStore('limits'), req, 'whoop-data', 30, 600); if (lim) return lim; }
   const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   const k = req.headers.get('x-iron-key') || '';
   if (k.length < 32) return json({ connected: false }, 401);
-  const store = getStore('whoop'), id = 'tok:' + (await hash(k));
-  const tok = await store.get(id, { type: 'json' });
-  if (!tok) return json({ connected: false }, 401);
-  let refreshed = false;
-  const doRefresh = async () => {
-    if (refreshed) return false; refreshed = true;
-    const r = await fetch(TOKEN, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: tok.rt, client_id: CLIENT_ID, client_secret: CLIENT_SECRET, scope: 'offline' }) });
-    if (!r.ok) return false;
-    const t = await r.json(); if (!t.access_token) return false;
-    tok.at = t.access_token; if (t.refresh_token) tok.rt = t.refresh_token;
-    tok.exp = Date.now() + ((t.expires_in || 3600) - 120) * 1000;
-    await store.setJSON(id, tok); return true;
-  };
-  if (!tok.at || Date.now() > tok.exp) { if (!(await doRefresh())) { await store.delete(id); return json({ connected: false }, 401); } }
+  const session = await openSession(getStore('whoop'), k);
+  if (!session) return json({ connected: false }, 401);
   const days = Math.min(120, Math.max(1, parseInt(new URL(req.url).searchParams.get('days') || '45', 10)));
   const start = new Date(Date.now() - days * 864e5).toISOString();
-  const status = {};
-  const pull = async (path, maxPages) => {
-    const out = []; let next = null, pages = 0;
-    do {
-      const u = new URL(API + path);
-      u.searchParams.set('limit', '25'); u.searchParams.set('start', start);
-      if (next) u.searchParams.set('nextToken', next);
-      let r = await fetch(u, { headers: { Authorization: 'Bearer ' + tok.at } });
-      if (r.status === 401 && (await doRefresh())) r = await fetch(u, { headers: { Authorization: 'Bearer ' + tok.at } });
-      if (r.status === 401 && path !== '/v2/recovery' && path.includes('workout')) { status[path] = 401; return out; }
-      if (r.status === 401) { const e = new Error('auth'); e.auth = true; throw e; }
-      if (!r.ok) { if (path === '/v2/recovery') { const e = new Error('whoop_' + r.status); throw e; } status[path] = r.status; return out; }
-      const j = await r.json(); (j.records || []).forEach(x => out.push(x));
-      next = j.next_token; pages++;
-    } while (next && pages < maxPages);
-    return out;
-  };
-  let rec, slp, cyc, wko;
+  let rec, slp, cyc, wko, workoutAccess = true;
   try {
-    rec = await pull('/v2/recovery', 6);
-    [slp, cyc, wko] = await Promise.all([pull('/v2/activity/sleep', 8).catch(() => []), pull('/v2/cycle', 6).catch(() => []), pull('/v2/activity/workout', 10).catch(() => [])]);
+    await ensureFresh(session);
+    rec = await pull(session, '/v2/recovery', { start, maxPages: 6 });
+    [slp, cyc, wko] = await Promise.all([
+      pull(session, '/v2/activity/sleep', { start, maxPages: 8 }).catch(() => []),
+      pull(session, '/v2/cycle', { start, maxPages: 6 }).catch(() => []),
+      // Workouts need the read:workout permission; connections made before it was requested
+      // answer 401 or 403 here and must reconnect once to see workouts.
+      pull(session, '/v2/activity/workout', { start, maxPages: 10 }).catch((e) => {
+        if (e instanceof WhoopAuthError || e.status === 401 || e.status === 403) workoutAccess = false;
+        return [];
+      }),
+    ]);
   } catch (e) {
-    if (e.auth) { await store.delete(id); return json({ connected: false }, 401); }
+    // Only a login WHOOP has actually rejected is removed. A rate limit, an outage or a network
+    // error answers 502, which the app shows as "sync failed, try again" and retries later.
+    if (e instanceof WhoopAuthError) { await dropSession(session).catch(() => {}); return json({ connected: false }, 401); }
     return json({ connected: true, error: e.message }, 502);
   }
   const records = rec.map(x => ({ cycle_id: x.cycle_id, sleep_id: x.sleep_id, created_at: x.created_at, state: x.score_state,
@@ -70,9 +48,7 @@ export default async (req) => {
   const cycles = cyc.filter(x => x.score_state === 'SCORED' && x.score).map(x => ({ id: x.id, start: x.start, end: x.end,
     strain: x.score.strain, kj: x.score.kilojoule, ahr: x.score.average_heart_rate, mhr: x.score.max_heart_rate,
     steps: x.score.step_count != null ? x.score.step_count : (x.step_count != null ? x.step_count : null) }));
-  // Workouts: strain, heart rate and time in each heart-rate zone. Needs the read:workout permission
-  // (older connections made before it was requested must reconnect once).
-  const workoutAccess = !(status['/v2/activity/workout'] === 401 || status['/v2/activity/workout'] === 403);
+  // Workouts: strain, heart rate and time in each heart-rate zone.
   const workouts = wko.filter(x => x.score_state === 'SCORED' && x.score).map(x => {
     const z = x.score.zone_durations || x.score.zone_duration || {};
     return { id: x.id, start: x.start, end: x.end, tz: x.timezone_offset, sport: x.sport_name || (x.sport_id != null ? 'sport ' + x.sport_id : 'activity'),
@@ -82,7 +58,7 @@ export default async (req) => {
   });
   let body = null;
   try {
-    const br = await fetch(API + '/v2/user/measurement/body', { headers: { Authorization: 'Bearer ' + tok.at } });
+    const br = await authedFetch(session, new URL(API + '/v2/user/measurement/body'));
     if (br.ok) { const b = await br.json(); body = { height: b.height_meter, weight: b.weight_kilogram, maxhr: b.max_heart_rate }; }
   } catch (e) {}
   return json({ connected: true, records, sleeps, cycles, workouts, workoutAccess, body });
