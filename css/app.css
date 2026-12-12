@@ -10,7 +10,7 @@
 :root[data-theme="dark"]{--bg:#0E0F2E;--sf:#181A45;--sf2:#23265C;--ink:#EEF0FF;--mu:#A5AAD8;--ln:#2D3170;--shadow:none;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:'Archivo',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Archivo','Cairo',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:inherit}
@@ -347,7 +347,8 @@ button.insight:first-of-type{border-top:0}
 /* accessibility and language */
 :focus-visible{outline:3px solid var(--upper);outline-offset:2px;border-radius:8px}
 html[data-ts="l"] body{zoom:1.12}html[data-ts="xl"] body{zoom:1.25}
-html[dir="rtl"] body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+/* Arabic: Cairo for Arabic letters, Archivo keeps Latin words and numbers. No letter-spacing (it breaks joined letters) and room for marks above and below. */
+html[dir="rtl"] .disp{letter-spacing:0;line-height:1.2}
 html[dir="rtl"] .chev,html[dir="rtl"] .lhgo{transform:scaleX(-1)}
 html[dir="rtl"] :is(span,b,small,em,p,h2,h3,h4,h5,label,strong){unicode-bidi:plaintext}
 html[dir="rtl"] .htile,html[dir="rtl"] .opt,html[dir="rtl"] .obopt,html[dir="rtl"] .lh,html[dir="rtl"] .wkrow,html[dir="rtl"] .setlink,html[dir="rtl"] .rcprompt,html[dir="rtl"] .wkchip{text-align:right}

@@ -6,33 +6,46 @@
 const WHY_LVL={g:'Green',y:'Yellow',r:'Red'};
 const whyCap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
 /* where the day's color came from: your own choice, the readiness check, the morning check-in, or WHOOP / Oura */
+const WHY_LVL_AR={g:'الأخضر',y:'الأصفر',r:'الأحمر'};
+/* the short reasons a readiness score gives, in Arabic when the app is in Arabic */
+const WHY_FRAG_AR={'very sore':'ألم عضلي شديد','a bit sore':'ألم عضلي خفيف','low energy':'طاقة منخفضة','good energy':'طاقة جيدة','poor sleep':'نوم سيئ','high stress':'توتر مرتفع'};
+function whyFrag(x){if(!isAr())return x;if(WHY_FRAG_AR[x])return WHY_FRAG_AR[x];let m;
+  if((m=x.match(/^WHOOP recovery (\d+)%$/)))return`تعافي WHOOP ${m[1]}%`;
+  if((m=x.match(/^sleep (\d+)%$/)))return`النوم ${m[1]}%`;
+  if((m=x.match(/^([\d.]+) h sleep$/)))return`${m[1]} ساعات نوم`;
+  if((m=x.match(/^resting HR \+(\d+)$/)))return`نبض الراحة +${m[1]}`;
+  return x}
+const whyList=a=>a.map(whyFrag).join(LA(', ','، '));
+/* an app-written label, in Arabic when there is a built-in translation */
+const whyT=x=>isAr()&&x&&AR[x]||x;
+/* where the day's color came from: your own choice, the readiness check, the morning check-in, or WHOOP / Oura */
 function readyWhy(d){
   const lv=readyOf(d);if(!lv)return null;
   if(S.ready[d]){
     const rc=(S.rcheck||{})[d];
-    if(rc&&rc.lvl===S.ready[d]&&rc.src==='checkin'&&typeof checkinScore==='function'){const w=checkinScore(rc,d).why;return`your morning check-in scored ${rc.score}%${w.length?': '+w.join(', '):''}`}
-    if(rc&&rc.lvl===S.ready[d]){const w=readinessScore(d,rc.sore,rc.energy).why;return`your readiness check scored ${rc.score} (soreness ${rc.sore}/5, energy ${rc.energy}/5${w.length?': '+w.join(', '):''})`}
-    return`you set this day to ${WHY_LVL[lv]}`}
+    if(rc&&rc.lvl===S.ready[d]&&rc.src==='checkin'&&typeof checkinScore==='function'){const w=checkinScore(rc,d).why;return LA(`your morning check-in scored ${rc.score}%${w.length?': '+w.join(', '):''}`,`سجّل فحصك الصباحي ${rc.score}%${w.length?': '+whyList(w):''}`)}
+    if(rc&&rc.lvl===S.ready[d]){const w=readinessScore(d,rc.sore,rc.energy).why;return LA(`your readiness check scored ${rc.score} (soreness ${rc.sore}/5, energy ${rc.energy}/5${w.length?': '+w.join(', '):''})`,`سجّل فحص الجاهزية ${rc.score} (الألم العضلي ${rc.sore}/5، الطاقة ${rc.energy}/5${w.length?': '+whyList(w):''})`)}
+    return LA(`you set this day to ${WHY_LVL[lv]}`,`اخترت لهذا اليوم اللون ${WHY_LVL_AR[lv]}`)}
   const w=whoopDay(d);if(!w)return null;
-  const src=w.src==='oura'?'Oura':w.src==='checkin'?'Morning check-in':'WHOOP';
-  return src+' r'+w.why.join(', ').slice(1)}
+  const src=w.src==='oura'?'Oura':w.src==='checkin'?LA('Morning check-in','الفحص الصباحي'):'WHOOP';
+  return isAr()?`${src}: ${w.why.join('، ')}`:src+' r'+w.why.join(', ').slice(1)}
 /* the weekly WHOOP review text is "Last week: signals. What changes." */
 function weekWhyParts(wi){const i=wi.why.indexOf('. ');return i<0?{why:wi.why,fx:''}:{why:wi.why.slice(0,i+1),fx:wi.why.slice(i+2)}}
 /* one reason per code: delta (what changed), title, and the why */
 function whyAdj(code,d){
   const ph=phaseOf(d),wi=weekInt(d),rw=readyWhy(d),ex=extAt(d);
   switch(code){
-    case'ms':return{dl:'+1 set',t:`Week ${ph.cw} of the cycle`,s:'planned progression',why:'Main lifts get one extra set in the heavier weeks of each cycle. This is planned progression, not a reaction to your data.'};
+    case'ms':return{dl:'+1 set',t:LA(`Week ${ph.cw} of the cycle`,`الأسبوع ${ph.cw} من الدورة`),s:'planned progression',why:'Main lifts get one extra set in the heavier weeks of each cycle. This is planned progression, not a reaction to your data.'};
     case'ext+':return{dl:'+1 set',t:'Plan extension: more volume',s:'strong attendance and progress',why:'When you extended the plan, your attendance and lift progress were strong, so arm work got one extra set.'};
     case'ext-':return{dl:'−1 set',t:'Plan extension: trimmed',s:'shorter sessions',why:'When you extended the plan, attendance was low, so accessories lost a set to keep sessions short and easier to show up for.'};
     case'cyc+':return{dl:'+1 set',t:'Cycle review',s:'strong last cycle',why:ph.dec?ph.dec.why:''};
     case'cyc-':return{dl:'−1 set',t:'Cycle review',s:'recovery or attendance last cycle',why:ph.dec?ph.dec.why:''};
-    case'wk+':return{dl:'+1 set',t:'WHOOP week: push',s:wi&&wi.avg!=null?`recovery averaged ${Math.round(wi.avg)}% last week`:'strong last week',why:wi?weekWhyParts(wi).why:''};
-    case'wk-':return{dl:'−1 set',t:'WHOOP week: ease off',s:wi&&wi.avg!=null?`recovery averaged ${Math.round(wi.avg)}% last week`:'hard last week',why:wi?weekWhyParts(wi).why:''};
-    case'wkr':return{dl:'+1 rep in reserve',t:'WHOOP week: ease off',s:wi&&wi.avg!=null?`recovery averaged ${Math.round(wi.avg)}% last week`:'hard last week',why:wi?weekWhyParts(wi).why:''};
+    case'wk+':return{dl:'+1 set',t:'WHOOP week: push',s:wi&&wi.avg!=null?LA(`recovery averaged ${Math.round(wi.avg)}% last week`,`متوسط التعافي ${Math.round(wi.avg)}% الأسبوع الماضي`):'strong last week',why:wi?weekWhyParts(wi).why:''};
+    case'wk-':return{dl:'−1 set',t:'WHOOP week: ease off',s:wi&&wi.avg!=null?LA(`recovery averaged ${Math.round(wi.avg)}% last week`,`متوسط التعافي ${Math.round(wi.avg)}% الأسبوع الماضي`):'hard last week',why:wi?weekWhyParts(wi).why:''};
+    case'wkr':return{dl:'+1 rep in reserve',t:'WHOOP week: ease off',s:wi&&wi.avg!=null?LA(`recovery averaged ${Math.round(wi.avg)}% last week`,`متوسط التعافي ${Math.round(wi.avg)}% الأسبوع الماضي`):'hard last week',why:wi?weekWhyParts(wi).why:''};
     case'dl':return{dl:'2 sets',t:'Deload week',s:'planned recovery week',why:'The last week of every cycle drops to 2 sets at about 15% lighter loads, leaving 4 reps in reserve. Fatigue clears and the next cycle starts fresh.'};
-    case'y-':return{dl:'−1 set',t:'Yellow day',s:rw||'lighter day',why:(rw?whyCap(rw)+'. ':'')+'On a Yellow day accessories, arms and prehab lose one set. Main lifts keep all of theirs.'};
-    case'yr':return{dl:'RIR 2',t:'Yellow day',s:rw||'lighter day',why:(rw?whyCap(rw)+'. ':'')+'On a Yellow day main lifts stop at 2 reps in reserve instead of pushing closer to the limit.'};
+    case'y-':return{dl:'−1 set',t:'Yellow day',s:rw||'lighter day',why:LA((rw?whyCap(rw)+'. ':'')+'On a Yellow day accessories, arms and prehab lose one set. Main lifts keep all of theirs.',(rw?rw+'. ':'')+'في اليوم الأصفر تخسر التمارين المساعدة والذراعان وتمارين الوقاية مجموعة واحدة. وتحتفظ الرفعات الأساسية بكل مجموعاتها.')};
+    case'yr':return{dl:'RIR 2',t:'Yellow day',s:rw||'lighter day',why:LA((rw?whyCap(rw)+'. ':'')+'On a Yellow day main lifts stop at 2 reps in reserve instead of pushing closer to the limit.',(rw?rw+'. ':'')+'في اليوم الأصفر تتوقف الرفعات الأساسية عند تكرارين في الاحتياط بدل الاقتراب أكثر من الحد.')};
   }
   return null}
 /* reasons for one exercise: changes to sets and RIR first, then why this move is here */
@@ -48,7 +61,7 @@ function whyItem(d,it){
 function whyLine(d,it){
   const all=whyItem(d,it),a=all.filter(x=>!x.inj&&!x.user);if(!a.length)return'';
   const f=a[0];
-  return`<button class="whyline" data-a="why" data-k="${it.slot}"><b>${esc(f.dl)}</b><span>${esc(f.t)}${f.s?': '+esc(f.s):''}${a.length>1?` <em>+${a.length-1} more</em>`:''}</span><u>Why ›</u></button>`}
+  return`<button class="whyline" data-a="why" data-k="${it.slot}"><b>${esc(whyT(f.dl))}</b><span>${esc(whyT(f.t))}${f.s?': '+esc(whyT(f.s)):''}${a.length>1?` <em>+${a.length-1} more</em>`:''}</span><u>Why ›</u></button>`}
 function whyFind(d,slot){for(const b of blocksFor(d))for(const it of b.items)if(it.slot===slot)return it;return coreFor(d).find(it=>it.slot===slot)||null}
 function whySheet(d,slot){
   const it=whyFind(d,slot);if(!it)return;
@@ -89,5 +102,5 @@ function dayWhy(d){
   return out}
 function whyCard(d){
   const a=dayWhy(d);if(!a.length)return'';
-  return`<div class="card whycard"><div class="whyhead"><h4 class="disp">Today's adjustments</h4><span class="muted">${a.length} change${a.length>1?'s':''} from the standard plan</span></div>${a.map(x=>`<div class="whyit" style="--c:${x.c}"><b>${esc(x.t)}</b><p>${esc(x.fx)}</p>${x.why?`<p class="whybc"><i>Because</i> ${esc(x.why.replace(/\.$/,''))}.</p>`:''}</div>`).join('')}</div>`}
+  return`<div class="card whycard"><div class="whyhead"><h4 class="disp">Today's adjustments</h4><span class="muted">${LA(`${a.length} change${a.length>1?'s':''} from the standard plan`,`${a.length} ${a.length>2&&a.length<11?'تغييرات':'تغيير'} عن الخطة المعتادة`)}</span></div>${a.map(x=>`<div class="whyit" style="--c:${x.c}"><b>${esc(x.t)}</b><p>${esc(x.fx)}</p>${x.why?`<p class="whybc"><i>Because</i> ${esc(isAr()?x.why:x.why.replace(/\.$/,''))}${isAr()?'':'.'}</p>`:''}</div>`).join('')}</div>`}
 if(typeof AR==='object')Object.assign(AR,{"Today's adjustments":'تعديلات اليوم','Why this today':'لماذا هذا اليوم','Because':'السبب','Today':'اليوم','Suggested weight':'الوزن المقترح','Why ›':'لماذا ›','Close':'إغلاق'});

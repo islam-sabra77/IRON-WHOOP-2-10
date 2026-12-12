@@ -204,16 +204,18 @@ function weekInt(d){
   if(!S.whoop||!S.whoop.connected)return null;if(S.custom?S.custom.whoopWeekly===false:S.whoop.auto===false)return null;
   const ws=sunOf(d);if(WICACHE[ws]!==undefined)return WICACHE[ws];
   const g=weekSignals(ws);if(g.rec==null&&g.workouts<2&&g.lift==null)return WICACHE[ws]=null;
-  let sc=0;const why=[];
-  if(g.rec!=null){if(g.rec>=70)sc+=2;else if(g.rec>=55)sc+=1;else if(g.rec<45)sc-=2;why.push(`recovery averaged ${Math.round(g.rec)}%`)}
-  if(g.reds>=3){sc-=2;why.push(`${g.reds} red days`)}
-  if(g.lift!=null){if(g.lift>=0.6)sc+=1;else if(g.down>g.up&&g.down>=2)sc-=1;why.push(g.down>g.up?`${g.down} of ${g.tracked} lifts dipped`:`${g.up} of ${g.tracked} lifts went up`)}
-  if(g.strain!=null&&g.strainBase!=null){const r=g.strain/g.strainBase;if(r>1.25&&(g.rec==null||g.rec<60))sc-=1;else if(r<0.85&&(g.rec==null||g.rec>=60))sc+=1;why.push(`workout strain ${g.strain.toFixed(1)} vs usual ${g.strainBase.toFixed(1)}`)}
-  if(g.hardMin!=null&&g.hardBase!=null&&g.hardBase>5&&g.hardMin>g.hardBase*1.6&&(g.rec==null||g.rec<60)){sc-=1;why.push(`${Math.round(g.hardMin)} min in zones 4–5 vs usual ${Math.round(g.hardBase)}`)}
-  if(g.adh!=null){if(g.adh<0.6)sc-=1;why.push(`${Math.round(g.adh*100)}% of sessions done`)}
+  let sc=0;const why=[],wa=[];
+  if(g.rec!=null){if(g.rec>=70)sc+=2;else if(g.rec>=55)sc+=1;else if(g.rec<45)sc-=2;why.push(`recovery averaged ${Math.round(g.rec)}%`);wa.push(`متوسط التعافي ${Math.round(g.rec)}%`)}
+  if(g.reds>=3){sc-=2;why.push(`${g.reds} red days`);wa.push(`${g.reds} أيام حمراء`)}
+  if(g.lift!=null){if(g.lift>=0.6)sc+=1;else if(g.down>g.up&&g.down>=2)sc-=1;why.push(g.down>g.up?`${g.down} of ${g.tracked} lifts dipped`:`${g.up} of ${g.tracked} lifts went up`);wa.push(g.down>g.up?`تراجعت ${g.down} من ${g.tracked} رفعات`:`تحسّنت ${g.up} من ${g.tracked} رفعات`)}
+  if(g.strain!=null&&g.strainBase!=null){const r=g.strain/g.strainBase;if(r>1.25&&(g.rec==null||g.rec<60))sc-=1;else if(r<0.85&&(g.rec==null||g.rec>=60))sc+=1;why.push(`workout strain ${g.strain.toFixed(1)} vs usual ${g.strainBase.toFixed(1)}`);wa.push(`إجهاد التمارين ${g.strain.toFixed(1)} مقابل ${g.strainBase.toFixed(1)} عادةً`)}
+  if(g.hardMin!=null&&g.hardBase!=null&&g.hardBase>5&&g.hardMin>g.hardBase*1.6&&(g.rec==null||g.rec<60)){sc-=1;why.push(`${Math.round(g.hardMin)} min in zones 4–5 vs usual ${Math.round(g.hardBase)}`);wa.push(`${Math.round(g.hardMin)} دقيقة في المنطقتين 4–5 مقابل ${Math.round(g.hardBase)} عادةً`)}
+  if(g.adh!=null){if(g.adh<0.6)sc-=1;why.push(`${Math.round(g.adh*100)}% of sessions done`);wa.push(`أُنجزت ${Math.round(g.adh*100)}% من الجلسات`)}
   const lvl=sc>=3?'push':sc<=-2?'ease':'normal';
   const act=lvl==='push'?' One extra set on main and secondary lifts this week.':lvl==='ease'?' One set fewer on secondary and accessory moves, 1 more rep in reserve, and HIIT becomes Zone 2.':' Normal volume this week.';
-  return WICACHE[ws]={lvl,score:sc,sig:g,avg:g.rec,reds:g.reds,why:'Last week: '+why.join(', ')+'.'+act};
+  const actAr=lvl==='push'?' مجموعة إضافية على الرفعات الأساسية والثانوية هذا الأسبوع.':lvl==='ease'?' مجموعة أقل على التمارين الثانوية والمساعدة، وتكرار إضافي في الاحتياط، ويصبح التدريب المتقطع عالي الشدة في المنطقة 2.':' حجم تدريب عادي هذا الأسبوع.';
+  const whyEn='Last week: '+why.join(', ')+'.'+act,whyAr='الأسبوع الماضي: '+wa.join('، ')+'.'+actAr;
+  return WICACHE[ws]={lvl,score:sc,sig:g,avg:g.rec,reds:g.reds,whyEn,whyAr,get why(){return LA(whyEn,whyAr)}};
 }
 /* every other cycle, accessories and arm moves rotate to a sister exercise; main lifts stay so strength keeps building */
 const ROT={incMach:'incDB',incDB:'incMach',csRow:'sealRow',sealRow:'csRow',lmPress:'saDBPress',saDBPress:'machShoulder',cLat:'machLat',dbLat:'cLat',ropePush:'vbarPush',vbarPush:'ropePush',hammer:'crossHammer',ropeHammer:'hammer',saCableRow:'machRow',machChest:'floorPress',revPec:'cRearFly',cRearFly:'revPec',preacherM:'cableCurl',cableCurl:'dbCurl',crossExt:'kickback',rfess:'revLunge',seatHam:'lyingHam',legPress:'hackSq',standCalf:'slCalf',dbRDL:'slRDL',stepUp:'splitSq',legExt:'spanishSq',seatCalf:'standCalf',backExt45:'pullThrough'};
@@ -242,14 +244,16 @@ function rx(role,d,dose,isT){
 const WH_ON=location.protocol==='https:'||location.hostname==='localhost';
 function wKey(){if(!S.whoop.key){S.whoop.key=(crypto.randomUUID()+crypto.randomUUID()).replace(/-/g,'');save()}return S.whoop.key}
 function wAvg(d,key){const vals=[];for(let i=1;i<=30;i++){const x=S.wdata[addD(d,-i)];if(x&&x[key]!=null&&!x.cal)vals.push(+x[key])}return vals.length>=5?vals.reduce((a,b)=>a+b,0)/vals.length:null}
+/* a sentence with live numbers, in the app's language (both versions are written here, not machine-translated) */
+function LA(en,ar){return typeof isAr==='function'&&isAr()?ar:en}
 function whoopDay(d){
   const x=S.wdata&&S.wdata[d];if(!x||x.rec==null)return null;
   const hb=wAvg(d,'hrv'),rb=wAvg(d,'rhr');
   const hrvD=hb&&x.hrv!=null?(x.hrv-hb)/hb:null,rhrD=rb&&x.rhr!=null?x.rhr-rb:null;
-  let lvl=x.rec>=67?'g':x.rec>=34?'y':'r';const why=[`Recovery ${Math.round(x.rec)}%`];
+  let lvl=x.rec>=67?'g':x.rec>=34?'y':'r';const why=[LA(`Recovery ${Math.round(x.rec)}%`,`التعافي ${Math.round(x.rec)}%`)];
   let drop=false;
-  if(hrvD!=null&&hrvD<=-0.10){drop=true;why.push(`HRV ${Math.round(-hrvD*100)}% below your 30-day average`)}
-  if(rhrD!=null&&rhrD>=5){drop=true;why.push(`resting HR ${Math.round(rhrD)} bpm above your average`)}
+  if(hrvD!=null&&hrvD<=-0.10){drop=true;why.push(LA(`HRV ${Math.round(-hrvD*100)}% below your 30-day average`,`تقلب نبض القلب أقل بنسبة ${Math.round(-hrvD*100)}% من متوسطك خلال 30 يومًا`))}
+  if(rhrD!=null&&rhrD>=5){drop=true;why.push(LA(`resting HR ${Math.round(rhrD)} bpm above your average`,`نبض الراحة أعلى بمقدار ${Math.round(rhrD)} ${Math.round(rhrD)<=10?'نبضات':'نبضة'} في الدقيقة من متوسطك`))}
   if(drop&&lvl!=='r')lvl=lvl==='g'?'y':'r';
   return{...x,lvl,hb,rb,hrvD,rhrD,drop,why}
 }

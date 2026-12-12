@@ -125,7 +125,7 @@ function monthStats(ym) {
   return { ym, label: MONTHS[m - 1] + ' ' + y, sessions, vol, sets, mins, mob, st, prs, top, badges, rec };
 }
 function recapCanvas(M) {
-  const W2 = 1080, H = 1350, cv = document.createElement('canvas'), x = cv.getContext('2d'), F = 'Archivo,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif';
+  const W2 = 1080, H = 1350, cv = document.createElement('canvas'), x = cv.getContext('2d'), F = 'Archivo,Cairo,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif';
   cv.width = W2; cv.height = H;
   const g = x.createLinearGradient(0, 0, W2, H); g.addColorStop(0, '#2F5BFF'); g.addColorStop(.55, '#191A4A'); g.addColorStop(1, '#0E0F2E'); x.fillStyle = g; x.fillRect(0, 0, W2, H);
   x.globalAlpha = .25; x.fillStyle = '#FF6A13'; x.beginPath(); x.arc(W2 - 80, 120, 260, 0, 7); x.fill(); x.globalAlpha = 1;
