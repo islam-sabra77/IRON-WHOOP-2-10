@@ -18,7 +18,7 @@ const stores = new Map();
 globalThis.__ironStore = (name) => {
   if (!stores.has(name)) stores.set(name, new Map());
   const m = stores.get(name);
-  return { get: async (k, o) => (m.has(k) ? (o && o.type === 'json' ? JSON.parse(m.get(k)) : m.get(k)) : null), setJSON: async (k, v) => { m.set(k, JSON.stringify(v)); }, delete: async (k) => { m.delete(k); } };
+  return { get: async (k, o) => (m.has(k) ? (o && o.type === 'json' ? JSON.parse(m.get(k)) : m.get(k)) : null), setJSON: async (k, v) => { m.set(k, JSON.stringify(v)); }, delete: async (k) => { m.delete(k); }, list: async (o = {}) => ({ blobs: [...m.keys()].filter((k) => k.startsWith(o.prefix || '')).map((key) => ({ key, etag: '' })), directories: [] }) };
 };
 const tmp = path.join(root, 'netlify', '.fn-tmp'); fs.mkdirSync(tmp, { recursive: true }); // inside netlify/ so functions find node_modules and ../lib
 const fns = {};
