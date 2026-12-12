@@ -12,7 +12,7 @@ function srResults(q){
   const days=[];Object.keys(S.logs).sort().reverse().forEach(d=>{if(days.length>=6)return;const k=tplOf(d),t=k&&T[k];const exs=Object.keys(S.logs[d]).filter(x=>x[0]!=='_'&&S.logs[d][x]&&S.logs[d][x].ex).map(x=>E[S.logs[d][x].ex]?E[S.logs[d][x].ex].n:'');if(!exs.length)return;if(hit(nice(d)+' '+d+' '+(t?t.n+' '+t.f:'')+' '+exs.join(' ')))days.push({d,t,n:exs.length})});
   return{pages,sets,ex,sp,days}}
 function srHTML(q){const r=srResults(q);
-  if(!r)return`<p class="muted" style="font-size:14px">Try “bench”, “magnesium”, “reminders”, “knee” or a date.</p><div class="srchips">${['Squat','Creatine','Reminders','Injuries','Units','Cloud backup'].map(x=>`<button class="pill" data-a="srq" data-v="${x}">${x}</button>`).join('')}</div>`;
+  if(!r)return`<p class="muted u-fs-14">Try “bench”, “magnesium”, “reminders”, “knee” or a date.</p><div class="srchips">${['Squat','Creatine','Reminders','Injuries','Units','Cloud backup'].map(x=>`<button class="pill" data-a="srq" data-v="${x}">${x}</button>`).join('')}</div>`;
   const sec=(t,l)=>l?`<h5 class="srh">${t}</h5>${l}`:'';const H=hist();
   const out=sec('Pages',r.pages.map(p=>`<button class="sr" data-a="tab" data-v="${p[0]}"><b>${p[1]}</b><span class="lhgo">›</span></button>`).join(''))
    +sec('Settings',r.sets.map(x=>`<button class="sr" data-a="srset" data-v="${x[2]}"><b>${x[0]}</b><span class="lhgo">›</span></button>`).join(''))

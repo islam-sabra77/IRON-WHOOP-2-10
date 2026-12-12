@@ -36,7 +36,7 @@ function renderHome(){
   h+=`<nav class="hg-days" aria-label="This week">${days}</nav>`;
   // session card for the picked day
   {const d=UI.hday,k=tplOf(d),tp=k&&T[k];
-   if(!tp)h+=`<section class="hg-sess" style="--c:var(--rest)"><span class="hg-when">${d===t?'Today':nice(d)}</span><h3 class="disp">Outside your plan</h3><p>Your plan runs ${short(S.start)} to ${short(S.end)}.</p><button class="hg-go" data-a="hgo" data-v="plan">Open the plan</button></section>`;
+   if(!tp)h+=`<section class="hg-sess u-c-rest"><span class="hg-when">${d===t?'Today':nice(d)}</span><h3 class="disp">Outside your plan</h3><p>Your plan runs ${short(S.start)} to ${short(S.end)}.</p><button class="hg-go" data-a="hgo" data-v="plan">Open the plan</button></section>`;
    else{const done=!!S.done[d],isT=d===t,u=units(d),pct=pctOf(u),est=estimate(d),c=done?'var(--ok)':KCOLOR(tp.k),r=readyOf(d),moves=tp.k==='rest'||tp.k==='long'?[]:hMoves(d);
      const when=isT?'Today':d===addD(t,-1)?'Yesterday':d===addD(t,1)?'Tomorrow':nice(d);
      const pill=done?'Done':tp.k==='rest'?'Recover':isT&&r?H_LVL[r][0]:d<t?'Missed':'Planned';

@@ -784,3 +784,79 @@ body.onhome .top .icbtn{background:#23265C;border-color:#2D3170;color:#EEF0FF}
 .airfoot{font-size:12px;margin:0}.airerr{color:var(--bad);font-size:14px;font-weight:650;margin:0 0 8px}
 .airwait{margin:0;animation:airpulse 1.4s ease-in-out infinite}
 @keyframes airpulse{50%{opacity:.45}}
+
+/* Shared spacing, type and colour utilities (moved out of inline styles). They keep the
+   priority the inline styles had, so they win over component rules. */
+.u-c-191a4a{--c:#191A4A!important}
+.u-c-bad{--c:var(--bad)!important}
+.u-c-c8cdea{--c:#c8cdea!important}
+.u-c-cardio{--c:var(--cardio)!important}
+.u-c-ink{--c:var(--ink)!important}
+.u-c-long{--c:var(--long)!important}
+.u-c-mu{--c:var(--mu)!important}
+.u-c-ok{--c:var(--ok)!important}
+.u-c-rest{--c:var(--rest)!important}
+.u-c-travel{--c:var(--travel)!important}
+.u-c-upper{--c:var(--upper)!important}
+.u-c-warn{--c:var(--warn)!important}
+.u-fs-11{font-size:11px!important}
+.u-fs-12{font-size:12px!important}
+.u-fs-12_5{font-size:12.5px!important}
+.u-fs-13{font-size:13px!important}
+.u-fs-13_5{font-size:13.5px!important}
+.u-fs-14{font-size:14px!important}
+.u-fs-15{font-size:15px!important}
+.u-fs-16{font-size:16px!important}
+.u-fs-22{font-size:22px!important}
+.u-fs-24{font-size:24px!important}
+.u-fs-26{font-size:26px!important}
+.u-fs-30{font-size:30px!important}
+.u-fs-32{font-size:32px!important}
+.u-fs-34{font-size:34px!important}
+.u-fs-44{font-size:44px!important}
+.u-fw-500{font-weight:500!important}
+.u-fw-600{font-weight:600!important}
+.u-fw-700{font-weight:700!important}
+.u-fw-750{font-weight:750!important}
+.u-fw-800{font-weight:800!important}
+.u-m--4-0-10{margin:-4px 0 10px!important}
+.u-m-0{margin:0!important}
+.u-m-0-0-12{margin:0 0 12px!important}
+.u-m-0-0-4{margin:0 0 4px!important}
+.u-m-0-0-6{margin:0 0 6px!important}
+.u-m-0-0-8{margin:0 0 8px!important}
+.u-m-10-0{margin:10px 0!important}
+.u-m-10-0-0{margin:10px 0 0!important}
+.u-m-12-0{margin:12px 0!important}
+.u-m-12-0-6{margin:12px 0 6px!important}
+.u-m-18-0-6{margin:18px 0 6px!important}
+.u-m-2-0-0{margin:2px 0 0!important}
+.u-m-2-0-6{margin:2px 0 6px!important}
+.u-m-2-0-8{margin:2px 0 8px!important}
+.u-m-4-0-0{margin:4px 0 0!important}
+.u-m-6-0-0{margin:6px 0 0!important}
+.u-m-6-0-10{margin:6px 0 10px!important}
+.u-m-8-0{margin:8px 0!important}
+.u-m-8-0-0{margin:8px 0 0!important}
+.u-m-8-0-6{margin:8px 0 6px!important}
+.u-mb-12{margin-bottom:12px!important}
+.u-mb-6{margin-bottom:6px!important}
+.u-ml-auto{margin-left:auto!important}
+.u-mt-0{margin-top:0!important}
+.u-mt-10{margin-top:10px!important}
+.u-mt-12{margin-top:12px!important}
+.u-mt-14{margin-top:14px!important}
+.u-mt-2{margin-top:2px!important}
+.u-mt-4{margin-top:4px!important}
+.u-mt-6{margin-top:6px!important}
+.u-mt-8{margin-top:8px!important}
+.u-p-24{padding:24px!important}
+.u-ta-center{text-align:center!important}
+.u-ta-left{text-align:left!important}
+.u-ta-right{text-align:right!important}
+.u-tc-bad{color:var(--bad)!important}
+.u-tc-bg{color:var(--bg)!important}
+.u-tc-fff{color:#fff!important}
+.u-tc-mu{color:var(--mu)!important}
+.u-tc-ok{color:var(--ok)!important}
+.u-tc-upper{color:var(--upper)!important}

@@ -94,8 +94,8 @@ function skillHTML(d, u, est) {
 /* ---------- choosing focus areas: Plan tab card and the questionnaire step ---------- */
 function skillCard() {
   const cfg = skillCfg();
-  return `<div class="card" id="skillcard"><h4 class="disp" style="font-size:22px;margin:0 0 4px">Skills to improve</h4>
-  <p class="muted" style="font-size:14px;margin:0 0 8px">Pick what you want to get better at. Training days get a few progression moves for it, matched to your level, equipment and injuries.</p>
+  return `<div class="card" id="skillcard"><h4 class="disp u-fs-22 u-m-0-0-4">Skills to improve</h4>
+  <p class="muted u-fs-14 u-m-0-0-8">Pick what you want to get better at. Training days get a few progression moves for it, matched to your level, equipment and injuries.</p>
   <div class="skgrid">${Object.keys(SKF).map((f) => `<button class="skopt ${cfg.focus.includes(f) ? 'on' : ''}" data-a="sktog" data-v="${f}" aria-pressed="${cfg.focus.includes(f)}"><span>${SKF[f].e}</span><b>${SKF[f].n}</b><small>${SKF[f].d}</small></button>`).join('')}</div>
   <label class="fl2">How to fit it in</label><div class="obrow wrap">${SK_MODES.map(([k, l, s]) => `<button class="obopt ${cfg.mode === k ? 'on' : ''}" data-a="skmode" data-v="${k}"><b>${l}</b><span>${s}</span></button>`).join('')}</div>
   <label class="fl2">Time per session</label><div class="chipsrow">${[5, 10, 15, 20].map((m) => `<button class="mini ${cfg.mins === m ? 'on' : ''}" data-a="skmins" data-v="${m}">${m} min</button>`).join('')}</div></div>`;

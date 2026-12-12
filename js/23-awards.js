@@ -147,7 +147,7 @@ function recapSheet(ym) {
   const M = monthStats(ym), cv = recapCanvas(M), url = cv.toDataURL('image/png'); UI.recap = ym;
   if (S.recapSeen !== ym) { S.recapSeen = ym; save(); }
   openSheet(`<h4 class="disp">${esc(M.label)} recap</h4><img src="${url}" alt="${esc(M.label)} recap" style="width:100%;border-radius:18px">
-  <button class="cta" style="--c:var(--upper)" data-a="recapshare">Share</button><a class="cta ghost" style="text-decoration:none;margin-top:8px" href="${url}" download="iron-${ym}.png">Save image</a><button class="cta ghost" data-a="close">Close</button>`);
+  <button class="cta u-c-upper" data-a="recapshare">Share</button><a class="cta ghost" style="text-decoration:none;margin-top:8px" href="${url}" download="iron-${ym}.png">Save image</a><button class="cta ghost" data-a="close">Close</button>`);
 }
 async function recapShare() { const ym = UI.recap; if (!ym) return; const M = monthStats(ym); recapCanvas(M).toBlob(async (b) => {
   try { const f = new File([b], `iron-${ym}.png`, { type: 'image/png' }); const text = `${M.label} on IRON: ${M.sessions} sessions, ${M.prs.length} personal records.`;
@@ -168,7 +168,7 @@ function renderAwards() {
   <div class="grid2 awstats">${stat(s.sessions, 'sessions')}${stat((s.streak.cur ? '🔥 ' : '') + s.streak.cur + ' wk', `streak · best ${s.streak.best}`)}${stat(s.prs.length, 'personal records')}${stat((s.vol / 1000).toFixed(s.vol < 10000 ? 1 : 0) + ' t', 'lifted in total')}</div>
   ${weekCard()}
   <h3 class="hg-sec">Monthly recaps</h3><div class="awrecaps">${recaps.map((m) => `<button class="awrecap" data-a="recap" data-v="${m.ym}"><b>${esc(m.label)}</b><span>${m.sessions} sessions · ${m.prs.length} PRs</span><em>${m.ym === ymOf(t) ? 'So far ›' : 'Open ›'}</em></button>`).join('')}</div>
-  <h3 class="hg-sec">Badges <span class="muted" style="font-weight:600">${got.length} of ${L.length}</span></h3>
+  <h3 class="hg-sec">Badges <span class="muted u-fw-600">${got.length} of ${L.length}</span></h3>
   <div class="awgrid">${L.map((b) => `<div class="awb ${b.earned ? 'on' : ''}" title="${esc(b.how)}"><div class="awe">${b.e}</div><b>${esc(b.n)}</b><small>${b.earned ? 'Earned ' + short(b.earned) : esc(b.how)}</small>${b.earned ? '' : `<span class="wkbar"><i style="width:${Math.round(b.v / b.target * 100)}%"></i></span><small class="num">${b.v}/${b.target}</small>`}</div>`).join('')}</div>`;
 }
 document.addEventListener('click', (ev) => { const el = ev.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a;

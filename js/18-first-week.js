@@ -13,7 +13,7 @@ function fwItems(){
     {k:'goal',ok:(S.goals||[]).length>0,t:'Set a goal',s:'A lift or body target with a projected date',a:'fwgoal'}].filter(x=>!x.hide)}
 function fwShow(){S.guide=S.guide||{};if(!S.guide.since){S.guide.since=todayS();save()}if(S.guide.off)return false;if(diffD(S.guide.since,todayS())>21)return false;return fwItems().some(x=>!x.ok)}
 function fwCard(){if(!fwShow())return'';const L=fwItems(),n=L.filter(x=>x.ok).length;
-  return`<div class="card fwg"><div class="ctop"><div><span class="hlab">Your first week</span><h4 class="disp" style="margin:2px 0 0">${n} of ${L.length} done</h4></div><button class="mini" data-a="fwoff" aria-label="Hide the first-week guide">Hide</button></div>
+  return`<div class="card fwg"><div class="ctop"><div><span class="hlab">Your first week</span><h4 class="disp u-m-2-0-0">${n} of ${L.length} done</h4></div><button class="mini" data-a="fwoff" aria-label="Hide the first-week guide">Hide</button></div>
   <div class="hbar" style="height:8px;margin:8px 0 4px"><i style="width:${Math.round(n/L.length*100)}%"></i></div>
   ${L.map(x=>`<button class="fwi ${x.ok?'ok':''}" data-a="${x.ok?'fwnoop':x.a}" data-e=""><i>${x.ok?'✓':''}</i><div><b>${esc(x.t)}</b><span>${esc(x.s)}</span></div></button>`).join('')}</div>`}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;

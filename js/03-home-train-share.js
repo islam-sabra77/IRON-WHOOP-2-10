@@ -26,7 +26,7 @@ function renderMore(){
   document.getElementById('view').innerHTML=`<h2 class="pagetitle disp">More</h2>
   <div class="mgroup">${typeof awStats==='function'?item('awards',IC.trophy,'#FFB020','Achievements',(()=>{const s=awStats();return`${Object.keys(S.badges||{}).length} badges · ${s.streak.cur}-week streak`})()):''}${item('goals',IC.target,'var(--upper)','Goals',g.length?g.length+' active':'Set a lift or body goal')}${item('food',IC.food,'#12B76A','Nutrition',nu?`${Math.round(nu.p)} g protein today`:'Track protein and calories')}${item('supps',IC.supp,'var(--cardio)','Supplements',S.supps.length?`${st} of ${S.supps.length} taken today`:'Build your stack')}${item('habits',IC.hab,'#7B4DFF','Habits',hb.length?`${hd} of ${hb.length} done today`:'Add a habit')}</div>
   <div class="mgroup">${item('plan',IC.plan,'var(--upper)','Plan',`${days} training days a week · ends ${short(S.end)}`)}${item('build',IC.build,'var(--lower)','Plan builder','Split, sessions, cycles, mobility')}${item('travel',IC.travel,'var(--travel)','Travel',trip?'Trip from '+short(trip.from):'No-equipment sessions for trips')}</div>
-  <div class="mgroup"><button class="mitem" style="--c:#00A3FF" data-a="report"><span class="mic">${IC.chart}</span><span class="mtx"><b>Weekly report</b><small>Last week at a glance</small></span><span class="lhgo">›</span></button><button class="mitem" style="--c:var(--ink)" data-a="settings"><span class="mic">${IC.gear}</span><span class="mtx"><b>Settings</b><small>Display, workouts, WHOOP, backup</small></span><span class="lhgo">›</span></button><button class="mitem" style="--c:var(--ok)" data-a="syncopen"><span class="mic">${IC.cloud}</span><span class="mtx"><b>Cloud backup</b><small>${typeof syncOn==='function'&&syncOn()?'On':'Off'}</small></span><span class="lhgo">›</span></button><button class="mitem" style="--c:var(--cardio)" data-a="coach"><span class="mic">${IC.chart}</span><span class="mtx"><b>Share with a coach</b><small>Private read-only link</small></span><span class="lhgo">›</span></button><button class="mitem" style="--c:var(--upper)" data-a="feedback"><span class="mic">${IC.info}</span><span class="mtx"><b>Send feedback</b><small>Ideas or problems</small></span><span class="lhgo">›</span></button><button class="mitem" style="--c:var(--mu)" data-a="privacy"><span class="mic">${IC.lock||IC.info}</span><span class="mtx"><b>Privacy and your data</b><small>Download or delete</small></span><span class="lhgo">›</span></button></div>`;
+  <div class="mgroup"><button class="mitem u-c-travel" data-a="report"><span class="mic">${IC.chart}</span><span class="mtx"><b>Weekly report</b><small>Last week at a glance</small></span><span class="lhgo">›</span></button><button class="mitem u-c-ink" data-a="settings"><span class="mic">${IC.gear}</span><span class="mtx"><b>Settings</b><small>Display, workouts, WHOOP, backup</small></span><span class="lhgo">›</span></button><button class="mitem u-c-ok" data-a="syncopen"><span class="mic">${IC.cloud}</span><span class="mtx"><b>Cloud backup</b><small>${typeof syncOn==='function'&&syncOn()?'On':'Off'}</small></span><span class="lhgo">›</span></button><button class="mitem u-c-cardio" data-a="coach"><span class="mic">${IC.chart}</span><span class="mtx"><b>Share with a coach</b><small>Private read-only link</small></span><span class="lhgo">›</span></button><button class="mitem u-c-upper" data-a="feedback"><span class="mic">${IC.info}</span><span class="mtx"><b>Send feedback</b><small>Ideas or problems</small></span><span class="lhgo">›</span></button><button class="mitem u-c-mu" data-a="privacy"><span class="mic">${IC.lock||IC.info}</span><span class="mtx"><b>Privacy and your data</b><small>Download or delete</small></span><span class="lhgo">›</span></button></div>`;
 }
 
 /* =====================================================================
@@ -79,10 +79,10 @@ function workoutCanvas(w){
 }
 function shareSheet(d){
   const w=workoutData(d),cv=workoutCanvas(w),url=cv.toDataURL('image/png');UI.share={d,text:workoutText(w)};
-  openSheet(`<h4 class="disp">Workout summary</h4><p class="muted" style="font-size:14px;margin:0 0 8px">Save the image or share it, then add it to the activity in WHOOP (or paste the text into its notes).</p>
+  openSheet(`<h4 class="disp">Workout summary</h4><p class="muted u-fs-14 u-m-0-0-8">Save the image or share it, then add it to the activity in WHOOP (or paste the text into its notes).</p>
   <img src="${url}" alt="Workout summary" style="width:100%;border-radius:16px;border:1px solid var(--ln)">
-  <button class="cta" style="--c:var(--upper)" data-a="wsharego">Share image</button>
-  <div class="grid2"><a class="cta ghost" style="margin-top:8px;text-decoration:none" href="${url}" download="iron-workout-${d}.png">Save image</a><button class="cta ghost" style="margin-top:8px" data-a="wsharetxt">Copy as text</button></div>
+  <button class="cta u-c-upper" data-a="wsharego">Share image</button>
+  <div class="grid2"><a class="cta ghost" style="margin-top:8px;text-decoration:none" href="${url}" download="iron-workout-${d}.png">Save image</a><button class="cta ghost u-mt-8" data-a="wsharetxt">Copy as text</button></div>
   <button class="cta ghost" data-a="close">Close</button>`);
 }
 async function shareGo(){const s=UI.share;if(!s)return;const w=workoutData(s.d),cv=workoutCanvas(w);
@@ -94,7 +94,7 @@ async function shareGo(){const s=UI.share;if(!s)return;const w=workoutData(s.d),
 /* ---------- TRAIN ---------- */
 function renderTrain(){
   const d=UI.date,k=tplOf(d),v=document.getElementById('view');
-  if(!k){v.innerHTML=`<div class="card" style="margin-top:14px"><h4 class="disp">No session on this date</h4><p class="muted">Your plan runs ${nice(S.start)} to ${nice(S.end)}.</p><button class="cta" style="--c:var(--upper)" data-a="gostart">Go to day one</button></div>`;return}
+  if(!k){v.innerHTML=`<div class="card u-mt-14"><h4 class="disp">No session on this date</h4><p class="muted">Your plan runs ${nice(S.start)} to ${nice(S.end)}.</p><button class="cta u-c-upper" data-a="gostart">Go to day one</button></div>`;return}
   const t=T[k],c=KCOLOR(t.k),u=units(d),pct=pctOf(u),est=estimate(d),ph=phaseOf(d),moved=!!S.moves[d];
   let h='';
   // hero
@@ -206,7 +206,7 @@ function exCard(d,it,o){
   let hh=`<article class="ex ${complete?'complete':''} ${shut?'shut':''}" style="--c:${o.c}">
    <div class="exh" data-a="excol" data-k="${it.slot}" data-s="${shut?1:0}" role="button" aria-expanded="${!shut}"><span class="lab">${complete?IC.check.replace('<svg','<svg width="20" height="20"'):o.label}</span><div class="ext"><b>${esc(e.n)}</b><div class="rx num">${rxline}</div>${shut?`<span class="prog-chip">${doneN}/${n0} sets${complete?' done':''}</span>`:''}</div><span class="chev">${CHEV}</span></div>`;
   if(shut)return hh+'</article>';
-  hh+=`<div style="overflow:hidden;margin-top:8px">${thumb(it.ex,o.c)}<div class="cue" style="font-size:14px">${esc(cueOf(e))}${sideNote(e)}</div></div>`;
+  hh+=`<div style="overflow:hidden;margin-top:8px">${thumb(it.ex,o.c)}<div class="cue u-fs-14">${esc(cueOf(e))}${sideNote(e)}</div></div>`;
   if(it.ex!==it.base){const scope=S.swaps[d]&&S.swaps[d][it.slot]?'today':'in every session';hh+=`<div class="swapped"><span>Replaces ${esc(E[it.base].n)} ${scope}</span><button data-a="undoswap" data-k="${it.slot}" data-b="${it.base}">Undo</button></div>`}
   hh+=whyLine(d,it);
   {const plt=!e.bw&&!e.t?plateauOf(it.ex,d):null;if(plt&&!phaseOf(d).deload)hh+=plateauHTML(plt,true)}
@@ -230,9 +230,9 @@ function exCard(d,it,o){
 function cardioHTML(d,cd){
   const on=isChk(d,'cardio'),c=cd.long?COLORS.long:COLORS.cardio,ph=cardioPhases(cd);
   const zi=cd.z==='int'?[1,1,1,1,1]:cd.z==='circ'||cd.z==='free'?[1,1,1,0,0]:[1,1,0,0,0];
-  return`<div class="cardio" style="--c:${c}"><div class="row"><div><div class="big disp num">${cd.mins}′</div><div style="font-weight:800">${esc(cd.m)}</div></div><button class="tick ${on?'on':''}" style="--c:${c};width:52px;height:52px;flex-basis:52px" data-a="cardiochk" aria-label="Cardio done">${IC.check}</button></div>
+  return`<div class="cardio" style="--c:${c}"><div class="row"><div><div class="big disp num">${cd.mins}′</div><div class="u-fw-800">${esc(cd.m)}</div></div><button class="tick ${on?'on':''}" style="--c:${c};width:52px;height:52px;flex-basis:52px" data-a="cardiochk" aria-label="Cardio done">${IC.check}</button></div>
   <div class="zbar">${zi.map(z=>`<span class="${z?'on':''}"></span>`).join('')}</div>
-  <div class="muted" style="font-size:14px">${cd.z==='circ'?`${cd.mins} rounds of 40 s on and 20 s easy, rotating: ${esc(cd.moves.join(', ').toLowerCase())}. No jumping, kind to the knee and your hotel neighbors.`:cd.z==='int'?`${(ph.length-2)/2} rounds of 30 s hard and 60 s easy, with warm-up and cool-down. The timer calls every switch.`:cd.z==='free'?'Go at the pace the activity asks for. Keep it controlled if recovery is low.':'Zone 2: about 60–70% of max heart rate. You can speak in full sentences. On WHOOP, strain stays moderate.'}</div>
-  <div class="grid2"><button class="cta" style="margin:0" data-a="cardiotimer">${IC.play} Start ${cd.mins}-minute timer</button><button class="cta ghost" style="margin:0" data-a="cdopen">${IC.swap} Change cardio</button></div>${cd.ov?'<p class="muted" style="font-size:13px;margin:8px 0 0">You changed this cardio. Tap Change cardio to edit or go back to the plan.</p>':''}</div>`;
+  <div class="muted u-fs-14">${cd.z==='circ'?`${cd.mins} rounds of 40 s on and 20 s easy, rotating: ${esc(cd.moves.join(', ').toLowerCase())}. No jumping, kind to the knee and your hotel neighbors.`:cd.z==='int'?`${(ph.length-2)/2} rounds of 30 s hard and 60 s easy, with warm-up and cool-down. The timer calls every switch.`:cd.z==='free'?'Go at the pace the activity asks for. Keep it controlled if recovery is low.':'Zone 2: about 60–70% of max heart rate. You can speak in full sentences. On WHOOP, strain stays moderate.'}</div>
+  <div class="grid2"><button class="cta u-m-0" data-a="cardiotimer">${IC.play} Start ${cd.mins}-minute timer</button><button class="cta ghost u-m-0" data-a="cdopen">${IC.swap} Change cardio</button></div>${cd.ov?'<p class="muted u-fs-13 u-m-8-0-0">You changed this cardio. Tap Change cardio to edit or go back to the plan.</p>':''}</div>`;
 }
 

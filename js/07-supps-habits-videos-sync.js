@@ -84,36 +84,36 @@ function sqForm(a,act){
   const one=(f,v,l,sub)=>`<button class="obopt ${a[f]==v?'on':''}" data-a="${act[0]}" data-f="${f}" data-v="${v}"><b>${l}</b>${sub?`<span>${sub}</span>`:''}</button>`;
   const many=(f,v,l)=>`<button class="obopt ${(a[f]||[]).includes(v)?'on':''}" data-a="${act[1]}" data-f="${f}" data-v="${v}"><b>${l}</b></button>`;
   return`<label class="fl2">What do you want supplements to help with? (pick any)</label><div class="obrow wrap">${SQ_GOALS.map(([v,l])=>many('goals',v,l)).join('')}</div>
-  <label class="fl2" style="margin-top:12px">Anything bothering you lately?</label><div class="obrow wrap">${SQ_ISSUES.map(([v,l])=>many('issues',v,l)).join('')}</div>
-  <label class="fl2" style="margin-top:12px">Your diet</label><div class="obrow wrap">${one('diet','omni','Eat everything')}${one('diet','pesc','Little red meat')}${one('diet','veg','Vegetarian')}${one('diet','vegan','Vegan')}</div>
-  <label class="fl2" style="margin-top:12px">Oily fish (salmon, sardines) twice a week?</label><div class="obrow">${one('fish','yes','Yes')}${one('fish','no','Rarely')}</div>
-  <label class="fl2" style="margin-top:12px">Do you hit your protein (about 1.6 g per kg) from food?</label><div class="obrow">${one('protein','yes','Usually')}${one('protein','sometimes','Sometimes')}${one('protein','no','Rarely')}</div>
-  <label class="fl2" style="margin-top:12px">Caffeine</label><div class="obrow">${one('caff','avoid','Avoid it')}${one('caff','some','Some')}${one('caff','love','Love it')}</div>
-  <label class="fl2" style="margin-top:12px">Sex</label><div class="obrow">${one('sex','male','Male')}${one('sex','female','Female')}${one('sex','other','Prefer not to say')}</div>
-  <label class="fl2" style="margin-top:12px">Medicines or conditions (so risky ones are left out)</label><div class="obrow wrap">${SQ_MEDS.map(([v,l])=>many('meds',v,l)).join('')}</div>
-  <label class="fl2" style="margin-top:12px">How many supplements are you happy to take?</label><div class="obrow">${one('size','essentials','Essentials','Up to 4')}${one('size','balanced','Balanced','Up to 7')}${one('size','full','Full','Up to 10')}</div>`;
+  <label class="fl2 u-mt-12">Anything bothering you lately?</label><div class="obrow wrap">${SQ_ISSUES.map(([v,l])=>many('issues',v,l)).join('')}</div>
+  <label class="fl2 u-mt-12">Your diet</label><div class="obrow wrap">${one('diet','omni','Eat everything')}${one('diet','pesc','Little red meat')}${one('diet','veg','Vegetarian')}${one('diet','vegan','Vegan')}</div>
+  <label class="fl2 u-mt-12">Oily fish (salmon, sardines) twice a week?</label><div class="obrow">${one('fish','yes','Yes')}${one('fish','no','Rarely')}</div>
+  <label class="fl2 u-mt-12">Do you hit your protein (about 1.6 g per kg) from food?</label><div class="obrow">${one('protein','yes','Usually')}${one('protein','sometimes','Sometimes')}${one('protein','no','Rarely')}</div>
+  <label class="fl2 u-mt-12">Caffeine</label><div class="obrow">${one('caff','avoid','Avoid it')}${one('caff','some','Some')}${one('caff','love','Love it')}</div>
+  <label class="fl2 u-mt-12">Sex</label><div class="obrow">${one('sex','male','Male')}${one('sex','female','Female')}${one('sex','other','Prefer not to say')}</div>
+  <label class="fl2 u-mt-12">Medicines or conditions (so risky ones are left out)</label><div class="obrow wrap">${SQ_MEDS.map(([v,l])=>many('meds',v,l)).join('')}</div>
+  <label class="fl2 u-mt-12">How many supplements are you happy to take?</label><div class="obrow">${one('size','essentials','Essentials','Up to 4')}${one('size','balanced','Balanced','Up to 7')}${one('size','full','Full','Up to 10')}</div>`;
 }
 function sqToggle(a,f,v){const arr=a[f]=a[f]||[];const i=arr.indexOf(v);if(i>=0)arr.splice(i,1);else{if(v==='none')arr.length=0;else{const n=arr.indexOf('none');if(n>=0)arr.splice(n,1)}arr.push(v)}}
 function sqResultsHTML(R,a,sel,mode){
   const cur=new Set(S.supps.map(s=>{const i=suppInfo(s.n);return i?i.id:null}).filter(Boolean));
-  const row=(x,i)=>{const have=mode==='improve'&&cur.has(x.id);return`<button class="obopt sqitem ${have?'':sel[x.id]?'on':''}" ${have?'disabled':''} data-a="sqsel" data-v="${x.id}"><b>${have?'✓ ':sel[x.id]?'☑ ':'☐ '}${esc(x.e.n)}${have?' <span class="pill" style="--c:var(--ok)">already taking</span>':''}</b><span>${esc(x.e.d)} · ${esc(x.e.s)}</span><span class="sqwhy">For ${esc(x.why.slice(0,3).join(', '))}.</span>${x.e.c?`<span class="sqc">⚠️ ${esc(x.e.c)}</span>`:''}</button>`};
+  const row=(x,i)=>{const have=mode==='improve'&&cur.has(x.id);return`<button class="obopt sqitem ${have?'':sel[x.id]?'on':''}" ${have?'disabled':''} data-a="sqsel" data-v="${x.id}"><b>${have?'✓ ':sel[x.id]?'☑ ':'☐ '}${esc(x.e.n)}${have?' <span class="pill u-c-ok">already taking</span>':''}</b><span>${esc(x.e.d)} · ${esc(x.e.s)}</span><span class="sqwhy">For ${esc(x.why.slice(0,3).join(', '))}.</span>${x.e.c?`<span class="sqc">⚠️ ${esc(x.e.c)}</span>`:''}</button>`};
   let h=R.list.length?R.list.map(row).join(''):'<p class="muted">Nothing matched. Pick at least one goal or issue.</p>';
-  if(R.more.length)h+=`<label class="fl2" style="margin-top:10px">Also worth considering</label>${R.more.map(row).join('')}`;
-  if(R.blocked.length)h+=`<div class="note" style="margin-top:10px"><b>Left out for safety:</b> ${R.blocked.map(x=>`${esc(x.e.n)} (${x.block.map(b=>sqLabel[b]||b).join(', ')})`).join('; ')}.</div>`;
-  if(mode==='improve'){const warn=[];S.supps.forEach(s=>{const i=suppInfo(s.n);if(!i)return;const b=sqBlockedBy(i.id,a);if(b.length)warn.push(`${esc(s.n)} (${b.map(x=>sqLabel[x]||x).join(', ')})`)});if(warn.length)h+=`<div class="note" style="--c:var(--bad);margin-top:10px"><b>Check with your doctor:</b> ${warn.join('; ')} in your current stack.</div>`}
-  return h+`<p class="muted" style="font-size:12px;margin-top:10px">General guidance, not medical advice. Check with your doctor or pharmacist before starting supplements, especially if you take medicine.</p>`;
+  if(R.more.length)h+=`<label class="fl2 u-mt-10">Also worth considering</label>${R.more.map(row).join('')}`;
+  if(R.blocked.length)h+=`<div class="note u-mt-10"><b>Left out for safety:</b> ${R.blocked.map(x=>`${esc(x.e.n)} (${x.block.map(b=>sqLabel[b]||b).join(', ')})`).join('; ')}.</div>`;
+  if(mode==='improve'){const warn=[];S.supps.forEach(s=>{const i=suppInfo(s.n);if(!i)return;const b=sqBlockedBy(i.id,a);if(b.length)warn.push(`${esc(s.n)} (${b.map(x=>sqLabel[x]||x).join(', ')})`)});if(warn.length)h+=`<div class="note u-c-bad u-mt-10"><b>Check with your doctor:</b> ${warn.join('; ')} in your current stack.</div>`}
+  return h+`<p class="muted u-fs-12 u-mt-10">General guidance, not medical advice. Check with your doctor or pharmacist before starting supplements, especially if you take medicine.</p>`;
 }
 /* sheet from the Supplements tab */
 function sqOpen(mode){UI.sq={mode:mode||(S.supps.length?'improve':'new'),a:sqDefaults(),view:'q',sel:{}};drawSq()}
 function drawSq(){
   const q=UI.sq,pn=document.getElementById('panel'),keep=q.keepScroll?pn.scrollTop:0;q.keepScroll=false;
-  if(q.view==='q'){openSheet(`<h4 class="disp">Build or improve my stack</h4><p class="muted" style="font-size:14px;margin:0 0 8px">Answer a few questions and IRON picks supplements from the 200-item guide, with doses and the best time to take them.</p>
+  if(q.view==='q'){openSheet(`<h4 class="disp">Build or improve my stack</h4><p class="muted u-fs-14 u-m-0-0-8">Answer a few questions and IRON picks supplements from the 200-item guide, with doses and the best time to take them.</p>
     <div class="obrow"><button class="obopt ${q.mode==='new'?'on':''}" data-a="sqmode" data-v="new"><b>New stack</b><span>Replace my current list</span></button><button class="obopt ${q.mode==='improve'?'on':''}" data-a="sqmode" data-v="improve"><b>Improve my stack</b><span>Add what’s missing for my goals</span></button></div>
-    ${q.mode==='improve'?'<p class="muted" style="font-size:13px;margin:6px 0 0">Tip: to target one thing, pick just that goal or issue (for example only Better sleep).</p>':''}
-    ${sqForm(q.a,['sqpick','sqtog'])}<button class="cta" style="--c:var(--cardio)" data-a="sqgo">See my ${q.mode==='new'?'stack':'suggestions'}</button><button class="cta ghost" data-a="close">Cancel</button>`)}
+    ${q.mode==='improve'?'<p class="muted u-fs-13 u-m-6-0-0">Tip: to target one thing, pick just that goal or issue (for example only Better sleep).</p>':''}
+    ${sqForm(q.a,['sqpick','sqtog'])}<button class="cta u-c-cardio" data-a="sqgo">See my ${q.mode==='new'?'stack':'suggestions'}</button><button class="cta ghost" data-a="close">Cancel</button>`)}
   else{const R=sqRecommend(q.a);const n=Object.keys(q.sel).filter(k=>q.sel[k]).length;
-    openSheet(`<h4 class="disp">${q.mode==='new'?'Your new stack':'Suggestions for your stack'}</h4><p class="muted" style="font-size:14px;margin:0 0 6px">Tap to tick or untick. ${q.mode==='new'?'Saving replaces your current list (you can undo).':'Ticked items are added to your current list.'}</p>
-    ${sqResultsHTML(R,q.a,q.sel,q.mode)}<button class="cta" style="--c:var(--cardio)" data-a="sqsave" ${n?'':'disabled'}>${q.mode==='new'?`Save as my stack (${n})`:`Add ${n} to my stack`}</button><button class="cta ghost" data-a="sqback">Change answers</button>`)}
+    openSheet(`<h4 class="disp">${q.mode==='new'?'Your new stack':'Suggestions for your stack'}</h4><p class="muted u-fs-14 u-m-0-0-6">Tap to tick or untick. ${q.mode==='new'?'Saving replaces your current list (you can undo).':'Ticked items are added to your current list.'}</p>
+    ${sqResultsHTML(R,q.a,q.sel,q.mode)}<button class="cta u-c-cardio" data-a="sqsave" ${n?'':'disabled'}>${q.mode==='new'?`Save as my stack (${n})`:`Add ${n} to my stack`}</button><button class="cta ghost" data-a="sqback">Change answers</button>`)}
   if(keep)setTimeout(()=>{pn.scrollTop=keep},0);
 }
 function sqSave(){
@@ -132,18 +132,18 @@ function s30(id){let n=0;const t=todayS();for(let i=0;i<30;i++)if(sTaken(id,addD
 function renderSupps(){
   UI.sm=UI.sm||{};const v=document.getElementById('view'),t=todayS();if(!UI.sday||UI.sday>t)UI.sday=t;const d=UI.sday,lg=S.suppLog[d]||{};
   const taken=S.supps.filter(s=>lg[s.id]).length,isT=d===t;
-  let h=`<div class="phead"><h2 class="pagetitle disp">Supplements</h2><button class="addbtn" style="--c:var(--cardio)" data-a="addsupp">${IC.plus}Add</button></div>
-  <button class="obopt" style="margin:0 0 12px" data-a="sqopen"><b>${IC.spark} Build or improve my stack</b><span>Answer a few questions about goals, issues, diet and medicines</span></button>
+  let h=`<div class="phead"><h2 class="pagetitle disp">Supplements</h2><button class="addbtn u-c-cardio" data-a="addsupp">${IC.plus}Add</button></div>
+  <button class="obopt u-m-0-0-12" data-a="sqopen"><b>${IC.spark} Build or improve my stack</b><span>Answer a few questions about goals, issues, diet and medicines</span></button>
   <div class="sdaynav"><button class="mini" data-a="sday" data-v="-1" aria-label="Previous day">‹</button><label class="sdate"><b>${isT?'Today':nice(d)}</b><span>${isT?nice(d):'Tap to pick another day'}</span><input type="date" data-in="sday" value="${d}" max="${t}" aria-label="Pick a day"></label><button class="mini" data-a="sday" data-v="1" ${isT?'disabled':''} aria-label="Next day">›</button></div>
   ${isT?'':`<div class="demo-banner"><span>Editing a past day. Tick what you took on ${nice(d)}.</span><button class="mini" data-a="stoday">Today</button></div>`}
-  <div class="card"><div class="ringwrap">${ring(S.supps.length?taken/S.supps.length:0,COLORS.cardio,88,10,taken+'/'+S.supps.length)}<div><div class="disp" style="font-size:30px">${taken===S.supps.length&&taken?(isT?'All taken today':'All taken'):(isT?'Today\u2019s stack':'Stack for '+short(d))}</div><div class="muted" style="font-size:14px">${suppStreak()?suppStreak()+'-day streak with everything taken':'Take all of them to start a streak'}</div></div></div></div>
+  <div class="card"><div class="ringwrap">${ring(S.supps.length?taken/S.supps.length:0,COLORS.cardio,88,10,taken+'/'+S.supps.length)}<div><div class="disp u-fs-30">${taken===S.supps.length&&taken?(isT?'All taken today':'All taken'):(isT?'Today\u2019s stack':'Stack for '+short(d))}</div><div class="muted u-fs-14">${suppStreak()?suppStreak()+'-day streak with everything taken':'Take all of them to start a streak'}</div></div></div></div>
   <p class="tapnote">Tap a supplement to see its calendar, benefits and best time to take it.</p>`;
   SLOTS.forEach(sl=>{const list=S.supps.filter(s=>s.slot===sl);if(!list.length)return;h+=`<div class="slot">${sl}</div>`;
     list.forEach(s=>{const on=!!lg[s.id],open=UI.sx===s.id,info=suppInfo(s.n);let dots='';for(let i=13;i>=0;i--){const dd=addD(t,-i);dots+=`<i class="${sTaken(s.id,dd)?'on':''} ${dd===d?'sel':''}"></i>`}
       h+=`<div class="suppw ${open?'open':''}" style="--c:${s.c}"><div class="supp"><span class="dot"></span><div class="mi" data-a="sopen" data-k="${s.id}" role="button" aria-expanded="${open}"><b>${esc(s.n)} <span class="pill" style="--c:${s.c}">${esc(s.d)}</span></b><span>${esc(s.note||(info?info.w:''))}</span><div class="dots" title="Last 14 days">${dots}</div></div><button class="editbtn" data-a="suppopen" data-k="${s.id}" aria-label="Edit or remove ${esc(s.n)}">${IC.pen}</button><button class="tick ${on?'on':''}" data-a="supp" data-k="${s.id}" aria-label="Took ${esc(s.n)} on ${short(d)}">${IC.check}</button></div>`;
       if(open){
         const mk=UI.sm[s.id]||t.slice(0,7);const[y,mo]=mk.split('-').map(Number);const dim=new Date(y,mo,0).getDate(),first=new Date(y,mo-1,1).getDay();
-        let doneM=0,elig=0,cells=DS.map(x=>`<div class="dh" style="font-size:11px;text-align:center;color:var(--mu);font-weight:700">${x[0]}</div>`).join('');for(let i=0;i<first;i++)cells+='<button class="hday blank" tabindex="-1"></button>';
+        let doneM=0,elig=0,cells=DS.map(x=>`<div class="dh u-fs-11 u-ta-center u-tc-mu u-fw-700">${x[0]}</div>`).join('');for(let i=0;i<first;i++)cells+='<button class="hday blank" tabindex="-1"></button>';
         for(let i=1;i<=dim;i++){const dd=ds(new Date(y,mo-1,i));if(dd<=t){elig++;if(sTaken(s.id,dd))doneM++}cells+=`<button class="hday num ${sTaken(s.id,dd)?'on':''} ${dd>t?'fut':''} ${dd===t?'today':''}" data-a="sdaytoggle" data-k="${s.id}" data-d="${dd}">${i}</button>`}
         h+=`<div class="sbody"><div class="kv" style="grid-template-columns:repeat(3,1fr);margin-top:0"><div><b class="disp num">${sStreak(s.id)}</b><span>Day streak</span></div><div><b class="disp num">${sBest(s.id)}</b><span>Best streak</span></div><div><b class="disp num">${s30(s.id)}/30</b><span>Last 30 days</span></div></div>
         <div class="mnav"><button class="mini" data-a="sm" data-k="${s.id}" data-v="-1">‹</button><b>${MN[mo-1]} ${y}, ${doneM} of ${elig} days</b><button class="mini" data-a="sm" data-k="${s.id}" data-v="1">›</button></div><div class="hcal">${cells}</div>
@@ -151,18 +151,18 @@ function renderSupps(){
         ${info?`<h5 class="sih">About ${esc(info.n)}</h5>${suppInfoHTML(info,s.c)}`:`<div class="pnote">No guide entry for this one yet. Name it like a common supplement (e.g. "Magnesium glycinate") to see its benefits and timing.</div>`}</div>`;
       }
       h+=`</div>`})});
-  if(!S.supps.length)h+=`<div class="card"><p style="margin:0">No supplements in your list. Tap <b>Add</b> or browse the guide.</p></div>`;
-  h+=`<div class="grid2" style="margin-top:12px"><button class="cta" style="--c:var(--cardio);margin:0" data-a="addsupp">${IC.plus} Add</button><button class="cta ghost" style="margin:0" data-a="sguide">${IC.book} Supplement guide</button></div><button class="cta" style="--c:var(--ink);color:var(--bg)" data-a="sqopen">${IC.spark} Build or improve my stack</button>
-  <p class="muted" style="font-size:13px;margin-top:14px">Doses and timings are general guidance for healthy adults, not medical advice. Check with your doctor before starting anything new, especially if you take medication.</p>`;
+  if(!S.supps.length)h+=`<div class="card"><p class="u-m-0">No supplements in your list. Tap <b>Add</b> or browse the guide.</p></div>`;
+  h+=`<div class="grid2 u-mt-12"><button class="cta u-c-cardio u-m-0" data-a="addsupp">${IC.plus} Add</button><button class="cta ghost u-m-0" data-a="sguide">${IC.book} Supplement guide</button></div><button class="cta u-c-ink u-tc-bg" data-a="sqopen">${IC.spark} Build or improve my stack</button>
+  <p class="muted u-fs-13 u-mt-14">Doses and timings are general guidance for healthy adults, not medical advice. Check with your doctor before starting anything new, especially if you take medication.</p>`;
   v.innerHTML=h;
 }
 function suppStreak(){let t=todayS(),n=0;const full=d=>S.supps.length&&S.supps.every(s=>S.suppLog[d]&&S.suppLog[d][s.id]);if(!full(t))t=addD(t,-1);while(full(t)&&n<1000){n++;t=addD(t,-1)}return n}
 function guideSheet(q){
   q=(q||'').toLowerCase().trim();const list=SUPP_DB.filter(e=>!q||e.n.toLowerCase().includes(q)||e.a.some(a=>a.includes(q))).sort((a,b)=>a.n.localeCompare(b.n));
   const inStack=e=>S.supps.some(s=>suppInfo(s.n)===e);
-  openSheet(`<h4 class="disp">Supplement guide</h4><p class="muted" style="font-size:14px;margin:0 0 8px">${SUPP_DB.length} common supplements with benefits, dose and best time. Tap one to read more and add it to your stack.</p><p class="note" style="font-size:13px;margin:0 0 8px">General information, not medical advice. Check with a doctor or pharmacist before starting a supplement, especially if you are pregnant, take medication or have a health condition.</p><p class="muted gleg" style="font-size:13px;margin:0 0 8px">Evidence: <span class="grade gA">A</span>strong <span class="grade gB">B</span>good <span class="grade gC">C</span>mixed <span class="grade gD">D</span>little</p>
+  openSheet(`<h4 class="disp">Supplement guide</h4><p class="muted u-fs-14 u-m-0-0-8">${SUPP_DB.length} common supplements with benefits, dose and best time. Tap one to read more and add it to your stack.</p><p class="note u-fs-13 u-m-0-0-8">General information, not medical advice. Check with a doctor or pharmacist before starting a supplement, especially if you are pregnant, take medication or have a health condition.</p><p class="muted gleg u-fs-13 u-m-0-0-8">Evidence: <span class="grade gA">A</span>strong <span class="grade gB">B</span>good <span class="grade gC">C</span>mixed <span class="grade gD">D</span>little</p>
   <input type="text" id="gq" data-in="gq" placeholder="Search, e.g. magnesium" value="${esc(q)}" autocomplete="off">
-  <div id="glist">${list.map(e=>`<details class="gitem"><summary><b>${typeof gradeBadge==='function'?gradeBadge(e):''}${esc(e.n)}</b><span>${esc(e.d)}</span>${inStack(e)?'<em>In your stack</em>':''}</summary>${suppInfoHTML(e)}${inStack(e)?'':`<button class="cta" style="--c:var(--cardio);margin-top:8px" data-a="gadd" data-v="${e.id}">${IC.plus} Add to my stack</button>`}</details>`).join('')||'<p class="muted">No match. Try another name.</p>'}</div>
+  <div id="glist">${list.map(e=>`<details class="gitem"><summary><b>${typeof gradeBadge==='function'?gradeBadge(e):''}${esc(e.n)}</b><span>${esc(e.d)}</span>${inStack(e)?'<em>In your stack</em>':''}</summary>${suppInfoHTML(e)}${inStack(e)?'':`<button class="cta u-c-cardio u-mt-8" data-a="gadd" data-v="${e.id}">${IC.plus} Add to my stack</button>`}</details>`).join('')||'<p class="muted">No match. Try another name.</p>'}</div>
   <button class="cta ghost" data-a="close">Close</button>`);
 }
 function suppSheet(id,pre){
@@ -175,7 +175,7 @@ function suppSheet(id,pre){
   <label class="fl2" for="ss">When</label><select id="ss">${SLOTS.map(sl=>`<option ${sl===x.slot?'selected':''}>${sl}</option>`).join('')}</select>
   <label class="fl2" for="snote">Note (optional)</label><input type="text" id="snote" placeholder="${info?esc(info.w):'e.g. With breakfast'}" maxlength="90" value="${esc(x.note)}">
   <span class="fl2">Color</span><div class="swatches">${HAB_COLORS.map(c=>`<button class="sw ${c===x.c?'on':''}" style="--c:${c}" data-a="scol" data-v="${c}" aria-label="Color"></button>`).join('')}</div>
-  <button class="cta" style="--c:var(--cardio)" data-a="suppsave" data-k="${id||''}">${id?'Save changes':'Add supplement'}</button>
+  <button class="cta u-c-cardio" data-a="suppsave" data-k="${id||''}">${id?'Save changes':'Add supplement'}</button>
   ${id?`<button class="dangerbtn" data-a="delsupp" data-k="${id}">Remove ${esc(x.n)}</button>`:''}`);
 }
 function suppNameInput(el){
@@ -215,9 +215,9 @@ function guessLink(name){let m=name.match(/sleep[^\d]*(\d+(?:[.,]\d+)?)\s*(?:h|h
 function autoLinkHabits(){let n=0;(S.habits||[]).forEach(h=>{if(h.link||h.noAuto)return;const g=guessLink(h.n);if(g){h.link=g;n++}});if(n)save();return n}
 function renderHabits(){
   const v=document.getElementById('view'),t=todayS();
-  let h=`<div class="phead"><h2 class="pagetitle disp">Habits</h2><button class="addbtn" style="--c:var(--long)" data-a="habadd">${IC.plus}Add</button></div><p class="sub">Tap a chip to check off today. Open a habit to fill in its calendar. Tap the pencil to edit or remove.</p>`;
+  let h=`<div class="phead"><h2 class="pagetitle disp">Habits</h2><button class="addbtn u-c-long" data-a="habadd">${IC.plus}Add</button></div><p class="sub">Tap a chip to check off today. Open a habit to fill in its calendar. Tap the pencil to edit or remove.</p>`;
   h+=`<div class="todayrow">${S.habits.map(x=>`<button class="tchip ${habDone(x.id,t)?'on':''}" style="--c:${x.c}" data-a="habtoday" data-k="${x.id}"><span>${x.e}</span>${esc(x.n)}</button>`).join('')}</div>`;
-  if(!S.habits.length)h+=`<div class="card"><p style="margin:0">No habits yet. Tap <b>Add</b> to create your first one.</p></div>`;
+  if(!S.habits.length)h+=`<div class="card"><p class="u-m-0">No habits yet. Tap <b>Add</b> to create your first one.</p></div>`;
   S.habits.forEach(x=>{
     const mk=UI.hm[x.id]||t.slice(0,7);const[y,mo]=mk.split('-').map(Number);const dim=new Date(y,mo,0).getDate();const first=new Date(y,mo-1,1).getDay();
     let doneM=0,elig=0;for(let i=1;i<=dim;i++){const d=ds(new Date(y,mo-1,i));if(d<=t){elig++;if(habDone(x.id,d))doneM++}}
@@ -226,14 +226,14 @@ function renderHabits(){
     h+=`<div class="hab" style="--c:${x.c}"><div class="habh" data-a="habopen" data-k="${x.id}" style="cursor:pointer"><span class="emo">${x.e}</span><div class="mi"><b>${esc(x.n)}</b><div class="hstat"><span><b>${habStreak(x.id)}</b> day streak</span><span>Best <b>${habBest(x.id)}</b></span></div>${x.link?`<div class="linkbadge">${IC.link} WHOOP · ${esc(linkText(x))}${S.whoop.connected?'':' · connect WHOOP'}</div>`:''}</div>${ring(p,x.c,52,7,Math.round(p*100)+'%')}<button class="editbtn" data-a="habedit" data-k="${x.id}" aria-label="Edit or remove ${esc(x.n)}">${IC.pen}</button></div>
     <div class="dots" style="grid-template-columns:repeat(28,1fr);margin-top:10px" title="Last 28 days">${strip}</div>`;
     if(open){
-      let cells=DS.map(dd=>`<div class="dh" style="font-size:11px;text-align:center;color:var(--mu);font-weight:700">${dd[0]}</div>`).join('');for(let i=0;i<first;i++)cells+='<button class="hday blank" tabindex="-1"></button>';
+      let cells=DS.map(dd=>`<div class="dh u-fs-11 u-ta-center u-tc-mu u-fw-700">${dd[0]}</div>`).join('');for(let i=0;i<first;i++)cells+='<button class="hday blank" tabindex="-1"></button>';
       for(let i=1;i<=dim;i++){const d=ds(new Date(y,mo-1,i));cells+=`<button class="hday num ${habDone(x.id,d)?'on':''} ${x.link&&habAuto(x,d)!==null&&!(S.habOv[x.id]&&S.habOv[x.id][d]!=null)?'auto':''} ${d>t?'fut':''} ${d===t?'today':''}" data-a="habday" data-k="${x.id}" data-d="${d}">${i}</button>`}
       h+=`<div class="mnav"><button class="mini" data-a="habm" data-k="${x.id}" data-v="-1">‹</button><b>${MN[mo-1]} ${y}, ${doneM} of ${elig} days</b><button class="mini" data-a="habm" data-k="${x.id}" data-v="1">›</button></div><div class="hcal">${cells}</div>
-      ${x.link?`<div class="pnote">Days marked with a dot are filled in by WHOOP. Tap a day to override it, tap again to go back to WHOOP.</div>`:''}<div style="display:flex;gap:8px;margin-top:12px"><button class="mini" data-a="habedit" data-k="${x.id}">${x.link?'Edit or unlink':'Edit or link to WHOOP'}</button><button class="mini" data-a="habdel" data-k="${x.id}" style="color:var(--bad)">Delete habit</button></div>`;
+      ${x.link?`<div class="pnote">Days marked with a dot are filled in by WHOOP. Tap a day to override it, tap again to go back to WHOOP.</div>`:''}<div style="display:flex;gap:8px;margin-top:12px"><button class="mini" data-a="habedit" data-k="${x.id}">${x.link?'Edit or unlink':'Edit or link to WHOOP'}</button><button class="mini u-tc-bad" data-a="habdel" data-k="${x.id}">Delete habit</button></div>`;
     }
     h+=`</div>`;
   });
-  h+=`<button class="cta" style="--c:var(--long)" data-a="habadd">${IC.plus} Add a habit</button>`;
+  h+=`<button class="cta u-c-long" data-a="habadd">${IC.plus} Add a habit</button>`;
   v.innerHTML=h;
 }
 
@@ -252,8 +252,8 @@ function openPlayer(ex){UI.pl={ex};drawPlayer()}
 function drawPlayer(){
   const ex=UI.pl.ex,e=E[ex],id=ytId(ex),c=playerColor();
   openSheet(`<h4 class="disp">${esc(e.n)}</h4>
-  <div class="stage vid">${id?`<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1" title="${esc(e.n)} demo" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`:`<p style="padding:24px;color:#fff">No video saved for this move yet. <a style="color:#fff;text-decoration:underline" href="${esc(vidUrl(ex))}" target="_blank" rel="noopener">Find one on YouTube</a>, then tap “Use a different video” below and paste its link.</p>`}</div>
-  <div class="cue" style="margin-top:10px;font-size:15px">${esc(cueOf(e))}${sideNote(e,1)}</div>${e.p?`<span class="chipinj" style="--c:${c}">Protects: ${esc(protOf(e))}</span>`:''}${muscleMap(ex,c)}
+  <div class="stage vid">${id?`<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1" title="${esc(e.n)} demo" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`:`<p class="u-p-24 u-tc-fff">No video saved for this move yet. <a style="color:#fff;text-decoration:underline" href="${esc(vidUrl(ex))}" target="_blank" rel="noopener">Find one on YouTube</a>, then tap “Use a different video” below and paste its link.</p>`}</div>
+  <div class="cue u-mt-10 u-fs-15">${esc(cueOf(e))}${sideNote(e,1)}</div>${e.p?`<span class="chipinj" style="--c:${c}">Protects: ${esc(protOf(e))}</span>`:''}${muscleMap(ex,c)}
   <div class="pctl" style="--c:${c};margin-top:12px"><button data-a="vidchange" data-e="${ex}">Use a different video</button>${S.vids[ex]?`<button data-a="vidreset" data-e="${ex}">Back to default</button>`:''}</div>
   ${id?`<div class="pnote">If this video won't play here, <a href="https://www.youtube.com/shorts/${id}" target="_blank" rel="noopener">open it on YouTube</a>.</div>`:''}
   <button class="cta ghost" data-a="close">Close</button>`);
@@ -310,7 +310,7 @@ function altsFor(slot,base,cur){
 function swapSheet(slot,base){
   const d=UI.date,cur=exAt(d,slot,base);const alts=altsFor(slot,base,cur);
   const c=slot[0]==='m'?COLORS.mob:slot[0]==='z'?COLORS.st:slot[0]==='w'?COLORS.warm:slot[0]==='c'?COLORS.core:slot[0]==='k'?COLORS.sk:KCOLOR(T[tplOf(d)].k);
-  openSheet(`<h4 class="disp">Replace ${esc(E[cur].n)}</h4><p class="muted" style="font-size:14px;margin:0 0 6px">Pick one of these ${alts.length} alternatives that suits your joints and equipment. Choose whether it applies today only or every time this exercise appears. You can undo either.</p>
+  openSheet(`<h4 class="disp">Replace ${esc(E[cur].n)}</h4><p class="muted u-fs-14 u-m-0-0-6">Pick one of these ${alts.length} alternatives that suits your joints and equipment. Choose whether it applies today only or every time this exercise appears. You can undo either.</p>
   ${alts.map(a=>`<div class="opt" style="--c:${c}"><b>${esc(E[a].n)}${a===base?' <span class="pill" style="--c:'+c+'">original</span>':''}</b><span>${esc(cueOf(E[a]))}</span>${typeof xmTarget==='function'&&xmTarget(a)?`<span class="xmt">${IC.target||'◎'} ${esc(xmTarget(a))}</span>`:''}${E[a].p?`<div><span class="chipinj" style="--c:${c}">${esc(protOf(E[a]))}</span></div>`:''}<div class="row2"><button class="mini demo" style="flex:0 0 auto;--c:${c}" data-a="demo" data-e="${a}">${IC.play}</button><button data-a="doswap" data-k="${slot}" data-b="${base}" data-e="${a}" data-s="day">Today only</button><button class="p" data-a="doswap" data-k="${slot}" data-b="${base}" data-e="${a}" data-s="all">Every session</button></div></div>`).join('')}
   <button class="cta ghost" data-a="close">Cancel</button>`);
 }
@@ -323,7 +323,7 @@ function moveSheet(){
   const can=(S.hist||[]).length;
   openSheet(`<h4 class="disp">${mode==='move'?'Move':'Copy'} ${T[cur].n}</h4>
   <div class="pview"><button class="${mode==='move'?'on':''}" data-a="mvmode" data-v="move">Move</button><button class="${mode==='copy'?'on':''}" data-a="mvmode" data-v="copy">Copy</button></div>
-  <p class="muted" style="font-size:14px;margin:8px 0 6px">${mode==='move'?`Pick the day to move <b>${T[cur].n}</b> to. ${nice(d)} is no longer used for it.`:`Pick a day to add a copy of <b>${T[cur].n}</b>. The original on ${short(d)} stays exactly as it is.`} For a different date use the picker below.</p>
+  <p class="muted u-fs-14 u-m-8-0-6">${mode==='move'?`Pick the day to move <b>${T[cur].n}</b> to. ${nice(d)} is no longer used for it.`:`Pick a day to add a copy of <b>${T[cur].n}</b>. The original on ${short(d)} stays exactly as it is.`} For a different date use the picker below.</p>
   ${cur==='rest'&&mode==='copy'?'<div class="note">A rest day has nothing to copy. Switch to Move to swap it with a training day.</div>':opts}
   <label class="fl2" for="mvdate">Another date</label><input type="date" id="mvdate" data-in="mvdate" min="${S.start}" max="${S.end}" value="">
   ${can?`<button class="cta ghost" data-a="undosched">↶ Undo last change: ${esc(S.hist[can-1].label)}</button>`:''}
@@ -436,16 +436,16 @@ async function passkeySignIn(){
 function syncSheet(){
   const on=syncOn(),sy=S.sync||{};
   openSheet(`<h4 class="disp">Cloud backup</h4>
-  ${on?`<div class="note" style="--c:var(--ok)"><b>On.</b> Every change is saved to the cloud a few seconds after you make it${sy.at?`. Last backup: ${new Date(sy.at).toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:''}.${sy.err?' <b>Last attempt failed</b>; it retries when you’re online.':''}</div>
+  ${on?`<div class="note u-c-ok"><b>On.</b> Every change is saved to the cloud a few seconds after you make it${sy.at?`. Last backup: ${new Date(sy.at).toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:''}.${sy.err?' <b>Last attempt failed</b>; it retries when you’re online.':''}</div>
   <label class="fl2">Your private sync code</label><div class="synccode num" aria-label="Sync code">${fmtCode(sy.key)}</div>
-  <p class="muted" style="font-size:13px;margin:4px 0 0">Keep this code private, like a password: it is the key to your encrypted backup. Enter it on another phone to bring everything across.</p>
-  <div class="grid2" style="margin-top:8px"><button class="cta ghost" style="margin:0" data-a="synccopy">Copy code</button><button class="cta ghost" style="margin:0" data-a="syncnow">Back up now</button></div>
-  <button class="cta ghost" style="color:var(--bad)" data-a="syncoff">Turn off cloud backup</button>`
-  :`<p style="font-size:14px">Your training lives only in this browser. Turn on cloud backup so a lost phone or cleared browser never costs you your logs.</p><button class="cta" style="--c:var(--ok)" data-a="syncon">Turn on cloud backup</button>`}
-  ${on&&pkSupported()?`<label class="fl2" style="margin-top:14px">Passkey</label>${sy.pk?`<div class="note" style="--c:var(--ok)"><b>Passkey added ${short(ds(new Date(sy.pk.at)))}.</b> ${sy.pk.prf?'On a new phone, tap Sign in with passkey: Face ID or your fingerprint unlocks everything.':'This device can’t lock the code to the passkey, so keep your sync code as well.'}</div>`:`<p class="muted" style="font-size:13px;margin:0 0 6px">Sign in on a new phone with Face ID or your fingerprint instead of typing the code.</p>`}<button class="cta ghost" data-a="pkreg">${sy.pk?'Add another passkey':'Create a passkey'}</button>`:''}
-  ${on?`<p class="muted" style="font-size:12px;margin:8px 0 0">${IC.check} Encrypted on this phone before upload. The server can’t read your data.</p>`:''}
-  <label class="fl2" style="margin-top:14px">Bring data from another device</label>${pkSupported()?'<button class="cta ghost" style="margin-top:0" data-a="pksignin">Sign in with passkey</button>':''}<input type="text" id="synclink" placeholder="Paste the sync code from your other phone" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="cta ghost" data-a="synclink">Link this device</button>
-  <label class="fl2" style="margin-top:14px">Backup file</label><div class="grid2"><button class="cta ghost" style="margin:0" data-a="bkfile">Download backup</button><button class="cta ghost" style="margin:0" data-a="bkload">Restore from file</button></div>
+  <p class="muted u-fs-13 u-m-4-0-0">Keep this code private, like a password: it is the key to your encrypted backup. Enter it on another phone to bring everything across.</p>
+  <div class="grid2 u-mt-8"><button class="cta ghost u-m-0" data-a="synccopy">Copy code</button><button class="cta ghost u-m-0" data-a="syncnow">Back up now</button></div>
+  <button class="cta ghost u-tc-bad" data-a="syncoff">Turn off cloud backup</button>`
+  :`<p class="u-fs-14">Your training lives only in this browser. Turn on cloud backup so a lost phone or cleared browser never costs you your logs.</p><button class="cta u-c-ok" data-a="syncon">Turn on cloud backup</button>`}
+  ${on&&pkSupported()?`<label class="fl2 u-mt-14">Passkey</label>${sy.pk?`<div class="note u-c-ok"><b>Passkey added ${short(ds(new Date(sy.pk.at)))}.</b> ${sy.pk.prf?'On a new phone, tap Sign in with passkey: Face ID or your fingerprint unlocks everything.':'This device can’t lock the code to the passkey, so keep your sync code as well.'}</div>`:`<p class="muted u-fs-13 u-m-0-0-6">Sign in on a new phone with Face ID or your fingerprint instead of typing the code.</p>`}<button class="cta ghost" data-a="pkreg">${sy.pk?'Add another passkey':'Create a passkey'}</button>`:''}
+  ${on?`<p class="muted u-fs-12 u-m-8-0-0">${IC.check} Encrypted on this phone before upload. The server can’t read your data.</p>`:''}
+  <label class="fl2 u-mt-14">Bring data from another device</label>${pkSupported()?'<button class="cta ghost u-mt-0" data-a="pksignin">Sign in with passkey</button>':''}<input type="text" id="synclink" placeholder="Paste the sync code from your other phone" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="cta ghost" data-a="synclink">Link this device</button>
+  <label class="fl2 u-mt-14">Backup file</label><div class="grid2"><button class="cta ghost u-m-0" data-a="bkfile">Download backup</button><button class="cta ghost u-m-0" data-a="bkload">Restore from file</button></div>
   <button class="cta ghost" data-a="settings">Back to settings</button>`);
 }
 function bkDownload(){const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='iron-backup-'+todayS()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('Backup downloaded')}
@@ -454,42 +454,42 @@ function settingsSheet(){
   const th=document.documentElement.getAttribute('data-theme')||'auto';
   openSheet(`<h4 class="disp">Settings</h4>
   <nav class="setnav" aria-label="Settings sections">${[['display','Display'],['workouts','Workouts'],['remcard','Reminders'],['set-plan','Plan'],['injcard','Injuries'],['set-whoop','WHOOP'],['set-rec','Recovery'],['set-data','Data']].map(([k,l])=>`<button class="pill" data-a="setjump" data-v="${k.startsWith('set-')||k.endsWith('card')?k:'set-'+k}">${l}</button>`).join('')}</nav>
-  <div class="card" id="set-display" style="margin-top:12px"><h4 class="disp" style="font-size:22px">Display</h4>
+  <div class="card u-mt-12" id="set-display"><h4 class="disp u-fs-22">Display</h4>
   <div class="srow"><b>Theme</b><select data-in="theme"><option value="auto" ${th==='auto'?'selected':''}>Match my device</option><option value="light" ${th==='light'?'selected':''}>Light</option><option value="dark" ${th==='dark'?'selected':''}>Dark</option></select></div>
   <label class="fl2">Units</label><div class="obrow"><button class="obopt ${!imperial()?'on':''}" data-a="prefset" data-f="unit" data-v="kg"><b>Metric (kg, cm)</b></button><button class="obopt ${imperial()?'on':''}" data-a="prefset" data-f="unit" data-v="lb"><b>Imperial (lb, in)</b></button></div>
   <label class="fl2">Language</label><div class="obrow"><button class="obopt ${!isAr()?'on':''}" data-a="prefset" data-f="lang" data-v="en"><b>English</b></button><button class="obopt ${isAr()?'on':''}" data-a="prefset" data-f="lang" data-v="ar"><b>العربية</b></button></div>
-  ${isAr()?'<p class="muted" style="font-size:13px;margin:4px 0 0">تُترجم أوصاف التمارين ودليل المكمّلات تلقائيًا عند فتحها أول مرة.</p>':''}
+  ${isAr()?'<p class="muted u-fs-13 u-m-4-0-0">تُترجم أوصاف التمارين ودليل المكمّلات تلقائيًا عند فتحها أول مرة.</p>':''}
   <label class="fl2">Text size</label><div class="obrow"><button class="obopt ${(prefs().ts||'n')==='n'?'on':''}" data-a="prefset" data-f="ts" data-v="n"><b>Normal</b></button><button class="obopt ${prefs().ts==='l'?'on':''}" data-a="prefset" data-f="ts" data-v="l"><b>Large</b></button><button class="obopt ${prefs().ts==='xl'?'on':''}" data-a="prefset" data-f="ts" data-v="xl"><b>Larger</b></button></div></div>
-  <div class="card" id="set-workouts" style="margin-top:12px"><h4 class="disp" style="font-size:22px">Workouts</h4>
+  <div class="card u-mt-12" id="set-workouts"><h4 class="disp u-fs-22">Workouts</h4>
   ${[['rpe','Ask how hard each set felt (RPE)','Rate sets 6–10; weight suggestions use it'],['wake','Keep the screen on during a session','So the timer and sets stay visible'],['alerts','Alert me when rest is over','Sound, vibration and a notification if the app is in the background']].map(([f,l,sub])=>`<button class="obopt ${prefs()[f]?'on':''}" data-a="preftog" data-f="${f}"><b>${prefs()[f]?'✓ ':''}${l}</b><span>${sub}</span></button>`).join('')}
-  <div class="note" style="margin-top:8px"><b>Background alerts:</b> ${pushStatus()}</div><div class="grid2"><button class="cta ghost" style="margin:0" data-a="pushon">Turn on alerts</button><button class="cta ghost" style="margin:0" data-a="pushtest">Test in 10 s</button></div>
+  <div class="note u-mt-8"><b>Background alerts:</b> ${pushStatus()}</div><div class="grid2"><button class="cta ghost u-m-0" data-a="pushon">Turn on alerts</button><button class="cta ghost u-m-0" data-a="pushtest">Test in 10 s</button></div>
   <button class="cta ghost" data-a="plates" data-e="">${IC.plate} Plate calculator</button></div>
   ${remCard()}
-  <div class="card" id="set-plan" style="margin-top:12px"><h4 class="disp" style="font-size:22px">Your plan</h4><p class="muted" style="font-size:14px;margin:0 0 8px">${S.prof?`Built from your questionnaire on ${nice(S.prof.created)}.`:'Answer the questionnaire and 7 quick self-tests to get a plan built around your goal, equipment, schedule and injuries.'}</p><button class="cta" style="--c:var(--upper);margin:0" data-a="obopen">${S.prof?'Retake the questionnaire':'Build my personal plan'}</button>${S.planBackup?'<button class="cta ghost" data-a="obrestore">Restore my previous plan</button>':''}</div>
+  <div class="card u-mt-12" id="set-plan"><h4 class="disp u-fs-22">Your plan</h4><p class="muted u-fs-14 u-m-0-0-8">${S.prof?`Built from your questionnaire on ${nice(S.prof.created)}.`:'Answer the questionnaire and 7 quick self-tests to get a plan built around your goal, equipment, schedule and injuries.'}</p><button class="cta u-c-upper u-m-0" data-a="obopen">${S.prof?'Retake the questionnaire':'Build my personal plan'}</button>${S.planBackup?'<button class="cta ghost" data-a="obrestore">Restore my previous plan</button>':''}</div>
   ${injCard()}
-  <div class="card" id="set-whoop" style="margin-top:12px"><h4 class="disp" style="font-size:22px">WHOOP</h4>
-  ${!WH_ON?`<p class="muted" style="font-size:14px;margin:0">WHOOP works once IRON is online on your Netlify site.</p>`:S.whoop.connected?`<p style="font-size:14px;margin:0 0 8px">Connected. Last sync ${S.whoop.last?new Date(S.whoop.last).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}):'never'}.</p>
+  <div class="card u-mt-12" id="set-whoop"><h4 class="disp u-fs-22">WHOOP</h4>
+  ${!WH_ON?`<p class="muted u-fs-14 u-m-0">WHOOP works once IRON is online on your Netlify site.</p>`:S.whoop.connected?`<p class="u-fs-14 u-m-0-0-8">Connected. Last sync ${S.whoop.last?new Date(S.whoop.last).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}):'never'}.</p>
   <div class="srow"><b>Auto-adjust</b><button class="cta ${S.whoop.auto?'':'ghost'}" style="--c:var(--ok);margin:0;height:44px" data-a="wauto">${S.whoop.auto?'On: workouts follow WHOOP':'Off: I choose manually'}</button></div>
-  <div class="grid2" style="margin-top:8px"><button class="cta ghost" style="margin:0" data-a="wsync">Sync now</button><button class="cta ghost" style="margin:0;color:var(--bad)" data-a="wdisconnect">Disconnect</button></div>`:`${S.whoop.pending?`<p style="font-size:14px;margin:0 0 8px"><b>Waiting for WHOOP approval.</b> If the login finished in Safari, come back here and tap Check connection.</p><button class="cta ghost" style="margin:0 0 8px" data-a="wsync">Check connection</button>`:''}<p class="muted" style="font-size:14px;margin:0 0 8px">Pull your recovery, HRV and resting heart rate every morning and adjust each workout automatically.</p><button class="cta" style="--c:var(--ink);color:var(--bg);margin:0" data-a="wconnect">Connect WHOOP</button>`}
-  <p class="muted" style="font-size:13px;margin:8px 0 0">Green 67%+ full session. Yellow 34–66% lighter. Red 33% or less recovery only. HRV 10%+ below your 30-day average, or resting HR 5+ bpm above it, drops the day one level.</p></div>
+  <div class="grid2 u-mt-8"><button class="cta ghost u-m-0" data-a="wsync">Sync now</button><button class="cta ghost u-m-0 u-tc-bad" data-a="wdisconnect">Disconnect</button></div>`:`${S.whoop.pending?`<p class="u-fs-14 u-m-0-0-8"><b>Waiting for WHOOP approval.</b> If the login finished in Safari, come back here and tap Check connection.</p><button class="cta ghost u-m-0-0-8" data-a="wsync">Check connection</button>`:''}<p class="muted u-fs-14 u-m-0-0-8">Pull your recovery, HRV and resting heart rate every morning and adjust each workout automatically.</p><button class="cta u-c-ink u-tc-bg u-m-0" data-a="wconnect">Connect WHOOP</button>`}
+  <p class="muted u-fs-13 u-m-8-0-0">Green 67%+ full session. Yellow 34–66% lighter. Red 33% or less recovery only. HRV 10%+ below your 30-day average, or resting HR 5+ bpm above it, drops the day one level.</p></div>
   ${typeof recSourceCard==='function'?recSourceCard():''}
-  <h4 class="disp" id="set-data" style="font-size:22px;margin:18px 0 6px">Your data</h4>
-  <button class="card setlink" style="margin-top:12px" data-a="syncopen"><h4 class="disp" style="font-size:22px;margin:0">${IC.cloud} Cloud backup ›</h4><span class="muted" style="font-size:14px">${syncOn()?'On'+(S.sync.at?' · last backup '+new Date(S.sync.at).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'}):''):'Off. Turn it on so you never lose your logs.'}</span></button>
+  <h4 class="disp u-fs-22 u-m-18-0-6" id="set-data">Your data</h4>
+  <button class="card setlink u-mt-12" data-a="syncopen"><h4 class="disp u-fs-22 u-m-0">${IC.cloud} Cloud backup ›</h4><span class="muted u-fs-14">${syncOn()?'On'+(S.sync.at?' · last backup '+new Date(S.sync.at).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'}):''):'Off. Turn it on so you never lose your logs.'}</span></button>
   <button class="cta ghost" data-a="privacy">Privacy and your data</button><button class="cta ghost" data-a="feedback">Send feedback</button>
   <button class="cta ghost" data-a="errlog">${IC.alert} Error log${(typeof errList==='function'&&errList().length)?' ('+errList().length+')':''}</button>
-  <button class="cta ghost" style="color:var(--bad)" data-a="reset">Reset everything</button>
-  <p class="muted" style="font-size:12.5px;text-align:center;margin:10px 0 0">IRON version ${typeof SW_VERSION!=='undefined'?SW_VERSION:''}</p>`);
+  <button class="cta ghost u-tc-bad" data-a="reset">Reset everything</button>
+  <p class="muted u-fs-12_5 u-ta-center u-m-10-0-0">IRON version ${typeof SW_VERSION!=='undefined'?SW_VERSION:''}</p>`);
 }
 function habSheet(id){
   const x=id?S.habits.find(h=>h.id===id):{n:'',e:EMOJIS[0],c:HAB_COLORS[0]};UI.hdraft={...x};const lk=x.link||null;
   openSheet(`<h4 class="disp">${id?'Edit habit':'New habit'}</h4><input type="text" id="hn" placeholder="e.g. Read 10 pages" value="${esc(x.n)}" maxlength="40">
   <div class="emopick">${EMOJIS.map(e=>`<button class="${e===x.e?'on':''}" data-a="hemo" data-v="${e}">${e}</button>`).join('')}</div>
   <div class="swatches">${HAB_COLORS.map(c=>`<button class="sw ${c===x.c?'on':''}" style="--c:${c}" data-a="hcol" data-v="${c}" aria-label="Color"></button>`).join('')}</div>
-  <div class="card" style="--c:${WC.rec};margin:10px 0 0"><h4 class="disp" style="margin:0 0 4px;font-size:22px">${IC.link} Auto-track with WHOOP</h4>
+  <div class="card" style="--c:${WC.rec};margin:10px 0 0"><h4 class="disp u-m-0-0-4 u-fs-22">${IC.link} Auto-track with WHOOP</h4>
   <select id="hlk" data-in="hlk"><option value="">Off: I tick it myself</option>${Object.keys(LINKS).map(k=>`<option value="${k}" ${lk&&lk.k===k?'selected':''}>${LINKS[k].l}</option>`).join('')}</select>
   <div id="hlrow" class="${lk?'':'hide'}"><label class="fl2" id="hllab" for="hlt">${lk?`Done when ${LINKS[lk.k].l.toLowerCase()} ${LINKS[lk.k].op}`:''} ${lk&&LINKS[lk.k].u?'('+LINKS[lk.k].u+')':''}</label><input type="text" inputmode="decimal" id="hlt" value="${lk?lk.t:''}"></div>
   <div class="pnote">The habit ticks itself every day from your WHOOP data. Sleep is counted on the morning you wake up. You can still tap any day to override it.</div></div>
-  <button class="cta" style="--c:var(--long)" data-a="habsave" data-k="${id||''}">${id?'Save changes':'Add habit'}</button>
+  <button class="cta u-c-long" data-a="habsave" data-k="${id||''}">${id?'Save changes':'Add habit'}</button>
   ${id?`<button class="dangerbtn" data-a="habdel" data-k="${id}">Remove ${esc(x.n)}</button>`:''}`);
 }
 function finishSheet(d){
@@ -497,7 +497,7 @@ function finishSheet(d){
   const dur=l._t0?Math.round((Date.now()-l._t0)/60000):null;const pct=Math.round(pctOf(u)*100);
   const cs=[COLORS.upper,COLORS.lower,COLORS.mob,COLORS.core,COLORS.cardio,COLORS.long];
   openSheet(`<div class="celebrate"><div class="burst">${cs.map((c,i)=>`<i style="--c:${c};animation-delay:${i*60}ms"></i>`).join('')}</div><div class="disp">Session done</div><p class="muted">${T[tplOf(d)].n}, ${nice(d)}</p>
-  <div class="grid2" style="text-align:left;margin:12px 0"><div class="stat"><b class="disp num">${pct}%</b><span>of the plan completed</span></div><div class="stat"><b class="disp num">${sets}</b><span>sets logged</span></div><div class="stat"><b class="disp num">${Math.round(vol)}</b><span>kg total volume</span></div><div class="stat"><b class="disp num">${dur&&dur<240?dur+'′':'–'}</b><span>since your first tick</span></div></div>
-  <button class="cta" style="--c:var(--upper)" data-a="wshare" data-d="${d}">${IC.share} Share workout summary</button><button class="cta ghost" data-a="close">Nice</button></div>`);
+  <div class="grid2 u-ta-left u-m-12-0"><div class="stat"><b class="disp num">${pct}%</b><span>of the plan completed</span></div><div class="stat"><b class="disp num">${sets}</b><span>sets logged</span></div><div class="stat"><b class="disp num">${Math.round(vol)}</b><span>kg total volume</span></div><div class="stat"><b class="disp num">${dur&&dur<240?dur+'′':'–'}</b><span>since your first tick</span></div></div>
+  <button class="cta u-c-upper" data-a="wshare" data-d="${d}">${IC.share} Share workout summary</button><button class="cta ghost" data-a="close">Nice</button></div>`);
 }
 

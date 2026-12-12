@@ -49,17 +49,17 @@ async function airGo(ws){
 function airRedraw(ws){const el=document.querySelector(`#panel [data-air="${ws}"]`);if(el)el.outerHTML=airCard(ws)}
 function airCard(ws){
   const rv=airStore()[ws],st=UI.air&&UI.air.ws===ws?UI.air:{},we=addD(ws,6),r=weekData(ws),has=r.v.sets>0||r.done>0;
-  const head=`<div class="aircard card" data-air="${ws}"><div class="airhead"><b>${IC.bolt} Coach review</b><span class="pill" style="--c:var(--upper)">AI</span></div>`;
+  const head=`<div class="aircard card" data-air="${ws}"><div class="airhead"><b>${IC.bolt} Coach review</b><span class="pill u-c-upper">AI</span></div>`;
   if(st.busy)return head+`<p class="muted airwait">Reading your week… this takes about 10 seconds.</p></div>`;
   const err=st.err?`<p class="airerr">${esc(st.err)}</p>`:'';
   if(rv){const sec=(t,a,c)=>a&&a.length?`<div class="airsec" style="--c:${c}"><span>${t}</span><ul data-raw>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
     const stale=rv.at<=we;/* written before the week ended */
     return head+`<p class="airline" data-raw>${esc(rv.r.headline)}</p>${sec('What went well',rv.r.wins,'var(--ok)')}${sec('Keep an eye on',rv.r.watch,'var(--warn)')}${sec('Next week',rv.r.next,'var(--upper)')}${err}
     <p class="muted airfoot">Written by AI from this week’s numbers on ${short(rv.at)}. A guide, not medical advice.${stale&&!UI.airOff?` <button class="linkbtn" data-a="airgo" data-v="${ws}">Update</button>`:''}</p></div>`}
-  if(UI.airOff)return head+`<p class="muted" style="margin:0">${AIR_ERR.not_configured}</p></div>`;
-  if(!has)return head+`<p class="muted" style="margin:0">Log a session this week and your coach can review it.</p></div>`;
-  return head+`<p style="margin:0 0 8px;font-size:14px">A short written review of this week: what went well, what to watch and what to do next, from your own numbers.</p>${err}
-  <button class="cta" style="--c:var(--upper);margin:0 0 8px" data-a="airgo" data-v="${ws}">${S.aiOk?'Write my review':'Agree and write my review'}</button>
+  if(UI.airOff)return head+`<p class="muted u-m-0">${AIR_ERR.not_configured}</p></div>`;
+  if(!has)return head+`<p class="muted u-m-0">Log a session this week and your coach can review it.</p></div>`;
+  return head+`<p class="u-m-0-0-8 u-fs-14">A short written review of this week: what went well, what to watch and what to do next, from your own numbers.</p>${err}
+  <button class="cta u-c-upper u-m-0-0-8" data-a="airgo" data-v="${ws}">${S.aiOk?'Write my review':'Agree and write my review'}</button>
   <p class="muted airfoot">Sends this week’s numbers (sessions, lifts, recovery, sleep, weight, nutrition totals and active injury areas) to Anthropic’s Claude to write the review. Your name, notes and photos are never sent, and IRON\u2019s server stores nothing.</p></div>`}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a="airgo"]');if(el)airGo(el.dataset.v)});
 if(typeof AR==='object')Object.assign(AR,{'Coach review':'مراجعة المدرّب','What went well':'ما سار جيدًا','Keep an eye on':'انتبه إلى','Next week':'الأسبوع القادم','Write my review':'اكتب مراجعتي','Agree and write my review':'أوافق، اكتب مراجعتي','Update':'تحديث'});
