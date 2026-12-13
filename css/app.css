@@ -877,3 +877,4 @@ html[dir="rtl"] .askq{align-self:flex-start;border-radius:16px 16px 16px 4px}htm
 .u-tc-mu{color:var(--mu)!important}
 .u-tc-ok{color:var(--ok)!important}
 .u-tc-upper{color:var(--upper)!important}
+.mscard{border-left:4px solid var(--warn)}.mscard h3{margin:0 0 6px;font-size:20px}.mscard p{margin:0 0 12px;color:var(--mu);font-size:15px;line-height:1.45}.mscard .obopt{margin-top:10px}

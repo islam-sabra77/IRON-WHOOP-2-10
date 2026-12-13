@@ -62,7 +62,8 @@ function renderProgress(){
   <div class="grid2 u-mb-12"><div class="stat"><b class="disp num">${A.adh===null?'–':Math.round(A.adh*100)+'%'}</b><span>Lifting attendance so far</span></div><div class="stat"><b class="disp num">${weekStreak()}</b><span>Week streak (4+ sessions)</span></div><div class="stat"><b class="disp num">${sets}</b><span>Sets logged</span></div><div class="stat"><b class="disp num">${fvol(vol)}</b><span>Total volume lifted</span></div></div>`;
   // weekly bars
   const W=totalWeeks();let bars='';const bw=Math.max(8,Math.floor(300/W)-4);
-  for(let w=1;w<=W;w++){const s=addD(sunOf(S.start),(w-1)*7);let sch=0,don=0;for(let i=0;i<7;i++){const d=addD(s,i);if(isTraining(tplOf(d))){sch++;if(S.done[d])don++}}
+  /* counted by plan week, so a week split by a break adds up its days on both sides of it */const WS={},WD={};for(let d=S.start;d<=S.end;d=addD(d,1)){if(inPause(d)||!isTraining(tplOf(d)))continue;const w=weekNo(d);WS[w]=(WS[w]||0)+1;if(S.done[d])WD[w]=(WD[w]||0)+1}
+  for(let w=1;w<=W;w++){const s=realAfter(sunOf(S.start),addD(sunOf(S.start),(w-1)*7));const sch=WS[w]||0,don=WD[w]||0;
     const H=90,hh=sch?don/sch*H:0,x=(w-1)*(bw+4);bars+=`<rect x="${x}" y="0" width="${bw}" height="${H}" rx="4" fill="var(--sf2)"/><rect x="${x}" y="${H-hh}" width="${bw}" height="${hh}" rx="4" fill="${phaseOf(addD(s,1)).deload?'#9aa8ff':COLORS.upper}"/><text x="${x+bw/2}" y="${H+14}" font-size="10" text-anchor="middle" fill="var(--mu)" font-weight="700">${w}</text>`}
   h+=`<div class="card"><h4 class="disp">Sessions per week</h4><div style="overflow-x:auto"><svg viewBox="0 0 ${W*(bw+4)} 108" width="100%" style="min-width:${W*(bw+4)}px;display:block">${bars}</svg></div></div>`;
   // lifts
