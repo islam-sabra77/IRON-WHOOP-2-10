@@ -63,6 +63,11 @@ function msChain(carry,start){
       else if(msMovable(k)){const cur={k,sw:S.swaps[x]?clone(S.swaps[x]):null};set.push({d:x,...q.shift()});q.push(cur)}}
     x=addD(x,1)}
   return{set,dropped:q}}
+/* start from a chosen missed session: the ones before it are skipped, it and the ones after it move forward */
+function msFrom(st,from){if(!from||st.carry.indexOf(from)<1)return st;
+  return Object.assign({},st,{carry:st.carry.filter(d=>d>=from),skip:st.carry.filter(d=>d<from)})}
+/* the missed session picked on the card (first one unless you chose another) */
+function msPick(st){const f=UI.msFrom;return st.carry.indexOf(f)>0?f:st.carry[0]}
 /* the session you'd do first, and the day it lands on */
 function msPreview(st){
   if(st.carry.length){const ch=msChain(st.carry,st.start);if(ch.set.length)return{k:ch.set[0].k,d:ch.set[0].d}}
@@ -84,6 +89,7 @@ function msApply(st){
   const dates=[...st.carry,...ch.set.map(x=>x.d)];
   const label=st.long?LA(`Picked up after ${st.off} days off`,`استئناف بعد ${arDays(st.off)} من التوقف`):LA(`Moved ${st.carry.length>1?st.carry.length+' missed sessions':'a missed session'} forward`,`نقل ${st.carry.length>1?st.carry.length+' جلسات فائتة':'جلسة فائتة'} إلى الأمام`);
   const e=snapSched(label,dates,dates);e.pz=pz;
+  if(st.skip&&st.skip.length){S.mskip=S.mskip||{};st.skip.forEach(d=>S.mskip[d]=1)}
   st.carry.forEach(d=>{setSession(d,'rest');delete S.swaps[d]});
   ch.set.forEach(x=>{setSession(x.d,x.k);if(x.sw)S.swaps[x.d]=x.sw;else delete S.swaps[x.d]});
   save();
@@ -101,7 +107,8 @@ function msAuto(){
 
 /* ---------- Home card ---------- */
 function missedCard(){
-  const st=msState();if(!st)return'';
+  const st0=msState();if(!st0)return'';
+  const pick=msPick(st0),st=msFrom(st0,pick),many=st0.carry.length>1;
   const pv=msPreview(st),k=pv.k,when=msWhen(pv.d,st.t),n=st.miss.length;
   const src=S.whoop&&S.whoop.connected?'WHOOP':S.oura&&S.oura.connected?'Oura':LA('Your readiness','جاهزيتك');
   const red=st.red?' '+LA(`${src} has today as a Red day, so lifting starts tomorrow.`,`${src} يعتبر اليوم يومًا أحمر، لذا يبدأ التمرين غدًا.`):'';
@@ -117,12 +124,20 @@ function missedCard(){
     body=(n===1?LA(`Do it ${when}. The sessions after it slide one day each and your next rest day takes up the slack.`,`أدّها ${when}. تتأخر الجلسات التي بعدها يومًا واحدًا ويستوعب يوم الراحة التالي الفرق.`)
       :LA(`Pick up with ${msName(k)} ${when}. Every session after it slides forward in order, and your rest days take up the slack.`,`تابع مع ${msName(k)} ${when}. تتقدّم كل الجلسات التالية بالترتيب، وتستوعب أيام الراحة الفرق.`))+red;
     go=msTo(pv.d,st.t,n>1);no=LA('Skip it','تخطَّها')}
-  return`<section class="card mscard" aria-label="${esc(LA('Missed workouts','التمارين الفائتة'))}"><h3 class="disp">${esc(title)}</h3><p>${esc(body)}</p>
+  /* choose which missed session to restart from */
+  let list='';
+  if(many){const last=st0.carry[st0.carry.length-1];
+    list=`<p class="mshint">${esc(LA('Start from:','ابدأ من:'))}</p><div class="msfrom" role="radiogroup" aria-label="${esc(LA('Start from','ابدأ من'))}">${st0.carry.map((d,i)=>{const on=d===pick,sk=st0.carry.indexOf(pick);
+      const note=i===0?LA('The first one you missed','أول جلسة فاتتك'):d===last?LA('The most recent one','آخر جلسة فاتتك'):'';
+      return`<button class="obopt ${on?'on':''}" role="radio" aria-checked="${on}" data-a="msfrom" data-d="${d}"><b>${on?'✓ ':''}${esc(msName(tplOf(d)))} · ${esc(msDay(d))}${isAr()?'':' '+esc(short(d))}</b>${note?`<span>${esc(note)}</span>`:''}</button>`}).join('')}</div>`
+      +(st.skip?`<p class="mshint">${esc(LA(`${st.skip.length} session${st.skip.length>1?'s':''} before it ${st.skip.length>1?'are':'is'} skipped.`,`تُتخطّى ${st.skip.length>1?st.skip.length+' جلسات':'جلسة واحدة'} قبلها.`))}</p>`:'')}
+  return`<section class="card mscard" aria-label="${esc(LA('Missed workouts','التمارين الفائتة'))}"><h3 class="disp">${esc(title)}</h3><p>${esc(body)}</p>${list}
   <div class="grid2"><button class="cta u-m-0" data-a="msgo">${esc(go)}</button><button class="cta ghost u-m-0" data-a="msskip">${esc(no)}</button></div>
   <button class="obopt ${prefs().mauto?'on':''}" data-a="msauto"><b>${prefs().mauto?'✓ ':''}${esc(LA('Always do this automatically','نفّذ ذلك تلقائيًا دائمًا'))}</b><span>${esc(LA('Change it any time in Settings, Workouts','غيّره في أي وقت من الإعدادات، التمارين'))}</span></button></section>`}
 
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;
-  if(a==='msgo'){const st=msState();if(!st)return;const r=msApply(st);rerender();toast(r.msg,()=>{undoSched();rerender()})}
+  if(a==='msfrom'){UI.msFrom=el.dataset.d;rerender()}
+  else if(a==='msgo'){const st0=msState();if(!st0)return;const r=msApply(msFrom(st0,msPick(st0)));UI.msFrom=null;rerender();toast(r.msg,()=>{undoSched();rerender()})}
   else if(a==='msskip'){const st=msState();if(!st)return;msSkip(st);rerender();toast(LA('Skipped. Your plan carries on as planned','تم التخطي. تستمر خطتك كما هي'),()=>{undoSched();rerender()})}
   else if(a==='msauto'){const p=prefs();p.mauto=!p.mauto;save();rerender()}});
 
