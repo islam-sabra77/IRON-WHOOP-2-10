@@ -37,6 +37,7 @@ function renderHome(){
   {const cn=hCoachNote(t);if(cn)h+=`<p class="hg-coach">${IC.bolt||''}<span>${esc(cn)}</span></p>`}
   h+=`</section>`;
   if(typeof missedCard==='function')h+=missedCard();
+  if(typeof cmCard==='function')h+=cmCard();
   if(typeof fwCard==='function')h+=fwCard();
   if(typeof protectCard==='function')h+=protectCard();
   // day picker

@@ -395,7 +395,7 @@ function assess(a){
   const st=Math.round((ATTR3(a.pushups,10,25)+ATTR3(a.squats,20,35))/2*10)/10,core=ATTR3(a.plank,30,60);
   const mob=Math.round(((+a.toe||2)+(+a.overhead||2)+(+a.deepsq||2))/3*10)/10;
   const bl=+a.balL||0,br=+a.balR||0,bmin=Math.min(bl||br,br||bl),bal=ATTR3(bmin,15,30),asym=bl&&br?Math.abs(bl-br)/Math.max(bl,br)>=.3:false;
-  let lvl=+a.exp||1;if(st<1.6&&lvl>1)lvl--;
+  let lvl=+a.exp||1;if(st<1.6&&lvl>1)lvl--;if((a.health||[]).length&&!a.cleared)lvl=1;/* health check flagged: start at beginner level */
   const focus=new Set(a.inj||[]);if(+a.toe===1)focus.add('ham');if(+a.overhead&&+a.overhead<3)focus.add('overhead');if(+a.deepsq&&+a.deepsq<3){focus.add('ankle');focus.add('hip')}if(bal===1||asym)focus.add('balance');
   return{st,core,mob,bal,asym,lvl,focus:[...focus]};
 }
