@@ -54,9 +54,9 @@ test('intro plays for about 3 seconds on first open, then shows the app', async 
   await page.goto('/index.html?intro=1');
   await expect(page.locator('#intro')).toBeVisible();
   await expect(page.locator('#intro .in-logo')).toBeVisible();
-  await page.waitForTimeout(1500);
-  await expect(page.locator('#intro')).toBeVisible();
-  await expect(page.locator('#intro')).toHaveCount(0, { timeout: 4000 });
+  // the intro ends 3 seconds after the page starts loading, so time it from there, not from when the test saw it
+  await expect(page.locator('#intro')).toHaveCount(0, { timeout: 6000 });
+  expect(await page.evaluate(() => performance.now())).toBeGreaterThan(2900);
   // not shown again in the same session
   await page.goto('/index.html?intro=1');
   await expect(page.locator('#intro')).toHaveCount(0);

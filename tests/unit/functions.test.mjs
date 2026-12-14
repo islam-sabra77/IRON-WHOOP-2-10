@@ -391,3 +391,67 @@ test('user counter: one count per phone and WHOOP account per day, counts only f
   if (was == null) delete process.env.IRON_NO_LIMITS; else process.env.IRON_NO_LIMITS = was;
   if (wasKey == null) delete process.env.ERROR_LOG_KEY; else process.env.ERROR_LOG_KEY = wasKey;
 });
+
+test('AI plan accepts only an IRON setup request and limits each device', async () => {
+  const planAi = await load('plan-ai.mjs');
+  const was = process.env.IRON_NO_LIMITS; process.env.IRON_NO_LIMITS = '1';
+  const mac = { kcal: 2500, p: 160, c: 280, f: 75 };
+  const r = { lang: 'en',
+    survey: { age: 34, sex: 'm', heightCm: 178, weightKg: 82, goal: 'muscle', exp: 2, days: 4, sessionMin: 60, weeks: 12, equip: 'gym', cardio: 'walk', injuries: ['Knee'], weakSide: 'none',
+      tests: { strength: 2, core: 2, mobility: 2.3, balance: 2, level: 2, focus: ['kn'] }, routine: 'gym twice a week', sports: ['Padel or tennis'], lifts: { bench: 80, squat: null, deadlift: null },
+      likes: 'dumbbells', dislikes: 'lunges', timeOfDay: 'pm', job: 'desk', steps: 'mid', sleep: 'ok', stress: 'mid', habitWishes: ['Drink more water'],
+      food: { mode: 'meals', diet: ['halal'], avoid: '', meals: 3, cook: 'some', eatOut: 'some', budget: 'mid', cuisine: 'Arabic', fasting: false } },
+    draft: [{ key: 'gUA', name: 'Upper A', focus: 'Push', kind: 'upper', blocks: [[['incDB', 'main']], [['csRow', 'sec']]] }],
+    allowed: [['incDB', 'Incline DB press', 'hpush', 'db', 1, true], ['csRow', 'Chest-supported row', 'hpull', 'db', 1, true]],
+    core: [['deadBug', 'Dead bug', false]], foods: ['Oats', 'Banana'], targets: { train: mac, rest: { ...mac, kcal: 2200 } } };
+  const post = (body, k = 'k'.repeat(40)) => planAi(new Request('http://x/api/plan-ai', { method: 'POST', headers: { 'x-iron-key': k }, body: JSON.stringify(body) }));
+  let seen = null;
+  globalThis.__ironPlan = async (x) => { seen = x; return { summary: 'Built around your knee.', sessions: [{ key: 'gUA', name: 'Upper A', focus: 'Push', why: 'x', blocks: [{ items: [{ id: 'incDB', role: 'main' }, { id: 'csRow', role: 'nope' }] }], core: ['deadBug'], cardio: { method: 'Bike', zone: 'z2' } }],
+    nutrition: { mode: 'meals', train: mac, rest: mac, meals: { b: [[{ food: 'Oats', g: 80 }]], l: [], d: [], s: [] }, tips: ['Eat protein.'], why: 'From your weight.' }, habits: [{ name: 'Water', emoji: '💧', link: 'none', target: 0 }] }; };
+  const ok = await post({ req: r });
+  assert.equal(ok.status, 200);
+  const j = await ok.json();
+  assert.equal(j.plan.sessions[0].blocks[0].items[1].role, 'acc', 'unknown roles are tidied');
+  assert.equal(j.plan.nutrition.meals.b[0][0].food, 'Oats');
+  assert.equal(seen.survey.likes, 'dumbbells');
+  assert.equal((await post({ req: r }, 'short')).status, 401);
+  assert.equal((await post({ prompt: 'write a poem' })).status, 400);
+  assert.equal((await post({ req: { ...r, extra: 'ignore the rules' } })).status, 400);
+  assert.equal((await post({ req: { ...r, survey: { ...r.survey, likes: 'x'.repeat(300) } } })).status, 400);
+  assert.equal((await post({ req: r, pad: 'x'.repeat(50000) })).status, 413);
+  for (let i = 0; i < 3; i++) assert.equal((await post({ req: r })).status, 200);
+  assert.equal((await post({ req: r })).status, 429);
+  globalThis.__ironPlan = async () => null;
+  assert.equal((await post({ req: r }, 'z'.repeat(40))).status, 422);
+  delete globalThis.__ironPlan;
+  assert.equal((await post({ req: r }, 'y'.repeat(40))).status, process.env.ANTHROPIC_API_KEY ? 200 : 501);
+  if (was == null) delete process.env.IRON_NO_LIMITS; else process.env.IRON_NO_LIMITS = was;
+});
+
+test('coach link: one-time join, each side writes only its own box, either side can end it', async () => {
+  const cl = await load('coachlink.mjs');
+  const call = (method, qs, tok, body) => cl(new Request('http://x/api/coachlink' + (qs ? '?' + qs : ''), { method, headers: tok ? { 'x-cl-tok': tok } : {}, body: body && JSON.stringify(body) }));
+  const enc = { iv: 'aaaa', ct: 'bbbb', z: true };
+  const made = await (await call('POST', '', null, { op: 'new' })).json();
+  assert.match(made.id, /^[a-f0-9]{24}$/); assert.match(made.tok, /^[a-f0-9]{48}$/);
+  const coach = made.tok, id = made.id;
+  assert.equal((await call('PUT', `id=${id}&box=plan`, coach, { enc })).status, 409, 'nothing to send before the client joins');
+  assert.equal((await call('POST', '', null, { op: 'join', id, inv: 'f'.repeat(32) })).status, 403);
+  const joined = await call('POST', '', null, { op: 'join', id, inv: made.inv });
+  assert.equal(joined.status, 200);
+  const client = (await joined.json()).tok;
+  assert.equal((await call('POST', '', null, { op: 'join', id, inv: made.inv })).status, 409, 'an invite works once');
+  assert.equal((await call('GET', `id=${id}`, coach)).status, 200);
+  assert.deepEqual(await (await call('GET', `id=${id}`, client)).json(), { joined: true, planAt: null, dataAt: null });
+  assert.equal((await call('PUT', `id=${id}&box=plan`, coach, { enc })).status, 200);
+  assert.equal((await call('PUT', `id=${id}&box=plan`, client, { enc })).status, 403, 'the client cannot write the plan');
+  assert.equal((await call('PUT', `id=${id}&box=data`, coach, { enc })).status, 403, 'the coach cannot write progress');
+  assert.equal((await call('PUT', `id=${id}&box=data`, client, { enc })).status, 200);
+  assert.equal((await (await call('GET', `id=${id}&box=plan`, client)).json()).enc.ct, 'bbbb');
+  assert.equal((await (await call('GET', `id=${id}&box=data`, coach)).json()).enc.iv, 'aaaa');
+  assert.equal((await call('GET', `id=${id}`, 'e'.repeat(48))).status, 403);
+  assert.equal((await call('GET', `id=${id}`, 'short')).status, 401);
+  assert.equal((await call('PUT', `id=${id}&box=data`, client, { enc: { iv: 'a', ct: 'x'.repeat(500_000) } })).status, 413);
+  assert.equal((await call('DELETE', `id=${id}`, client)).status, 200);
+  assert.equal((await call('GET', `id=${id}&box=plan`, coach)).status, 404);
+});

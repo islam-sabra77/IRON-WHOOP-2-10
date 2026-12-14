@@ -51,6 +51,7 @@ const scaled = (it, g) => { const k = g / 100, P = it.per100; return { kcal: Mat
 /* targets: calories and protein from nutTargets, fat 27% of calories (at least 0.7 g/kg), carbs fill the rest */
 function nutMacros(d) {
   const tg = nutTargets(d), a = (S.prof && S.prof.ans) || {}, w = (lastVal('weight', d) || {}).v || (+a.weight) || 75;
+  if (tg.np && tg.np.c != null && tg.np.f != null) return Object.assign({}, tg, { fat: tg.np.f, carb: tg.np.c });
   const fat = Math.round(Math.max(0.7 * w, tg.kcal * 0.27 / 9)), carb = Math.max(0, Math.round((tg.kcal - tg.prot * 4 - fat * 9) / 4));
   return Object.assign({}, tg, { fat, carb });
 }
@@ -67,7 +68,7 @@ function renderNutrition() {
   <p class="sub">${d === t ? 'Today' : nice(d)} · ${tg.training ? 'training day' : 'rest day'}${d !== t ? ` · <button class="linkbtn" data-a="fday" data-v="${t}">Back to today</button>` : ''}</p>
   <div class="card nsum"><div class="frings">${ring(Math.min(1, n.kcal / tg.kcal), left < 0 ? 'var(--bad)' : '#FF6A13', 110, 12, Math.abs(left))}<div><span class="hlab">${left >= 0 ? 'Calories left' : 'Calories over'}</span><b class="disp u-fs-24">${n.kcal} / ${tg.kcal}</b><span class="muted u-fs-13">${tg.training ? 'Training-day' : 'Rest-day'} target</span></div></div>
   ${macroBar('Protein', n.p, tg.prot, '#12B76A', ' g')}${macroBar('Carbs', n.cb, tg.carb, '#2F5BFF', ' g')}${macroBar('Fat', n.f, tg.fat, '#E8A900', ' g')}
-  <p class="muted u-fs-12_5 u-m-10-0-0">${esc(tg.why)} Fat about 27% of calories, carbs fill the rest.</p></div>
+  <p class="muted u-fs-12_5 u-m-10-0-0">${esc(tg.why)}${tg.np ? '' : ' Fat about 27% of calories, carbs fill the rest.'}</p></div>${typeof npCard === 'function' ? npCard() : ''}
   <div class="nquick"><button data-a="nadd" data-v="${mealNow()}" data-t="search">${IC.search || '🔎'}<span>Search</span></button><button data-a="nadd" data-v="${mealNow()}" data-t="scan"><span class="nqi">▦</span><span>Scan barcode</span></button><button data-a="nadd" data-v="${mealNow()}" data-t="photo"><span class="nqi">📷</span><span>Meal photo</span></button><button data-a="nplan"><span class="nqi">🍽️</span><span>Meal plan</span></button></div>`;
   MEALS.forEach(([m, lbl, ic]) => { const items = n.list.map((x, i) => [x, i]).filter(([x]) => (x.meal || 's') === m), kc = items.reduce((a, [x]) => a + (+x.c || 0), 0);
     h += `<div class="card nmeal"><div class="nmh"><b>${ic} ${lbl}</b><span class="muted num">${Math.round(kc)} kcal</span><button class="mini" data-a="nadd" data-v="${m}" aria-label="Add to ${lbl}">${IC.plus}</button></div>
@@ -160,7 +161,8 @@ const PLAN_VEG = { 'Chicken breast, cooked': 'Tofu, firm', 'Chicken thigh, cooke
 function mealPlan(d, seed) {
   const tg = nutMacros(d), veg = S.foodVeg, share = { b: 0.25, l: 0.33, d: 0.3, s: 0.12 }, byName = (n) => FOOD_DB.find((f) => f.name === n);
   const k = (seed == null ? diffD(S.start || d, d) : seed) >>> 0, plan = [];
-  MEALS.forEach(([m], j) => { const tpl = PLAN_T[m][(k + j) % PLAN_T[m].length].map(([n, g]) => [veg && PLAN_VEG[n] ? PLAN_VEG[n] : n, g]);
+  const PT = (typeof npMeals === 'function' && npMeals()) || PLAN_T;
+  MEALS.forEach(([m], j) => { const tpl = PT[m][(k + j) % PT[m].length].map(([n, g]) => [veg && PLAN_VEG[n] ? PLAN_VEG[n] : n, g]);
     const base = tpl.reduce((a, [n, g]) => a + scaled(byName(n), g).kcal, 0), f = Math.max(0.6, Math.min(1.8, tg.kcal * share[m] / base));
     plan.push({ m, items: tpl.map(([n, g]) => { const it = byName(n), gg = Math.round(g * f / 5) * 5; return Object.assign({ n, g: gg }, scaled(it, gg)); }) }); });
   const tot = plan.flatMap((x) => x.items).reduce((a, x) => ({ kcal: a.kcal + x.kcal, p: a.p + x.p, cb: a.cb + x.cb, f: a.f + x.f }), { kcal: 0, p: 0, cb: 0, f: 0 });

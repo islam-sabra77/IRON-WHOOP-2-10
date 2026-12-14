@@ -878,3 +878,9 @@ html[dir="rtl"] .askq{align-self:flex-start;border-radius:16px 16px 16px 4px}htm
 .u-tc-ok{color:var(--ok)!important}
 .u-tc-upper{color:var(--upper)!important}
 .mscard{border-left:4px solid var(--warn)}.mscard h3{margin:0 0 6px;font-size:20px}.mscard p{margin:0 0 12px;color:var(--mu);font-size:15px;line-height:1.45}.mscard .obopt{margin-top:10px}
+/* intake survey, AI plans and coach mode */
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.grid3>*{min-width:0}
+.errtxt{color:var(--bad)}.aiplan{border-left:4px solid var(--upper)}.cmcard{border-left:4px solid var(--ok)}.cmcard h3{margin:0 0 6px;font-size:20px}.cmcard p{margin:0 0 10px}
+.cmflag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;margin:2px 4px 2px 0;background:color-mix(in srgb,var(--warn) 18%,transparent)}.cmflag.ok{background:color-mix(in srgb,var(--ok) 18%,transparent)}
+.cmrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln)}.cmrow:last-child{border-bottom:0}
+textarea[data-in="ob"]{width:100%;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--sf2);color:inherit;resize:vertical}
