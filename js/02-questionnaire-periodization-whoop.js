@@ -128,7 +128,14 @@ const WK_RIR={F:['3','3','2','2','1'],H:['3','2','2','2','1'],S:['2','2','1','2'
 const WK_FOCUS=['Set your baseline','Same weight, +1 rep','Same weight, +1 rep','Add weight, reps reset','Same weight, push the reps','Deload: lighter, 2 sets'];
 const PH_COLOR={F:'#00B39A',H:'#2F5BFF',S:'#FF6A13'};
 const REST={tw:60,main:120,sec:90,acc:60,arm:60,pre:45,coreR:40,coreT:40};
-function weekNo(d){return Math.floor(diffD(sunOf(S.start),sunOf(d))/7)+1}
+/* breaks: after a week or more away the plan pauses for the whole weeks you missed (31-missed.js adds them),
+   so the cycle and week pick up where you stopped and the plan ends that much later. Pauses are always whole weeks. */
+const pLen=p=>diffD(p.from,p.to)+1;
+function inPause(d){return(S.pauses||[]).some(p=>d>=p.from&&d<=p.to)}
+function pausedWks(d){let n=0;for(const p of S.pauses||[])if(p.to<d)n+=Math.round(pLen(p)/7);return n}
+/* a date counted from a (a date already on the real calendar) as if there were no breaks, moved past the breaks that start after a */
+function realAfter(a,x){let r=x;for(const p of(S.pauses||[]).slice().sort((u,v)=>u.from<v.from?-1:1))if(p.from>=a&&p.from<=r)r=addD(r,pLen(p));return r}
+function weekNo(d){return Math.floor(diffD(sunOf(S.start),sunOf(d))/7)+1-pausedWks(d)}
 function totalWeeks(){return weekNo(S.end)}
 /* cycles can be 6, 7 or 8 weeks (last week is always a deload). Build weeks follow these patterns. */
 const FOCUS_SEQ={5:[0,1,2,3,4],6:[0,1,2,3,1,4],7:[0,1,2,3,1,2,3]};
@@ -137,8 +144,8 @@ function rirAt(s,pos,n){if(n===5)return WK_RIR[s][pos];const st=s==='S'?2:3;retu
 /* plan segments: each has its own cycle length. Without the builder there is one 6-week segment from the plan start. */
 function segs(){const base={from:sunOf(S.start),CL:6,c0:0};const x=(S.custom&&S.custom.segs)||[];return[base,...x.filter(g=>g.from>base.from)]}
 function segAt(d){const w=sunOf(d);let g=null;for(const x of segs())if(x.from<=w)g=x;return g||segs()[0]}
-function cycleOf(d){const g=segAt(d),ws=Math.max(0,Math.floor(diffD(g.from,sunOf(d))/7));return{c:g.c0+Math.floor(ws/g.CL),pos:ws%g.CL,CL:g.CL}}
-function cycleStart(c){let g=segs()[0];for(const x of segs())if(x.c0<=c)g=x;return addD(g.from,(c-g.c0)*g.CL*7)}
+function cycleOf(d){const g=segAt(d),ws=Math.max(0,Math.floor(diffD(g.from,sunOf(d))/7)-(pausedWks(d)-pausedWks(g.from)));return{c:g.c0+Math.floor(ws/g.CL),pos:ws%g.CL,CL:g.CL}}
+function cycleStart(c){let g=segs()[0];for(const x of segs())if(x.c0<=c)g=x;return realAfter(g.from,addD(g.from,(c-g.c0)*g.CL*7))}
 function cycleEnd(c){const st=cycleStart(c),nx=cycleStart(c+1);return addD(nx>st?nx:addD(st,cycleOf(st).CL*7),-1)}
 function goalOf(){return(S.custom&&S.custom.goal)||(S.prof&&S.prof.ans&&S.prof.ans.goal)||'muscle'}
 function nextPhase(s){const g=goalOf();if(g==='strength')return s==='S'?'H':'S';if(g==='fat'||g==='health')return s==='F'?'H':'F';return s==='F'?'H':s==='H'?'S':'H'}
@@ -235,6 +242,9 @@ function rx(role,d,dose,isT){
   if(ph.deload){sets=2;rir='4';adj.length=0;adj.push('dl')}
   if(readyOf(d)==='y'&&(role==='acc'||role==='arm'||role==='pre')){sets--;adj.push('y-')}
   if(readyOf(d)==='y'&&role==='main'&&!ph.deload&&+rir<2){rir='2';adj.push('yr')}
+  {const cb=typeof comebackOf==='function'?comebackOf(d):null;/* back after a break: fewer sets on the smaller moves, more reps in reserve at first */
+   if(cb&&cb.drop&&!ph.deload&&(role==='sec'||role==='acc'||role==='arm')){sets--;adj.push('cb')}
+   if(cb&&cb.rir&&+rir<cb.rir&&role!=='pre'){rir=String(cb.rir);adj.push('cbr')}}
   sets=Math.max(1,Math.min(5,sets));
   let rest=REST[role];if(ph.s==='S'&&role==='main')rest=150;if(S.prof&&S.prof.ans&&+S.prof.ans.len<90)rest=Math.round(rest*(+S.prof.ans.len<=45?.7:.8)/5)*5;if(ex&&ex.vol>0&&(role==='acc'||role==='arm'))rest=45;if(ex&&ex.vol>0&&role==='pre')rest=30;
   return{sets,reps:role==='coreT'?reps:String(reps),rir,rest,base:s0,rir0:ph.rir,adj};
@@ -298,9 +308,9 @@ const isLift=k=>!!k&&!!T[k]&&(T[k].k==='upper'||T[k].k==='lower'||T[k].k==='full
 function tripAt(d){return(S.trips||[]).find(x=>d>=x.from&&d<=x.to)||null}
 function mapAt(d){const ms=(S.custom&&S.custom.maps)||[];let m=null;for(const x of ms)if(x.from<=d)m=x.map;return m||S.map}
 function activeMap(){const ms=(S.custom&&S.custom.maps)||[];if(!ms.length)return S.map;const t=todayS();let m=ms[0];for(const x of ms)if(x.from<=t)m=x;return m.map}
-function baseTpl(d){if(!inPlan(d))return null;const b=(mapAt(d)[dow(d)])||'rest';const tr=tripAt(d);
+function baseTpl(d){if(!inPlan(d))return null;if(inPause(d))return'rest';const b=(mapAt(d)[dow(d)])||'rest';const tr=tripAt(d);
   if(tr&&isLift(b)){let n=0;for(let x=tr.from;x<d;x=addD(x,1)){if(isLift(S.moves[x]||mapAt(x)[dow(x)]))n++}return TRAVEL[n%4]}return b}
-function tplOf(d){if(!inPlan(d))return null;return S.moves[d]||baseTpl(d)}
+function tplOf(d){if(!inPlan(d))return null;if(inPause(d))return'rest';return S.moves[d]||baseTpl(d)}
 function setSession(d,k){if(k===baseTpl(d))delete S.moves[d];else S.moves[d]=k}
 const clone=o=>o==null?null:JSON.parse(JSON.stringify(o));
 function snapSched(label,dates,swapDates,mapToo){
@@ -312,7 +322,8 @@ function snapSched(label,dates,swapDates,mapToo){
 function undoSched(){const e=(S.hist||[]).pop();if(!e)return null;
   Object.keys(e.m).forEach(d=>{if(e.m[d]==null)delete S.moves[d];else S.moves[d]=e.m[d]});
   Object.keys(e.s).forEach(d=>{if(e.s[d]==null)delete S.swaps[d];else S.swaps[d]=e.s[d]});
-  if(e.map)S.map=e.map;if(e.cmaps&&S.custom)S.custom.maps=e.cmaps;save();return e}
+  if(e.map)S.map=e.map;if(e.cmaps&&S.custom)S.custom.maps=e.cmaps;
+  if(e.pz){S.pauses=e.pz.pauses||[];S.end=e.pz.end;S.custom=e.pz.custom||null;S.ext=e.pz.ext||[];S.mskip=e.pz.mskip||{}}save();return e}
 function doSchedule(mode,target){
   const d=UI.date;if(!target||target===d||!inPlan(target)){toast('Pick a different day inside your plan');return false}
   const a1=tplOf(d),a2=tplOf(target);
@@ -405,7 +416,11 @@ function suggest(it,d){
   const inc=lower?5:(['acc','arm','pre'].includes(it.role)?1:2.5),step=inc>=2.5?2.5:1;
   let w=top,why;
   const pl=plateauOf(it.ex,d);
-  if(ph.deload){w=roundTo(top*0.85,step);why='Deload: about 15% lighter, crisp reps'}
+  const cb=typeof comebackOf==='function'?comebackOf(d):null,pre=cb?lastPerf(it.ex,addD(cb.pre,1)):null;
+  if(cb&&pre){/* back after a break: a share of what you lifted before it, never below what you managed in the first session back */
+    const ptop=Math.max(...pre.sets.map(s=>+s.w));w=roundTo(ptop*Math.min(cb.pct,ph.deload?0.85:1),step);if(lp.d>cb.pre)w=Math.max(w,top);
+    why=LA(`Back after ${cb.off} days off: about ${Math.round((1-cb.pct)*100)}% lighter than before the break, to ease back in`,`عودة بعد ${arDays(cb.off)} من التوقف: أخف بنحو ${Math.round((1-cb.pct)*100)}% مما كنت ترفعه قبل التوقف، لتعود بالتدريج`)}
+  else if(ph.deload){w=roundTo(top*0.85,step);why='Deload: about 15% lighter, crisp reps'}
   else if(pl&&pl.heavy&&lph.c===ph.c){w=roundTo(top*0.9,step);why='Stalled for 3 sessions: reset about 10% lighter and build back up'}
   else if(lph.c!==ph.c||lph.deload){
     const recent=(hist()[it.ex]||[]).filter(x=>x.d<d&&diffD(x.d,d)<=49&&!phaseOf(x.d).deload);

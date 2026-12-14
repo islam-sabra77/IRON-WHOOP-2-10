@@ -17,6 +17,7 @@ function hCoachNote(t){
   const rv=typeof airStore==='function'?airStore():{},k=Object.keys(rv).filter(w=>w>=addD(sunOf(t),-14)).sort().pop();
   return k&&rv[k].r&&rv[k].r.headline?'Coach: '+rv[k].r.headline:''}
 function renderHome(){
+  if(typeof msAuto==='function')msAuto();
   const v=document.getElementById('view'),t=todayS(),ws=sunOf(t);
   if(!UI.hday||UI.hday<ws||UI.hday>addD(ws,6))UI.hday=t;
   const anim=!UI.hAnimDone;UI.hAnimDone=true;
@@ -35,6 +36,7 @@ function renderHome(){
   else h+=`<div class="hg-cta2"><button class="hg-ready" data-a="rcopen"><span class="hg-rtx"><b>${L?L[0]:'How do you feel today?'}</b><span>${L?L[1]:'A 20-second morning check-in gives your recovery score'}</span></span><span class="lhgo">›</span></button><button class="hg-link" data-a="recsrc">Connect WHOOP or Oura to do this automatically ›</button></div>`;
   {const cn=hCoachNote(t);if(cn)h+=`<p class="hg-coach">${IC.bolt||''}<span>${esc(cn)}</span></p>`}
   h+=`</section>`;
+  if(typeof missedCard==='function')h+=missedCard();
   if(typeof fwCard==='function')h+=fwCard();
   if(typeof protectCard==='function')h+=protectCard();
   // day picker
@@ -46,7 +48,7 @@ function renderHome(){
    if(!tp)h+=`<section class="hg-sess u-c-rest"><span class="hg-when">${d===t?'Today':nice(d)}</span><h3 class="disp">Outside your plan</h3><p>Your plan runs ${short(S.start)} to ${short(S.end)}.</p><button class="hg-go" data-a="hgo" data-v="plan">Open the plan</button></section>`;
    else{const done=!!S.done[d],isT=d===t,u=units(d),pct=pctOf(u),est=estimate(d),c=done?'var(--ok)':KCOLOR(tp.k),r=readyOf(d),moves=tp.k==='rest'||tp.k==='long'?[]:hMoves(d);
      const when=isT?'Today':d===addD(t,-1)?'Yesterday':d===addD(t,1)?'Tomorrow':nice(d);
-     const pill=done?'Done':tp.k==='rest'?'Recover':isT&&r?H_LVL[r][0]:d<t?'Missed':'Planned';
+     const pill=done?'Done':inPause(d)?'Break':tp.k==='rest'?'Recover':isT&&r?H_LVL[r][0]:d<t?((S.mskip||{})[d]?'Skipped':'Missed'):'Planned';
      const meta=tp.k==='rest'?'Walk, stretch and sleep well':tp.k==='long'?esc(tp.f):`${moves.length} moves · about ${mins(est.total)}${isT&&r==='y'?' · trimmed for recovery':isT&&r==='r'?' · mobility and easy cardio only':''}`;
      h+=`<section class="hg-sess" style="--c:${c}" aria-label="${esc(tp.n)}"><div class="hg-srow"><span class="hg-when">${when}</span><span class="hg-pill">${pill}</span></div>
      <h3 class="disp">${esc(tp.n)}</h3><p>${esc(tp.f)}${tp.k!=='rest'&&tp.k!=='long'?'':''}</p><p class="hg-meta">${meta}</p>

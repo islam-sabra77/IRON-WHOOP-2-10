@@ -44,6 +44,8 @@ function whyAdj(code,d){
     case'wk-':return{dl:'−1 set',t:'WHOOP week: ease off',s:wi&&wi.avg!=null?LA(`recovery averaged ${Math.round(wi.avg)}% last week`,`متوسط التعافي ${Math.round(wi.avg)}% الأسبوع الماضي`):'hard last week',why:wi?weekWhyParts(wi).why:''};
     case'wkr':return{dl:'+1 rep in reserve',t:'WHOOP week: ease off',s:wi&&wi.avg!=null?LA(`recovery averaged ${Math.round(wi.avg)}% last week`,`متوسط التعافي ${Math.round(wi.avg)}% الأسبوع الماضي`):'hard last week',why:wi?weekWhyParts(wi).why:''};
     case'dl':return{dl:'2 sets',t:'Deload week',s:'planned recovery week',why:'The last week of every cycle drops to 2 sets at about 15% lighter loads, leaving 4 reps in reserve. Fatigue clears and the next cycle starts fresh.'};
+    case'cb':case'cbr':{const cb=typeof comebackOf==='function'?comebackOf(d):null;if(!cb)return null;const t=LA('Back after a break','عودة بعد توقف'),s2=LA(`${cb.off} days off`,`${arDays(cb.off)} من التوقف`),w2=cbWhy(cb);
+      return code==='cb'?{dl:'−1 set',t,s:s2,why:w2}:{dl:'RIR '+cb.rir,t,s:s2,why:w2}}
     case'y-':return{dl:'−1 set',t:'Yellow day',s:rw||'lighter day',why:LA((rw?whyCap(rw)+'. ':'')+'On a Yellow day accessories, arms and prehab lose one set. Main lifts keep all of theirs.',(rw?rw+'. ':'')+'في اليوم الأصفر تخسر التمارين المساعدة والذراعان وتمارين الوقاية مجموعة واحدة. وتحتفظ الرفعات الأساسية بكل مجموعاتها.')};
     case'yr':return{dl:'RIR 2',t:'Yellow day',s:rw||'lighter day',why:LA((rw?whyCap(rw)+'. ':'')+'On a Yellow day main lifts stop at 2 reps in reserve instead of pushing closer to the limit.',(rw?rw+'. ':'')+'في اليوم الأصفر تتوقف الرفعات الأساسية عند تكرارين في الاحتياط بدل الاقتراب أكثر من الحد.')};
   }
@@ -82,6 +84,7 @@ function dayWhy(d){
   if(lift&&r==='r')out.push({c:'var(--bad)',t:'Red day: recovery only',fx:'Lifting is off today. Do the mobility, core and an easy 30-minute Zone 2. Come back tomorrow fresh.',why:rw});
   else if(lift&&r==='y')out.push({c:'var(--warn)',t:'Yellow day: lighter session',fx:`One set fewer on accessories and arms, main lifts stop at 2 reps in reserve${hiit?', and intervals become Zone 2':''}.`,why:rw});
   else if(!lift&&hiit&&(r==='r'||r==='y'))out.push({c:r==='r'?'var(--bad)':'var(--warn)',t:`${WHY_LVL[r]} day: easy cardio`,fx:'Intervals become Zone 2 today.',why:rw});
+  if(lift&&r!=='r'){const cb=typeof comebackOf==='function'?comebackOf(d):null;if(cb)out.push({c:'var(--warn)',t:LA(`Back after ${cb.off} days off`,`عودة بعد ${arDays(cb.off)} من التوقف`),fx:cbFx(cb),why:cbWhy(cb)})}
   if(r!=='r'){
     const wi=weekInt(d);
     if(wi&&wi.lvl!=='normal'&&!ph.deload&&(lift||(hiit&&wi.lvl==='ease'))){const p=weekWhyParts(wi);out.push({c:wi.lvl==='push'?'var(--ok)':'var(--bad)',t:`WHOOP week: ${wi.lvl==='push'?'push':'ease off'}`,fx:lift?p.fx:'Intervals become Zone 2 this week.',why:p.why})}
