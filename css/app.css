@@ -885,3 +885,8 @@ html[dir="rtl"] .askq{align-self:flex-start;border-radius:16px 16px 16px 4px}htm
 .cmrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln)}.cmrow:last-child{border-bottom:0}
 textarea[data-in="ob"]{width:100%;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--sf2);color:inherit;resize:vertical}
 .mscard .mshint{margin:12px 0 6px;font-size:14px}.mscard .msfrom .obopt{margin-top:6px}
+.mvwk{margin:14px 0 4px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mu)}.mvcur{opacity:.6;border-left:6px solid var(--ln)}button.opt[disabled]{opacity:.45}
+.whytog{all:unset;box-sizing:border-box;display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;padding:2px 0 8px}
+.whytog>span{display:flex;flex-direction:column;min-width:0}.whytog b{font-size:18px}.whytog small{color:var(--mu);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.whytog i{font-style:normal;color:var(--mu);font-size:16px}.whytog:focus-visible{outline:2px solid var(--upper);outline-offset:4px;border-radius:8px}
+.whymin{padding-bottom:4px}.whyhide{all:unset;cursor:pointer;color:var(--mu);font-size:13px;text-decoration:underline;padding:4px 0 8px}

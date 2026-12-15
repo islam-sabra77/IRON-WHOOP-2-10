@@ -119,7 +119,7 @@ const AR={'Home':'الرئيسية','Train':'التمرين','Plan':'الخطة'
  'Good morning':'صباح الخير','Good afternoon':'مساء الخير','Good evening':'مساء الخير','Today':'اليوم','This week':'هذا الأسبوع','Last workout':'آخر تمرين','Recovery':'التعافي','Sleep':'النوم','Strain':'الإجهاد','Workouts':'التمارين',
  'Volume this week':'الحجم هذا الأسبوع','Top lift':'أفضل رفعة','Strength':'القوة','Supplements':'المكمّلات','Streaks':'السلاسل','Body weight':'وزن الجسم','Weekly report':'التقرير الأسبوعي','Start session ›':'ابدأ الجلسة ›','Continue ›':'تابع ›','Rest day ›':'يوم راحة ›',
  'Mobility':'المرونة','Warm-up':'الإحماء','Core':'الجذع','Cardio':'الكارديو','Long cardio':'كارديو طويل','Rest day':'يوم راحة','Finish session':'إنهاء الجلسة','Session complete':'اكتملت الجلسة','Demo':'فيديو','Replace':'استبدال','Form':'الأداء','History':'السجل','Plates':'الأقراص',
- '▶ Focus mode':'▶ وضع التركيز','Compact view':'عرض مختصر','Expand all':'توسيع الكل','Move or copy':'نقل أو نسخ','Share':'مشاركة','✓ Set done':'✓ انتهت المجموعة','Skip set':'تخطي المجموعة','Exit':'خروج','Weight':'الوزن','Reps':'التكرارات','Seconds':'الثواني','reps':'تكرار','How hard?':'ما مدى الصعوبة؟',
+ '▶ Focus mode':'▶ وضع التركيز','Compact view':'عرض مختصر','Expand all':'توسيع الكل','Move or copy':'نقل أو نسخ','Swap or copy':'تبديل أو نسخ','Share':'مشاركة','✓ Set done':'✓ انتهت المجموعة','Skip set':'تخطي المجموعة','Exit':'خروج','Weight':'الوزن','Reps':'التكرارات','Seconds':'الثواني','reps':'تكرار','How hard?':'ما مدى الصعوبة؟',
  'Green':'أخضر','Yellow':'أصفر','Red':'أحمر','full session':'جلسة كاملة','lighter day':'يوم أخف','recovery only':'تعافٍ فقط','Readiness check':'فحص الجاهزية','Muscle soreness':'ألم العضلات','Energy':'الطاقة','Use this for today':'استخدم هذا لليوم','Not now':'ليس الآن',
  'Plate calculator':'حاسبة الأقراص','Bar':'العارضة','Plates your gym has':'الأقراص المتوفرة في ناديك','Each side:':'كل جانب:',
  'Strength trends':'تطوّر القوة','Sessions per week':'الجلسات في الأسبوع','Stalled lifts':'رفعات متوقفة','Personal records':'أرقام قياسية شخصية','Sessions done':'الجلسات المنجزة','Sets logged':'المجموعات المسجّلة','Avg recovery':'متوسط التعافي','Avg sleep':'متوسط النوم','Supplements taken':'المكمّلات المأخوذة','Habits done':'العادات المنجزة',
@@ -274,7 +274,7 @@ document.addEventListener('click',ev=>{
   case'obday':{const v=+el.dataset.v,a2=UI.ob.a;const i=a2.days.indexOf(v);if(i>=0)a2.days.splice(i,1);else{if(a2.days.length>=6){toast('Six lifting days is the maximum');break}a2.days.push(v)}if(a2.days.includes(+a2.longDay))a2.longDay=-1;drawOb();break}
   case'obfinish':obFinish();break;
   case'mvmode':UI.mv={mode:el.dataset.v};moveSheet();break;
-  case'dosched':{const mode=(UI.mv&&UI.mv.mode)||'move',tg=el.dataset.d;const last=d;if(doSchedule(mode,tg)){closeSheet();UI.date=mode==='move'?tg:d;rerender();toast((mode==='move'?'Moved to ':'Copied to ')+short(tg),()=>{undoSched()})}break}
+  case'dosched':{const mode=(UI.mv&&UI.mv.mode)||'move',tg=el.dataset.d;const last=d;if(doSchedule(mode,tg)){closeSheet();UI.date=mode==='move'?tg:d;rerender();toast((mode==='move'?LA('Swapped with ','بُدّل مع '):LA('Copied to ','نُسخ إلى '))+short(tg),()=>{undoSched()})}break}
   case'undosched':{const e=undoSched();if(e){closeSheet();rerender();toast('Undone: '+e.label)}else toast('Nothing to undo');break}
   case'resetsched':{if(resetSchedule()){rerender();toast('Schedule reset',()=>{undoSched()})}break}
   case'settings':settingsSheet();break;
@@ -362,7 +362,7 @@ document.addEventListener('change',ev=>{
     if(nv!=='')for(let j=+i+1;j<o.sets.length;j++){const q=o.sets[j];if(q.d||!(q[t]===''||q[t]===old))continue;q[t]=nv;const inp=document.querySelector(`input[data-in="${t}"][data-k="${slot}|${j}"]`);if(inp)inp.value=t==='w'?toDisp(nv):nv}
     save();HISTCACHE=null}
   else if(t==='map'){const AM=activeMap();if(AM[k]!==el.value){snapSched(`${DN[k]}s changed from ${T[AM[k]].n} to ${T[el.value].n}`,[],[],true);AM[k]=el.value;save();rerender();toast(DN[k]+' is now '+T[el.value].n,()=>{undoSched()})}}
-  else if(t==='mvdate'){if(el.value){const mode=(UI.mv&&UI.mv.mode)||'move';if(doSchedule(mode,el.value)){closeSheet();UI.date=mode==='move'?el.value:UI.date;rerender();toast((mode==='move'?'Moved to ':'Copied to ')+short(el.value),()=>{undoSched()})}}}
+  else if(t==='mvdate'){if(el.value){const mode=(UI.mv&&UI.mv.mode)||'move';if(doSchedule(mode,el.value)){closeSheet();UI.date=mode==='move'?el.value:UI.date;rerender();toast((mode==='move'?LA('Swapped with ','بُدّل مع '):LA('Copied to ','نُسخ إلى '))+short(el.value),()=>{undoSched()})}}}
   else if(t==='pl8'){const v2=parseFloat(el.value.replace(',','.'));if(!isNaN(v2)){UI.pl8.w=fromDisp(v2);drawPlates()}}
   else if(t==='bdday'){UI.bd.week[+k]=el.value;UI.bd.dirty=true;rerender()}
   else if(t==='bdname'){const v2=el.value.trim();if(v2)bdMut(x=>{x.n=v2})}

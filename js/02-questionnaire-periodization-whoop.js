@@ -327,8 +327,12 @@ function undoSched(){const e=(S.hist||[]).pop();if(!e)return null;
   Object.keys(e.s).forEach(d=>{if(e.s[d]==null)delete S.swaps[d];else S.swaps[d]=e.s[d]});
   if(e.map)S.map=e.map;if(e.cmaps&&S.custom)S.custom.maps=e.cmaps;
   if(e.pz){S.pauses=e.pz.pauses||[];S.end=e.pz.end;S.custom=e.pz.custom||null;S.ext=e.pz.ext||[];S.mskip=e.pz.mskip||{}}save();return e}
+/* days a swap can't touch: one already logged, or one inside a break */
+function schedLock(x){if(typeof inPause==='function'&&inPause(x))return LA('Part of your break, so the plan is paused here','ضمن فترة التوقف، فالخطة متوقفة هنا');
+  if(S.done&&S.done[x]||typeof msLogged==='function'&&msLogged(x))return LA('Already has a logged workout','فيه تمرين مسجّل بالفعل');return''}
 function doSchedule(mode,target){
-  const d=UI.date;if(!target||target===d||!inPlan(target)){toast('Pick a different day inside your plan');return false}
+  const d=UI.date;if(!target||target===d||!inPlan(target)){toast(LA('Pick a different day inside your plan','اختر يومًا آخر ضمن خطتك'));return false}
+  const lk=schedLock(target)||(mode!=='copy'&&schedLock(d));if(lk){toast(lk);return false}
   const a1=tplOf(d),a2=tplOf(target);
   if(mode==='copy'){
     if(a1==='rest'){toast('A rest day has nothing to copy');return false}

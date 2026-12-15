@@ -23,6 +23,7 @@ test('a Yellow day you set yourself explains what changed and why', async ({ pag
   const before = await accessory(page, d);
   await page.click('[data-a="ready"][data-v="y"]');
   const card = page.locator('.whycard');
+  await card.locator('[data-a="whytog"]').click(); // the card starts collapsed
   await expect(card).toContainText('Yellow day: lighter session');
   await expect(card).toContainText('Because you set this day to Yellow.');
   const after = await accessory(page, d);
@@ -51,6 +52,7 @@ test('a WHOOP-driven Yellow day quotes the recovery numbers', async ({ page }) =
   }, d);
   await openDay(page, d);
   const card = page.locator('.whycard');
+  await card.locator('[data-a="whytog"]').click(); // the card starts collapsed
   await expect(card).toContainText('Yellow day: lighter session');
   await expect(card).toContainText('Because WHOOP recovery 70%, HRV 25% below your 30-day average.');
   const a = await accessory(page, d);
@@ -63,6 +65,7 @@ test('a Red day says lifting is off and why', async ({ page }) => {
   const d = await liftingDay(page);
   await openDay(page, d);
   await page.click('[data-a="ready"][data-v="r"]');
+  await page.click('.whycard [data-a="whytog"]');
   await expect(page.locator('.whycard')).toContainText('Red day: recovery only');
   await expect(page.locator('.whycard')).toContainText('Because you set this day to Red.');
   noErrors(page);
@@ -86,8 +89,29 @@ test('deload and rotation are explained on the exercise', async ({ page }) => {
   await expect(page.locator(`.whyline[data-k="${r.dl.slot}"]`)).toContainText('Deload week');
   if (r.rot) {
     await openDay(page, r.rot.d);
+    await page.click('.whycard [data-a="whytog"]');
     await expect(page.locator('.whycard')).toContainText('rotation');
     await expect(page.locator('.whycard')).toContainText(r.rot.from);
   }
+  noErrors(page);
+});
+
+test('the adjustments card starts as one line, opens on tap and can be hidden and brought back', async ({ page }) => {
+  await openApp(page);
+  const d = await liftingDay(page);
+  await openDay(page, d);
+  await page.click('[data-a="ready"][data-v="y"]');
+  const card = page.locator('.whycard');
+  await expect(card).toHaveClass(/whymin/);
+  await expect(card).toContainText('Yellow day: lighter session');
+  await expect(card).not.toContainText('Because');
+  await card.locator('[data-a="whytog"]').click();
+  await expect(card).toContainText('Because you set this day to Yellow.');
+  await page.click('[data-a="whyhide"]');
+  await expect(page.locator('.whycard')).toHaveCount(0);
+  await page.evaluate(() => settingsSheet());
+  await page.click('[data-a="preftog"][data-f="whyHide"]');
+  await page.evaluate(() => { closeSheet(); rerender(); });
+  await expect(page.locator('.whycard')).toHaveCount(1);
   noErrors(page);
 });

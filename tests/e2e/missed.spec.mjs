@@ -101,3 +101,21 @@ test('you can choose which missed session to restart from', async ({ page }) => 
   await expect(page.locator('.mscard')).toBeVisible();
   noErrors(page);
 });
+
+test('any day can be swapped with another from the Train page', async ({ page }) => {
+  await openApp(page);
+  const r = await page.evaluate(() => {
+    const t = todayS(); let a = null, b = null;
+    for (let i = 0; i < 21 && !b; i++) { const x = addD(t, i); if (!inPlan(x)) continue; const k = tplOf(x); if (k === 'rest') continue; if (!a) a = x; else if (k !== tplOf(a)) b = x; }
+    return { a, b, ka: a && tplOf(a), kb: b && tplOf(b) };
+  });
+  test.skip(!r.b, 'no two different sessions in the next three weeks');
+  await page.evaluate((d) => { UI.date = d; UI.tab = 'train'; rerender(); }, r.a);
+  await page.click('[data-a="move"]');
+  await expect(page.locator('#panel')).toContainText('Swap');
+  await page.click(`[data-a="dosched"][data-d="${r.b}"]`);
+  expect(await page.evaluate(({ a, b }) => [tplOf(a), tplOf(b)], r)).toEqual([r.kb, r.ka]);
+  await page.evaluate(() => { undoSched(); rerender(); });
+  expect(await page.evaluate(({ a, b }) => [tplOf(a), tplOf(b)], r)).toEqual([r.ka, r.kb]);
+  noErrors(page);
+});
