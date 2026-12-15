@@ -9,7 +9,8 @@ test('coach link opens a read-only encrypted summary, and can be turned off', as
     injList().push({ id: 'ix', j: 'kn', from: addD(t, -3), to: '', note: 'Sprain' }); INJCACHE = {};
     save(); UI.tab = 'more'; rerender();
   });
-  await page.click('[data-a="coach"]');
+  await page.click('[data-a="cmhub"]'); // More > Coaching holds the read-only link
+  await page.click('#panel [data-a="coach"]');
   const [res] = await Promise.all([page.waitForResponse((r) => r.url().includes('/api/share') && r.request().method() === 'POST'), page.click('[data-a="coachmake"][data-v="30"]')]);
   expect(res.status()).toBe(200);
   // the server never sees the key or plain data

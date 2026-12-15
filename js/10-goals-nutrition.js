@@ -63,6 +63,8 @@ function nutTargets(d){
   const wd=(S.wdata||{})[d],burn=wd&&wd.kcal&&d<todayS()?wd.kcal:Math.round(bmr*(training?1.55:1.35));
   const adj={fat:-0.2,muscle:0.08,strength:0.05,health:0}[goal]||0;
   const kcal=Math.round(burn*(1+adj)/10)*10,prot=Math.round((goal==='fat'?2.2:goal==='health'?1.6:2)*(goal==='fat'&&lean?lean*1.25:w));
+  const np=typeof npDay==='function'?npDay(training):null;/* an AI-built or coach plan sets its own targets */
+  if(np)return{kcal:np.kcal,prot:np.p,burn,bmr:Math.round(bmr),src,goal,training,np,why:np.why};
   return{kcal,prot,burn,bmr:Math.round(bmr),src,goal,training,why:`${goal==='fat'?'20% under':goal==='muscle'?'8% over':goal==='strength'?'5% over':'about'} the ${Math.round(burn)} kcal you burn on a ${training?'training':'rest'} day${wd&&wd.kcal&&d<todayS()?' (from WHOOP)':''}, with BMR from ${src}.`};
 }
 function nutDay(d){const l=(S.food||{})[d]||[];return{p:l.reduce((a,x)=>a+(+x.p||0),0),c:l.reduce((a,x)=>a+(+x.c||0),0),list:l}}
