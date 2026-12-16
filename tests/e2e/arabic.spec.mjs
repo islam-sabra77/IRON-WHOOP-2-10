@@ -35,6 +35,7 @@ test('WHOOP notes and plan reasons with live numbers read in Arabic', async ({ p
   expect(ar.ready).toBe('WHOOP: ' + ar.why.join('، '));
   await openDay(page, d);
   const card = page.locator('.whycard');
+  await card.locator('[data-a="whytog"]').click(); // the card starts collapsed
   await expect(card).toContainText('يوم أصفر: جلسة أخف');
   await expect(card).toContainText('التعافي 70%');
   await expect(card).not.toContainText('below your');
@@ -48,6 +49,7 @@ test('a Yellow day you set yourself is explained in Arabic', async ({ page }) =>
   await toArabic(page);
   await openDay(page, d);
   const card = page.locator('.whycard');
+  await card.locator('[data-a="whytog"]').click(); // the card starts collapsed
   await expect(card).toContainText('يوم أصفر: جلسة أخف');
   await expect(card).toContainText('اخترت لهذا اليوم اللون الأصفر');
   await expect(page.locator('.whyline').first()).toContainText('يوم أصفر');

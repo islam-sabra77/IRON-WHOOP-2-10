@@ -103,7 +103,17 @@ function dayWhy(d){
     if(rot.length)out.push({c:'var(--upper)',t:`Cycle ${ph.c+1} rotation`,fx:rot.join(', ')+'.',why:'Every other cycle, accessories and arm moves switch to a sister exercise for a fresh stimulus. Main lifts stay, so strength keeps building.'});
   }
   return out}
+/* collapsed to one line by default; tap to open, or hide it for good (bring it back in Settings, Workouts) */
 function whyCard(d){
+  if(prefs().whyHide)return'';
   const a=dayWhy(d);if(!a.length)return'';
-  return`<div class="card whycard"><div class="whyhead"><h4 class="disp">Today's adjustments</h4><span class="muted">${LA(`${a.length} change${a.length>1?'s':''} from the standard plan`,`${a.length} ${a.length>2&&a.length<11?'تغييرات':'تغيير'} عن الخطة المعتادة`)}</span></div>${a.map(x=>`<div class="whyit" style="--c:${x.c}"><b>${esc(x.t)}</b><p>${esc(x.fx)}</p>${x.why?`<p class="whybc"><i>Because</i> ${esc(isAr()?x.why:x.why.replace(/\.$/,''))}${isAr()?'':'.'}</p>`:''}</div>`).join('')}</div>`}
-if(typeof AR==='object')Object.assign(AR,{"Today's adjustments":'تعديلات اليوم','Why this today':'لماذا هذا اليوم','Because':'السبب','Today':'اليوم','Suggested weight':'الوزن المقترح','Why ›':'لماذا ›','Close':'إغلاق'});
+  const open=!!(UI.whyOpen&&UI.whyOpen[d]);
+  const cnt=LA(`${a.length} change${a.length>1?'s':''} from the standard plan`,`${a.length} ${a.length>2&&a.length<11?'تغييرات':'تغيير'} عن الخطة المعتادة`);
+  const head=`<button class="whytog" data-a="whytog" data-d="${d}" aria-expanded="${open}"><span><b class="disp">${esc(LA("Today's adjustments",'تعديلات اليوم'))}</b><small>${open?esc(cnt):esc(a.map(x=>x.t).join(' · '))}</small></span><i aria-hidden="true">${open?'▴':'▾'}</i></button>`;
+  if(!open)return`<div class="card whycard whymin">${head}</div>`;
+  return`<div class="card whycard">${head}${a.map(x=>`<div class="whyit" style="--c:${x.c}"><b>${esc(x.t)}</b><p>${esc(x.fx)}</p>${x.why?`<p class="whybc"><i>${esc(LA('Because','السبب'))}</i> ${esc(isAr()?x.why:x.why.replace(/\.$/,''))}${isAr()?'':'.'}</p>`:''}</div>`).join('')}
+  <button class="whyhide" data-a="whyhide">${esc(LA('Hide this card','إخفاء هذه البطاقة'))}</button></div>`}
+document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;
+  if(a==='whytog'){UI.whyOpen=UI.whyOpen||{};UI.whyOpen[el.dataset.d]=!UI.whyOpen[el.dataset.d];rerender()}
+  else if(a==='whyhide'){prefs().whyHide=true;save();rerender();toast(LA("Hidden. Bring it back in Settings, Workouts",'تم الإخفاء. أعِدها من الإعدادات، التمارين'),()=>{prefs().whyHide=false;save();rerender()})}});
+if(typeof AR==='object')Object.assign(AR,{"Today's adjustments":'تعديلات اليوم','Why this today':'لماذا هذا اليوم','Because':'السبب','Today':'اليوم','Suggested weight':'الوزن المقترح','Why ›':'لماذا ›','Close':'إغلاق','Show today’s adjustments on Train':'اعرض تعديلات اليوم في صفحة التمرين','A short card that explains why today differs from the standard plan, like lighter weights after a break':'بطاقة قصيرة تشرح سبب اختلاف اليوم عن الخطة المعتادة، مثل أوزان أخف بعد التوقف'});

@@ -315,19 +315,25 @@ function swapSheet(slot,base){
   <button class="cta ghost" data-a="close">Cancel</button>`);
 }
 function moveSheet(){
-  const d=UI.date,cur=tplOf(d),mode=(UI.mv&&UI.mv.mode)||'move',c=KCOLOR(T[cur].k);UI.mv={mode};
-  const t0=todayS(),start=addD(t0,-2)<S.start?S.start:addD(t0,-2);let opts='';
-  for(let i=0;i<16;i++){const x=addD(start,i);if(x===d||!inPlan(x))continue;const k=tplOf(x),nm=T[k].n;
-    const sub=mode==='move'?(k==='rest'?`Rest day. ${short(d)} becomes the rest day.`:`${nm}. It moves to ${short(d)} (the two days swap).`):(k==='rest'?'Rest day. A copy is added here.':`${nm}. It is replaced by the copy (undo anytime).`);
-    opts+=`<button class="opt" style="--c:${KCOLOR(T[k].k)};border-left:6px solid ${KCOLOR(T[k].k)}" data-a="dosched" data-d="${x}"><b>${nice(x)}${x===t0?' · today':''}</b><span>${sub}</span></button>`}
-  const can=(S.hist||[]).length;
-  openSheet(`<h4 class="disp">${mode==='move'?'Move':'Copy'} ${T[cur].n}</h4>
-  <div class="pview"><button class="${mode==='move'?'on':''}" data-a="mvmode" data-v="move">Move</button><button class="${mode==='copy'?'on':''}" data-a="mvmode" data-v="copy">Copy</button></div>
-  <p class="muted u-fs-14 u-m-8-0-6">${mode==='move'?`Pick the day to move <b>${T[cur].n}</b> to. ${nice(d)} is no longer used for it.`:`Pick a day to add a copy of <b>${T[cur].n}</b>. The original on ${short(d)} stays exactly as it is.`} For a different date use the picker below.</p>
-  ${cur==='rest'&&mode==='copy'?'<div class="note">A rest day has nothing to copy. Switch to Move to swap it with a training day.</div>':opts}
-  <label class="fl2" for="mvdate">Another date</label><input type="date" id="mvdate" data-in="mvdate" min="${S.start}" max="${S.end}" value="">
-  ${can?`<button class="cta ghost" data-a="undosched">↶ Undo last change: ${esc(S.hist[can-1].label)}</button>`:''}
-  <button class="cta ghost" data-a="close">Cancel</button>`);
+  const d=UI.date,cur=tplOf(d),mode=(UI.mv&&UI.mv.mode)||'move';UI.mv={mode};
+  const t0=todayS(),sw=mode==='move';
+  /* every day of this week and the next three, starting from the Sunday of the day you're looking at */
+  const from=sunOf(d<t0?t0:d),first=addD(sunOf(t0),0)<S.start?S.start:sunOf(t0);let opts='',wk='';
+  const lo=from<first?from:first;
+  for(let i=0;i<35;i++){const x=addD(lo,i);if(x<first&&x<from)continue;if(!inPlan(x))continue;
+    const ws=sunOf(x);if(ws!==wk){wk=ws;opts+=`<p class="mvwk">${esc(ws===sunOf(t0)?LA('This week','هذا الأسبوع'):ws===addD(sunOf(t0),7)?LA('Next week','الأسبوع القادم'):LA('Week of '+short(ws),'أسبوع '+short(ws)))}</p>`}
+    if(x===d){opts+=`<div class="opt mvcur"><b>${esc(nice(x))}${x===t0?esc(LA(' · today',' · اليوم')):''}</b><span>${esc(LA(T[cur].n+' (this day)',T[cur].n+' (هذا اليوم)'))}</span></div>`;continue}
+    const k=tplOf(x),nm=T[k].n,lock=schedLock(x);
+    const sub=lock?lock:sw?(k==='rest'?LA(`Rest day. ${short(d)} becomes the rest day.`,`يوم راحة. يصبح ${short(d)} يوم الراحة.`):LA(`${nm}. The two days swap: ${nm} moves to ${short(d)}.`,`${nm}. يتبادل اليومان: تنتقل ${nm} إلى ${short(d)}.`)):(k==='rest'?LA('Rest day. A copy is added here.','يوم راحة. تُضاف نسخة هنا.'):LA(`${nm}. It is replaced by the copy (undo anytime).`,`${nm}. تحل النسخة محلها (يمكن التراجع).`));
+    opts+=`<button class="opt" style="--c:${KCOLOR(T[k].k)};border-left:6px solid ${KCOLOR(T[k].k)}" data-a="dosched" data-d="${x}" ${lock?'disabled':''}><b>${esc(nice(x))}${x===t0?esc(LA(' · today',' · اليوم')):''}</b><span>${esc(sub)}</span></button>`}
+  const can=(S.hist||[]).length,own=schedLock(d);
+  openSheet(`<h4 class="disp">${esc(sw?LA('Swap '+T[cur].n,'تبديل '+T[cur].n):LA('Copy '+T[cur].n,'نسخ '+T[cur].n))}</h4>
+  <div class="pview"><button class="${sw?'on':''}" data-a="mvmode" data-v="move">${esc(LA('Swap','تبديل'))}</button><button class="${!sw?'on':''}" data-a="mvmode" data-v="copy">${esc(LA('Copy','نسخ'))}</button></div>
+  <p class="muted u-fs-14 u-m-8-0-6">${esc(sw?LA(`Pick any day to swap with ${nice(d)}. The two sessions trade places, along with any exercise changes you made for those days.`,`اختر أي يوم لتبديله مع ${nice(d)}. تتبادل الجلستان مكانيهما مع أي تغييرات أجريتها على تمارين هذين اليومين.`):LA(`Pick a day to add a copy of ${T[cur].n}. The original on ${short(d)} stays exactly as it is.`,`اختر يومًا لإضافة نسخة من ${T[cur].n}. تبقى الجلسة الأصلية يوم ${short(d)} كما هي.`))} ${esc(LA('For a date further away, use the date box below.','لتاريخ أبعد، استخدم خانة التاريخ بالأسفل.'))}</p>
+  ${own&&sw?`<div class="note">${esc(own)}</div>`:cur==='rest'&&!sw?`<div class="note">${esc(LA('A rest day has nothing to copy. Switch to Swap to trade it with a training day.','لا يوجد ما يُنسخ في يوم الراحة. اختر تبديل لتبادله مع يوم تمرين.'))}</div>`:opts}
+  <label class="fl2" for="mvdate">${esc(LA('Another date','تاريخ آخر'))}</label><input type="date" id="mvdate" data-in="mvdate" min="${S.start}" max="${S.end}" value="">
+  ${can?`<button class="cta ghost" data-a="undosched">↶ ${esc(LA('Undo last change: ','تراجع عن آخر تغيير: '))}${esc(S.hist[can-1].label)}</button>`:''}
+  <button class="cta ghost" data-a="close">${esc(LA('Cancel','إلغاء'))}</button>`);
 }
 /* =====================================================================
    CLOUD BACKUP AND SYNC
@@ -461,7 +467,7 @@ function settingsSheet(){
   ${isAr()?'<p class="muted u-fs-13 u-m-4-0-0">تُترجم أوصاف التمارين ودليل المكمّلات تلقائيًا عند فتحها أول مرة.</p>':''}
   <label class="fl2">Text size</label><div class="obrow"><button class="obopt ${(prefs().ts||'n')==='n'?'on':''}" data-a="prefset" data-f="ts" data-v="n"><b>Normal</b></button><button class="obopt ${prefs().ts==='l'?'on':''}" data-a="prefset" data-f="ts" data-v="l"><b>Large</b></button><button class="obopt ${prefs().ts==='xl'?'on':''}" data-a="prefset" data-f="ts" data-v="xl"><b>Larger</b></button></div></div>
   <div class="card u-mt-12" id="set-workouts"><h4 class="disp u-fs-22">Workouts</h4>
-  ${[['rpe','Ask how hard each set felt (RPE)','Rate sets 6–10; weight suggestions use it'],['wake','Keep the screen on during a session','So the timer and sets stay visible'],['alerts','Alert me when rest is over','Sound, vibration and a notification if the app is in the background'],['mauto','Move missed workouts automatically','A missed session moves to the next day and the week slides. After a week or more away, you pick up where you left off']].map(([f,l,sub])=>`<button class="obopt ${prefs()[f]?'on':''}" data-a="preftog" data-f="${f}"><b>${prefs()[f]?'✓ ':''}${l}</b><span>${sub}</span></button>`).join('')}
+  ${[['rpe','Ask how hard each set felt (RPE)','Rate sets 6–10; weight suggestions use it'],['wake','Keep the screen on during a session','So the timer and sets stay visible'],['alerts','Alert me when rest is over','Sound, vibration and a notification if the app is in the background'],['mauto','Move missed workouts automatically','A missed session moves to the next day and the week slides. After a week or more away, you pick up where you left off']].map(([f,l,sub])=>`<button class="obopt ${prefs()[f]?'on':''}" data-a="preftog" data-f="${f}"><b>${prefs()[f]?'✓ ':''}${l}</b><span>${sub}</span></button>`).join('')}<button class="obopt ${prefs().whyHide?'':'on'}" data-a="preftog" data-f="whyHide"><b>${prefs().whyHide?'':'✓ '}Show today’s adjustments on Train</b><span>A short card that explains why today differs from the standard plan, like lighter weights after a break</span></button>
   <div class="note u-mt-8"><b>Background alerts:</b> ${pushStatus()}</div><div class="grid2"><button class="cta ghost u-m-0" data-a="pushon">Turn on alerts</button><button class="cta ghost u-m-0" data-a="pushtest">Test in 10 s</button></div>
   <button class="cta ghost" data-a="plates" data-e="">${IC.plate} Plate calculator</button></div>
   ${remCard()}
