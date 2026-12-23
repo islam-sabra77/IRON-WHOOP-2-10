@@ -890,3 +890,13 @@ textarea[data-in="ob"]{width:100%;font:inherit;padding:10px;border-radius:12px;b
 .whytog>span{display:flex;flex-direction:column;min-width:0}.whytog b{font-size:18px}.whytog small{color:var(--mu);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .whytog i{font-style:normal;color:var(--mu);font-size:16px}.whytog:focus-visible{outline:2px solid var(--upper);outline-offset:4px;border-radius:8px}
 .whymin{padding-bottom:4px}.whyhide{all:unset;cursor:pointer;color:var(--mu);font-size:13px;text-decoration:underline;padding:4px 0 8px}
+/* weekly sets per muscle (34-coaching.js) */
+.mvrow2{display:grid;grid-template-columns:7.5em 1fr 2.2em;gap:8px;align-items:center;padding:4px 0;font-size:14px}
+.mvrow2 b{text-align:right}
+.mvbar{position:relative;height:10px;border-radius:6px;background:var(--sf2);overflow:hidden}
+.mvbar i{position:absolute;top:0;bottom:0;left:0;border-radius:6px}
+.mvbar .band{background:var(--ok);opacity:.18}
+.mvkey{display:inline-block;width:14px;height:8px;border-radius:4px;background:var(--ok);opacity:.35;vertical-align:middle}
+/* easy versus hard cardio (34-coaching.js) */
+.tidbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:8px 0 2px;background:var(--sf2)}
+.tidbar i{display:block;height:100%}

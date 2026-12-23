@@ -47,6 +47,7 @@ function whyAdj(code,d){
     case'cb':case'cbr':{const cb=typeof comebackOf==='function'?comebackOf(d):null;if(!cb)return null;const t=LA('Back after a break','عودة بعد توقف'),s2=LA(`${cb.off} days off`,`${arDays(cb.off)} من التوقف`),w2=cbWhy(cb);
       return code==='cb'?{dl:'−1 set',t,s:s2,why:w2}:{dl:'RIR '+cb.rir,t,s:s2,why:w2}}
     case'y-':return{dl:'−1 set',t:'Yellow day',s:rw||'lighter day',why:LA((rw?whyCap(rw)+'. ':'')+'On a Yellow day accessories, arms and prehab lose one set. Main lifts keep all of theirs.',(rw?rw+'. ':'')+'في اليوم الأصفر تخسر التمارين المساعدة والذراعان وتمارين الوقاية مجموعة واحدة. وتحتفظ الرفعات الأساسية بكل مجموعاتها.')};
+    case'ir':case'mv+':case'mvr':case'mv-':case'mt':case'ins':return typeof coachWhy==='function'?coachWhy(code,d):null;
     case'yr':return{dl:'RIR 2',t:'Yellow day',s:rw||'lighter day',why:LA((rw?whyCap(rw)+'. ':'')+'On a Yellow day main lifts stop at 2 reps in reserve instead of pushing closer to the limit.',(rw?rw+'. ':'')+'في اليوم الأصفر تتوقف الرفعات الأساسية عند تكرارين في الاحتياط بدل الاقتراب أكثر من الحد.')};
   }
   return null}
@@ -101,6 +102,7 @@ function dayWhy(d){
       else if(it.orig&&it.orig!==it.base&&it.ex===it.base)rot.push(`${E[it.orig].n} → ${E[it.base].n}`)});
     Object.keys(inj).forEach(j=>out.push({c:'var(--warn)',t:`Protecting your ${INJ_SHORT[j]}`,fx:inj[j].join(', ')+'.',why:`Your ${INJ_SHORT[j]} injury is active, so moves that load it are swapped for the closest safe ones. Mark it healed in Settings and they come back.`}));
     if(rot.length)out.push({c:'var(--upper)',t:`Cycle ${ph.c+1} rotation`,fx:rot.join(', ')+'.',why:'Every other cycle, accessories and arm moves switch to a sister exercise for a fresh stimulus. Main lifts stay, so strength keeps building.'});
+    if(typeof coachDayWhy==='function')coachDayWhy(d,items).forEach(x=>out.push(x));
   }
   return out}
 /* collapsed to one line by default; tap to open, or hide it for good (bring it back in Settings, Workouts) */

@@ -4,6 +4,9 @@
    moves that load that joint are swapped for safe ones and its mobility is added.
    Healing it brings the normal moves back from that day on; past days stay as they were logged. */
 const INJ_SHORT={apt:'pelvis',nk:'neck',sh:'shoulder',sc:'shoulder blade',ub:'upper back',pc:'chest',el:'elbow',wr:'wrist',lb:'lower back',hp:'hip',gr:'groin',hm:'hamstring',kn:'knee',ac:'calf or Achilles',an:'ankle',ft:'foot'};
+const INJ_SHORT_AR={apt:'الحوض',nk:'الرقبة',sh:'الكتف',sc:'لوح الكتف',ub:'أعلى الظهر',pc:'الصدر',el:'المرفق',wr:'الرسغ',lb:'أسفل الظهر',hp:'الورك',gr:'الفخذ الداخلي',hm:'العضلة الخلفية',kn:'الركبة',ac:'السمانة أو وتر أخيل',an:'الكاحل',ft:'القدم'};
+/* moves with jumping, running or landing: they come back last after an injury */
+const INJ_IMPACT=new Set();
 /* the full list of injury areas, top of the body to the bottom */
 (function(){const names={nk:'Neck',sh:'Shoulder',sc:'Shoulder blade (scapula)',ub:'Upper back',pc:'Chest or pec',el:'Elbow',wr:'Wrist',lb:'Lower back',apt:'Anterior pelvic tilt',hp:'Hip',gr:'Groin or adductor',hm:'Hamstring',kn:'Knee',ac:'Calf or Achilles',an:'Ankle',ft:'Foot (plantar fasciitis)'};
   Object.keys(INJ).forEach(k=>delete INJ[k]);Object.assign(INJ,names);
@@ -14,7 +17,7 @@ const INJ_PAT={nk:['shrug','vpush','carry','coreFlex'],sc:['vpush','lat','vpull'
   const impact=/\b(run|running|sprint|jump|jumping|skip|skipping|burpee|box jump|hop|bound|jack|plyo|broad)/i,sprint=/\b(sprint|run|running|bound|broad jump)/i,overhead=/(overhead|military|push press|snatch|jerk|thruster)/i,dip=/\bdips?\b/i,crunch=/(crunch|sit-up|situp|v-up|toes to bar)/i;
   Object.keys(META).forEach(id=>{const m=META[id],n=(E[id]&&E[id].n)||'',add=j=>{if(!m.av.includes(j))m.av.push(j)};
     Object.keys(INJ_PAT).forEach(j=>{if(INJ_PAT[j].includes(m.pat))add(j)});
-    if(impact.test(n)||m.pat==='power'){add('ac');add('ft')}
+    if(impact.test(n)||m.pat==='power'){add('ac');add('ft');INJ_IMPACT.add(id)}
     if(sprint.test(n)||m.pat==='power')add('hm');
     if(overhead.test(n)){add('nk');add('sc')}
     if(dip.test(n)){add('pc');add('sc')}
@@ -36,7 +39,19 @@ function injSafeFor(ex,set){
     const c=Object.keys(META).filter(id=>id!==ex&&id!=='rampUp'&&E[id]&&pats.includes(META[id].pat)&&!META[id].av.some(j=>set.has(j)));
     c.sort((x,y)=>score(x)-score(y)||(x<y?-1:1));best=c[0]||null}
   return INJCACHE[key]=best}
-function injSwap(d,x){const set=injOn(d);if(!injHit(x,set))return x;return injSafeFor(x,set)||x}
+function injSwap(d,x){let set=injOn(d);
+  if(INJ_IMPACT.has(x)){const late=injRamps(d).filter(r=>r.frac<0.5).map(r=>r.j);if(late.length)set=new Set([...set,...late])}
+  if(!injHit(x,set))return x;return injSafeFor(x,set)||x}
+/* ---------- SAFE RETURN AFTER AN INJURY ----------
+   Marking an injury healed starts a ramp instead of the full plan at once: 2 weeks, or 4 after surgery.
+   Moves that load that area keep one set fewer and more reps in reserve, weights start about 30% lighter
+   than before the injury and climb back, and jumping or running moves return in the second half.
+   After surgery, Healed means the physio or surgeon has cleared you; their limits always come first. */
+const injRampLen=x=>x.surg?28:14;
+function injRamps(d){const k='r'+d;if(INJCACHE[k])return INJCACHE[k];
+  const out=injList().filter(x=>x.to&&x.to<=d&&diffD(x.to,d)<injRampLen(x)).map(x=>{const len=injRampLen(x),day=diffD(x.to,d),frac=day/len;return{j:x.j,x,day,len,frac,pct:Math.round((0.7+0.25*frac)*100)/100}});
+  return INJCACHE[k]=out}
+function injRampHit(ex,d){const rs=injRamps(d);if(!rs.length||!ex)return null;const m=META[ex],xm=typeof XM==='object'?XM[ex]:null,av=(m&&m.av)||(xm&&xm.av)||[];return rs.find(r=>av.includes(r.j))||null}
 /* why a move differs from the plan, for the small note under it */
 function injWhy(d,it){
   if(!it||(S.swaps[d]&&S.swaps[d][it.slot]))return'';const x=S.swapsAll[it.base]||it.base,j=injHit(x,injOn(d));if(!j)return'';
@@ -52,12 +67,16 @@ function injRebuildIfHealed(){
 
 function injCard(){
   const L=injList(),t=todayS(),act=L.filter(x=>(!x.from||x.from<=t)&&(!x.to||x.to>t)),soon=L.filter(x=>x.from&&x.from>t),past=L.filter(x=>x.to&&x.to<=t);
-  const row=x=>`<div class="injrow" data-raw><div class="injh"><b>${esc(INJ[x.j]||x.j)}</b><span class="muted">${x.from?'since '+nice(x.from):'from your questionnaire'}${x.to?' · healed '+nice(x.to):''}</span></div>
+  const ramp=x=>{if(!x.to)return'';const day=diffD(x.to,t),len=injRampLen(x);if(day<0||day>=len)return'';const r=injRamps(t).find(q=>q.x===x);
+    return`<p class="note u-fs-13 u-m-4-0-6">${esc(LA(`Easing back in: day ${day+1} of ${len}. Moves that load it are about ${Math.round((1-(r?r.pct:.7))*100)}% lighter with one set fewer${day<len/2?', and jumping or running moves come back from day '+(Math.ceil(len/2)+1):''}.`,`عودة تدريجية: اليوم ${day+1} من ${len}. التمارين التي تحمّل هذه المنطقة أخف بنحو ${Math.round((1-(r?r.pct:.7))*100)}% مع مجموعة أقل${day<len/2?'، وتعود تمارين القفز والجري من اليوم '+(Math.ceil(len/2)+1):''}.`))}</p>`};
+  const row=x=>`<div class="injrow" data-raw><div class="injh"><b>${esc(INJ[x.j]||x.j)}</b><span class="muted">${x.from?'since '+nice(x.from):'from your questionnaire'}${x.surg?' · '+esc(LA('after surgery','بعد جراحة')):''}${x.to?' · healed '+nice(x.to):''}</span></div>${ramp(x)}
     ${x.to?'':`<label class="fld wide"><input data-in="injnote" data-k="${x.id}" value="${esc(x.note||'')}" placeholder="Note (optional)" aria-label="Note for ${esc(INJ[x.j])}"></label>
     <div class="srow"><b>Started</b><input type="date" data-in="injfrom" data-k="${x.id}" value="${x.from||''}"></div>`}
-    <div class="row2">${x.to?`<button class="mini" data-a="injunheal" data-k="${x.id}">Still hurts</button>`:`<button class="mini p" data-a="injheal" data-k="${x.id}">${IC.check} Healed</button>`}<button class="mini" data-a="injdel" data-k="${x.id}">Remove</button></div></div>`;
+    ${x.to?'':`<button class="obopt ${x.surg?'on':''}" data-a="injsurg" data-k="${x.id}"><b>${x.surg?'✓ ':''}${esc(LA('I had surgery for this','أجريت جراحة لهذه الإصابة'))}</b><span>${esc(LA('Like an ACL reconstruction or an Achilles repair. The return takes 4 weeks instead of 2, and only starts when your physio or surgeon clears you.','مثل إعادة بناء الرباط الصليبي أو إصلاح وتر أخيل. تستغرق العودة 4 أسابيع بدل أسبوعين، ولا تبدأ إلا بعد إذن أخصائي العلاج الطبيعي أو الجرّاح.'))}</span></button>`}
+    <div class="row2">${x.to?`<button class="mini" data-a="injunheal" data-k="${x.id}">Still hurts</button>`:`<button class="mini p" data-a="injheal" data-k="${x.id}">${IC.check} ${esc(x.surg?LA('My physio cleared me','سمح لي أخصائي العلاج'):LA('Healed','شُفيت'))}</button>`}<button class="mini" data-a="injdel" data-k="${x.id}">Remove</button></div></div>`;
   return`<div class="card" id="injcard"><h4 class="disp u-fs-22 u-m-0-0-4">Injuries and limits</h4>
-  <p class="note u-fs-13 u-m-0-0-8">IRON adapts training around an injury but is not medical advice. If pain is sharp, getting worse, or follows a fall or a pop, see a doctor or physical therapist first.</p><p class="muted u-fs-14 u-m-0-0-8">While an injury is active, IRON swaps moves that load it for safe ones and adds mobility for that area. Mark it healed and your normal moves come back from that day.</p>
+  <p class="note u-fs-13 u-m-0-0-8">IRON adapts training around an injury but is not medical advice. If pain is sharp, getting worse, or follows a fall or a pop, see a doctor or physical therapist first.</p><p class="muted u-fs-14 u-m-0-0-8">While an injury is active, IRON swaps moves that load it for safe ones and adds mobility for that area. Mark it healed and your normal moves come back over 2 weeks (4 after surgery): lighter at first, with jumping and running last.</p>
+  <p class="note u-fs-13 u-m-0-0-8">${esc(LA('If a physio or surgeon is guiding your recovery, follow their plan and limits first. Stop and get checked if swelling grows, the joint gives way, you feel numbness or night pain, or pain is above 5 out of 10 and has not settled by the next morning.','إذا كان أخصائي علاج طبيعي أو جرّاح يتابع تعافيك، فاتبع خطته وحدوده أولًا. توقف واطلب الفحص إذا زاد التورم، أو خانك المفصل، أو شعرت بخدر أو ألم ليلي، أو كان الألم فوق 5 من 10 ولم يهدأ بحلول الصباح التالي.'))}</p>
   ${act.length?act.map(row).join(''):'<p class="muted u-fs-14">No active injuries. All moves are in.</p>'}
   ${soon.map(row).join('')}
   <label class="fl2">Add an injury from today</label><div class="obrow wrap">${Object.keys(INJ).map(k=>`<button class="obopt" data-a="injadd" data-v="${k}" ${act.some(x=>x.j===k)?'disabled':''}><b>${INJ[k]}</b></button>`).join('')}</div>
@@ -69,7 +88,8 @@ function injChanged(msg){INJCACHE={};HISTCACHE=null;const rebuilt=injRebuildIfHe
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;if(!/^inj/.test(a))return;
   const L=injList(),x=L.find(q=>q.id===el.dataset.k),t=todayS();
   if(a==='injadd'){const j=el.dataset.v;L.push({id:'i'+Date.now(),j,from:t,to:'',note:''});injChanged(`Added ${INJ_SHORT[j]}. Moves that load it are swapped from today`)}
-  if(a==='injheal'&&x){x.to=t;if(x.from&&x.from>t)L.splice(L.indexOf(x),1);injChanged(`Great, your ${INJ_SHORT[x.j]} is marked healed`)}
+  if(a==='injheal'&&x){x.to=t;if(x.from&&x.from>t)L.splice(L.indexOf(x),1);injChanged(`Great, your ${INJ_SHORT[x.j]} is marked healed. You'll ease back in over ${injRampLen(x)/7} weeks`)}
+  if(a==='injsurg'&&x){x.surg=!x.surg;injChanged(x.surg?`Noted: surgery on your ${INJ_SHORT[x.j]}`:`Surgery note removed`)}
   if(a==='injunheal'&&x){x.to='';injChanged(`Your ${INJ_SHORT[x.j]} is active again`)}
   if(a==='injdel'&&x){L.splice(L.indexOf(x),1);injChanged(`Removed ${INJ_SHORT[x.j]}`)}
 });
