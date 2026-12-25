@@ -911,3 +911,5 @@ textarea[data-in="ob"]{width:100%;font:inherit;padding:10px;border-radius:12px;b
 .tourdots{display:flex;justify-content:center;gap:6px;margin:4px 0 12px}
 .tourdots i{width:7px;height:7px;border-radius:50%;background:var(--ln)}
 .tourdots i.on{background:var(--upper);width:18px;border-radius:4px}
+
+.instol{font-size:15px;line-height:1.6;padding-inline-start:22px;margin:8px 0}.instol li{margin-bottom:6px}

@@ -462,6 +462,7 @@ function settingsSheet(){
   openSheet(`<h4 class="disp">Settings</h4>
   <nav class="setnav" aria-label="Settings sections">${[['display','Display'],['workouts','Workouts'],['remcard','Reminders'],['set-plan','Plan'],['injcard','Injuries'],['set-whoop','WHOOP'],['set-rec','Recovery'],['set-data','Data']].map(([k,l])=>`<button class="pill" data-a="setjump" data-v="${k.startsWith('set-')||k.endsWith('card')?k:'set-'+k}">${l}</button>`).join('')}</nav>
   ${typeof tourSettingsHTML==='function'?tourSettingsHTML():''}
+  ${typeof instSettingsHTML==='function'?instSettingsHTML():''}
   <div class="card u-mt-12" id="set-display"><h4 class="disp u-fs-22">Display</h4>
   <div class="srow"><b>Theme</b><select data-in="theme"><option value="auto" ${th==='auto'?'selected':''}>Match my device</option><option value="light" ${th==='light'?'selected':''}>Light</option><option value="dark" ${th==='dark'?'selected':''}>Dark</option></select></div>
   <label class="fl2">Units</label><div class="obrow"><button class="obopt ${!imperial()?'on':''}" data-a="prefset" data-f="unit" data-v="kg"><b>Metric (kg, cm)</b></button><button class="obopt ${imperial()?'on':''}" data-a="prefset" data-f="unit" data-v="lb"><b>Imperial (lb, in)</b></button></div>

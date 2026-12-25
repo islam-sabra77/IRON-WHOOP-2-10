@@ -142,8 +142,9 @@ async function acctVerify() {
   acctBusy(true);
   try {
     const j = await acctPost('verify', { username: p.username, code });
-    UI.apend = null; acctSignedIn(j, p.syncKey || null);
+    UI.apend = null; await acctSignedIn(j, null);
     toast(LA('Email confirmed. Your account is ready.', 'تم تأكيد البريد. حسابك جاهز.'));
+    if (typeof instNeeded === 'function' && instNeeded()) setTimeout(instSheet, 600); // next step on a phone: put IRON on the Home Screen
   } catch (e) { acctBusy(false); acctMsg(acctErr(e)); }
 }
 async function acctResend() {
