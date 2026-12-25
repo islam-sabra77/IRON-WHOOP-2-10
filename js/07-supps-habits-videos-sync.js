@@ -442,6 +442,7 @@ async function passkeySignIn(){
 function syncSheet(){
   const on=syncOn(),sy=S.sync||{};
   openSheet(`<h4 class="disp">Cloud backup</h4>
+  ${typeof acctCardHTML==='function'?acctCardHTML():''}
   ${on?`<div class="note u-c-ok"><b>On.</b> Every change is saved to the cloud a few seconds after you make it${sy.at?`. Last backup: ${new Date(sy.at).toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:''}.${sy.err?' <b>Last attempt failed</b>; it retries when you’re online.':''}</div>
   <label class="fl2">Your private sync code</label><div class="synccode num" aria-label="Sync code">${fmtCode(sy.key)}</div>
   <p class="muted u-fs-13 u-m-4-0-0">Keep this code private, like a password: it is the key to your encrypted backup. Enter it on another phone to bring everything across.</p>
@@ -449,7 +450,7 @@ function syncSheet(){
   <button class="cta ghost u-tc-bad" data-a="syncoff">Turn off cloud backup</button>`
   :`<p class="u-fs-14">Your training lives only in this browser. Turn on cloud backup so a lost phone or cleared browser never costs you your logs.</p><button class="cta u-c-ok" data-a="syncon">Turn on cloud backup</button>`}
   ${on&&pkSupported()?`<label class="fl2 u-mt-14">Passkey</label>${sy.pk?`<div class="note u-c-ok"><b>Passkey added ${short(ds(new Date(sy.pk.at)))}.</b> ${sy.pk.prf?'On a new phone, tap Sign in with passkey: Face ID or your fingerprint unlocks everything.':'This device can’t lock the code to the passkey, so keep your sync code as well.'}</div>`:`<p class="muted u-fs-13 u-m-0-0-6">Sign in on a new phone with Face ID or your fingerprint instead of typing the code.</p>`}<button class="cta ghost" data-a="pkreg">${sy.pk?'Add another passkey':'Create a passkey'}</button>`:''}
-  ${on?`<p class="muted u-fs-12 u-m-8-0-0">${IC.check} Encrypted on this phone before upload. The server can’t read your data.</p>`:''}
+  ${on?`<p class="muted u-fs-12 u-m-8-0-0">${IC.check} Encrypted on this phone before upload.${typeof acct==='function'&&acct()?' Your account keeps a locked copy of the key, so signing in or a password reset can restore your backup.':' The server can’t read your data.'}</p>`:''}
   <label class="fl2 u-mt-14">Bring data from another device</label>${pkSupported()?'<button class="cta ghost u-mt-0" data-a="pksignin">Sign in with passkey</button>':''}<input type="text" id="synclink" placeholder="Paste the sync code from your other phone" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="cta ghost" data-a="synclink">Link this device</button>
   <label class="fl2 u-mt-14">Backup file</label><div class="grid2"><button class="cta ghost u-m-0" data-a="bkfile">Download backup</button><button class="cta ghost u-m-0" data-a="bkload">Restore from file</button></div>
   <button class="cta ghost" data-a="settings">Back to settings</button>`);
@@ -461,6 +462,7 @@ function settingsSheet(){
   openSheet(`<h4 class="disp">Settings</h4>
   <nav class="setnav" aria-label="Settings sections">${[['display','Display'],['workouts','Workouts'],['remcard','Reminders'],['set-plan','Plan'],['injcard','Injuries'],['set-whoop','WHOOP'],['set-rec','Recovery'],['set-data','Data']].map(([k,l])=>`<button class="pill" data-a="setjump" data-v="${k.startsWith('set-')||k.endsWith('card')?k:'set-'+k}">${l}</button>`).join('')}</nav>
   ${typeof tourSettingsHTML==='function'?tourSettingsHTML():''}
+  ${typeof instSettingsHTML==='function'?instSettingsHTML():''}
   <div class="card u-mt-12" id="set-display"><h4 class="disp u-fs-22">Display</h4>
   <div class="srow"><b>Theme</b><select data-in="theme"><option value="auto" ${th==='auto'?'selected':''}>Match my device</option><option value="light" ${th==='light'?'selected':''}>Light</option><option value="dark" ${th==='dark'?'selected':''}>Dark</option></select></div>
   <label class="fl2">Units</label><div class="obrow"><button class="obopt ${!imperial()?'on':''}" data-a="prefset" data-f="unit" data-v="kg"><b>Metric (kg, cm)</b></button><button class="obopt ${imperial()?'on':''}" data-a="prefset" data-f="unit" data-v="lb"><b>Imperial (lb, in)</b></button></div>
@@ -482,6 +484,7 @@ function settingsSheet(){
   <p class="muted u-fs-13 u-m-8-0-0">Green 67%+ full session. Yellow 34–66% lighter. Red 33% or less recovery only. HRV 10%+ below your 30-day average, or resting HR 5+ bpm above it, drops the day one level.</p></div>
   ${typeof recSourceCard==='function'?recSourceCard():''}
   <h4 class="disp u-fs-22 u-m-18-0-6" id="set-data">Your data</h4>
+  ${typeof acctCardHTML==='function'?acctCardHTML():''}
   <button class="card setlink u-mt-12" data-a="syncopen"><h4 class="disp u-fs-22 u-m-0">${IC.cloud} Cloud backup ›</h4><span class="muted u-fs-14">${syncOn()?'On'+(S.sync.at?' · last backup '+new Date(S.sync.at).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'}):''):'Off. Turn it on so you never lose your logs.'}</span></button>
   <button class="cta ghost" data-a="privacy">Privacy and your data</button><button class="cta ghost" data-a="feedback">Send feedback</button>
   <button class="cta ghost" data-a="errlog">${IC.alert} Error log${(typeof errList==='function'&&errList().length)?' ('+errList().length+')':''}</button>

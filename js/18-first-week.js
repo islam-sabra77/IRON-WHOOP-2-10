@@ -19,7 +19,8 @@ function fwCard(){if(!fwShow())return'';const L=fwItems(),n=L.filter(x=>x.ok).le
   ${L.map(x=>`<button class="fwi ${x.ok?'ok':''}" data-a="${x.ok?'fwnoop':x.a}" data-e=""><i>${x.ok?'✓':''}</i><div><b>${esc(x.t)}</b><span>${esc(x.s)}</span></div></button>`).join('')}</div>`}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;
   if(a==='fwoff'){S.guide=S.guide||{};S.guide.off=1;save();rerender();toast('Guide hidden. Search for anything with the magnifier')}
-  if(a==='fwhome')openSheet(`<h4 class="disp">Add IRON to your Home Screen</h4><ol style="font-size:15px;line-height:1.6;padding-left:20px"><li><b>iPhone (Safari):</b> tap the Share button, then <b>Add to Home Screen</b>.</li><li><b>Android (Chrome):</b> tap the ⋮ menu, then <b>Install app</b>.</li><li>Open IRON from the new icon. It works offline and can send alerts.</li></ol><button class="cta ghost" data-a="close">Got it</button>`);
+  if(a==='fwhome'&&typeof instSheet==='function')instSheet();
+  else if(a==='fwhome')openSheet(`<h4 class="disp">Add IRON to your Home Screen</h4><ol style="font-size:15px;line-height:1.6;padding-left:20px"><li><b>iPhone (Safari):</b> tap the Share button, then <b>Add to Home Screen</b>.</li><li><b>Android (Chrome):</b> tap the ⋮ menu, then <b>Install app</b>.</li><li>Open IRON from the new icon. It works offline and can send alerts.</li></ol><button class="cta ghost" data-a="close">Got it</button>`);
   if(a==='fwtrain'){UI.tab='train';rerender();window.scrollTo(0,0)}
   if(a==='fwgoal'){UI.tab='goals';rerender();window.scrollTo(0,0)}
 });

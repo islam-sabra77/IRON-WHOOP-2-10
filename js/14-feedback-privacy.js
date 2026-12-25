@@ -7,7 +7,7 @@ function feedbackSheet(){UI.fb=UI.fb||{kind:'idea'};openSheet(`<h4 class="disp">
   <button class="cta u-c-upper" data-a="fbsend">Send</button><button class="cta ghost" data-a="close">Cancel</button>`)}
 function privacySheet(){const so=typeof syncOn==='function'&&syncOn();openSheet(`<h4 class="disp">Privacy and your data</h4>
   <p class="u-fs-14">Your plan, logs and body data live on this phone. Nothing is sold or shared.</p>
-  <ul class="pvl"><li><b>Cloud backup</b> ${so?'is on. It is encrypted on your phone first, so the server can’t read it.':'is off.'}</li>
+  <ul class="pvl"><li><b>Cloud backup</b> ${so?(typeof acct==='function'&&acct()?'is on. It is encrypted on your phone first. Your account keeps a locked copy of the key so a sign-in or password reset can restore it.':'is on. It is encrypted on your phone first, so the server can’t read it.'):'is off.'}</li>${typeof acct==='function'&&acct()?`<li><b>Your account</b> (${esc(acct().username)}) stores your username, email, a scrambled form of your password and when you last signed in. Delete it from Cloud backup, Account.</li>`:''}
   <li><b>WHOOP</b> ${S.whoop&&S.whoop.connected?'is connected. IRON reads recovery, sleep and workouts only.':'is not connected.'}</li>
   <li><b>InBody photos</b> are read once to fill in your numbers, then discarded.</li>
   <li><b>Reminders and alerts</b> store only the notification text and time until it is sent.</li></ul>

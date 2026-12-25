@@ -38,6 +38,7 @@ function tourDraw() {
   <h4 class="disp">${esc(tourL(s.t))}</h4><p class="u-fs-15">${esc(tourL(s.p))}</p>
   <ul class="tourlist">${s.b.map((x) => `<li>${esc(tourL(x))}</li>`).join('')}</ul>
   ${s.go ? `<button class="cta ghost u-m-0-0-8" data-a="tourgo" data-v="${s.go}">${esc(LA('Show me', 'أرني'))} ›</button>` : ''}
+  ${s.last && typeof instNeeded === 'function' && instNeeded() ? `<button class="cta ghost u-m-0-0-8" data-a="instopen">${esc(LA('How to add IRON to your Home Screen', 'كيف تضيف IRON إلى الشاشة الرئيسية'))} ›</button>` : ''}
   <div class="tourdots" aria-hidden="true">${TOUR.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
   <div class="grid2">${i ? `<button class="cta ghost u-m-0" data-a="tourback">‹ ${esc(LA('Back', 'السابق'))}</button>` : '<span></span>'}${s.last ? `<button class="cta u-m-0" data-a="tourstart">${esc(LA('Start today\u2019s session', 'ابدأ جلسة اليوم'))}</button>` : `<button class="cta u-m-0" data-a="tournext">${esc(LA('Next', 'التالي'))} ›</button>`}</div></div>`);
 }
