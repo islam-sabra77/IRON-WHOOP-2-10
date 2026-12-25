@@ -5,6 +5,7 @@ function fwItems(){
   const alertsOn=typeof Notification!=='undefined'&&Notification.permission==='granted';
   return[
     {k:'plan',ok:!!S.prof,t:'Build your plan',s:'Answer the quick questions',a:'obopen'},
+    {k:'tour',ok:!!S.tourSeen,t:'Take the app tour',s:'One minute on the key features and how to start',a:'tour'},
     {k:'home',ok:!!standalone,t:'Add IRON to your Home Screen',s:'Share → Add to Home Screen. Needed for alerts on iPhone',a:'fwhome'},
     {k:'alerts',ok:alertsOn,t:'Turn on rest-timer alerts',s:'So the timer rings with the phone locked',a:'pushon'},
     {k:'first',ok:Object.keys(S.done||{}).some(d=>S.done[d]),t:'Finish your first session',s:'Log sets as you go; IRON suggests weights next time',a:'fwtrain'},

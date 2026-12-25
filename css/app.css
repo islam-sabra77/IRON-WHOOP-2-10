@@ -900,3 +900,14 @@ textarea[data-in="ob"]{width:100%;font:inherit;padding:10px;border-radius:12px;b
 /* easy versus hard cardio (34-coaching.js) */
 .tidbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:8px 0 2px;background:var(--sf2)}
 .tidbar i{display:block;height:100%}
+/* app tour (35-tour.js) */
+.tour .tourtop{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px}
+.tour .tourart{width:76px;height:76px;border-radius:22px;display:grid;place-items:center;margin:6px auto 12px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.tour .tourart svg{width:40px;height:40px}
+.tour h4{text-align:center;margin:0 0 6px}
+.tour>p{text-align:center;margin:0 0 10px}
+.tourlist{margin:0 0 14px;padding:0 0 0 20px;font-size:15px;line-height:1.5}
+.tourlist li{margin:0 0 6px}
+.tourdots{display:flex;justify-content:center;gap:6px;margin:4px 0 12px}
+.tourdots i{width:7px;height:7px;border-radius:50%;background:var(--ln)}
+.tourdots i.on{background:var(--upper);width:18px;border-radius:4px}
