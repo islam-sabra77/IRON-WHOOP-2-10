@@ -1,12 +1,12 @@
 // IRON service worker: the app opens and works without a connection.
 // App files are network-first (always fresh when online) with the cache as the offline fallback.
 // API calls are never cached. Exercise thumbnails and fonts are cached as you view them.
-const VERSION = 'iron-2026-12-25-1';
+const VERSION = 'iron-2026-12-25-2';
 const SHELL = [
   './', 'index.html', 'css/app.css',
   'js/00-intro.js', 'js/01-data-exercises-plan-generator.js', 'js/02-questionnaire-periodization-whoop.js', 'js/03-home-train-share.js',
   'js/04-plan-travel-whoop-inbody.js', 'js/05-progress-builder-coaching.js', 'js/06-supplement-guide.js',
-  'js/07-supps-habits-videos-sync.js', 'js/08-timer-helpers-display-actions.js', 'js/09-errors.js', 'js/10-goals-nutrition.js', 'js/11-push.js', 'js/12-injuries.js', 'js/13-search.js', 'js/14-feedback-privacy.js', 'js/15-charts.js', 'js/16-muscles-evidence.js', 'js/17-coach-share.js', 'js/18-first-week.js', 'js/19-arabic.js', 'js/20-home.js', 'js/21-activities.js', 'js/22-mobility.js', 'js/23-awards.js', 'js/24-nutrition.js', 'js/25-recovery.js', 'js/26-skills.js', 'js/27-why.js', 'js/28-coach.js', 'js/29-whoop-claude.js', 'js/30-ask.js', 'js/31-missed.js', 'js/32-intake.js', 'js/33-coach-mode.js', 'js/34-coaching.js', 'js/35-tour.js', 'js/36-account.js', 'js/37-install.js', 'js/99-boot.js',
+  'js/07-supps-habits-videos-sync.js', 'js/08-timer-helpers-display-actions.js', 'js/09-errors.js', 'js/10-goals-nutrition.js', 'js/11-push.js', 'js/12-injuries.js', 'js/13-search.js', 'js/14-feedback-privacy.js', 'js/15-charts.js', 'js/16-muscles-evidence.js', 'js/17-coach-share.js', 'js/18-first-week.js', 'js/19-arabic.js', 'js/20-home.js', 'js/21-activities.js', 'js/22-mobility.js', 'js/23-awards.js', 'js/24-nutrition.js', 'js/25-recovery.js', 'js/26-skills.js', 'js/27-why.js', 'js/28-coach.js', 'js/29-whoop-claude.js', 'js/30-ask.js', 'js/31-missed.js', 'js/32-intake.js', 'js/33-coach-mode.js', 'js/34-coaching.js', 'js/35-tour.js', 'js/36-account.js', 'js/37-install.js', 'js/38-layout.js', 'js/99-boot.js',
   'manifest.webmanifest', 'icon-512.png', 'apple-touch-icon.png', 'privacy.html', 'terms.html', 'img/logo.svg', 'img/logo-white.svg', 'img/icon.svg', 'img/favicon-64.png', 'img/icon-192.png',
 ];
 const EXTERNAL = ['i.ytimg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];

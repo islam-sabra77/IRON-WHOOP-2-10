@@ -39,7 +39,7 @@ document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a="setj
 /* ---------- TERMS: agreed on the first setup screen; existing users are asked once ---------- */
 const TERMS_V=1;
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el||!el.closest('#onb'))return;
-  if(['obnext','obquick','obskip','obfinish','pksignin','oblink'].includes(el.dataset.a)&&!(S.terms&&S.terms.v>=TERMS_V)){S.terms={v:TERMS_V,at:todayS()};save()}});
+  if(['obnext','obquick','obskip','obfinish','pksignin','oblink','obstart','acctsignup','acctsignin'].includes(el.dataset.a)&&!(S.terms&&S.terms.v>=TERMS_V)){S.terms={v:TERMS_V,at:todayS()};save()}});
 function termsCheck(){if(FRESH||(S.terms&&S.terms.v>=TERMS_V))return;
   openSheet(`<h4 class="disp">Before you train</h4><p class="u-fs-15">IRON gives general fitness, recovery and supplement guidance. It is <b>not medical advice</b>. Check with a doctor before a new program or supplement, and stop if you feel chest pain, dizziness or sharp pain.</p>
   <p class="muted u-fs-14">Please read and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a>. You must be 16 or older.</p>

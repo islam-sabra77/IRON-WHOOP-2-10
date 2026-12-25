@@ -55,7 +55,7 @@ const ACCT_ERR = {
 };
 const acctErr = (e) => { const m = ACCT_ERR[e && e.code]; return m ? LA(m[0], m[1]) : LA('Something went wrong. Check your connection and try again.', 'حدث خطأ. تحقق من اتصالك وحاول مجددًا.'); };
 const aval = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
-function acctBusy(on) { document.querySelectorAll('#panel [data-acct-go]').forEach((b) => { b.disabled = on; }); }
+function acctBusy(on) { document.querySelectorAll('#panel [data-acct-go], #onb [data-acct-go]').forEach((b) => { b.disabled = on; }); }
 function acctMsg(t, ok) { const el = document.getElementById('acctmsg'); if (el) { el.textContent = t || ''; el.className = 'note u-mt-8 ' + (ok ? 'u-c-ok' : 'u-c-bad'); el.hidden = !t; } }
 const field = (id, label, type, ac, extra) => `<label class="fl2" for="${id}">${esc(label)}</label><input id="${id}" type="${type}" autocomplete="${ac}" autocapitalize="off" spellcheck="false" ${extra || ''}>`;
 const acctHasData = () => !!(S.logs && Object.keys(S.logs).length);
@@ -66,6 +66,9 @@ function acctSheet(view) {
   UI.av = view || UI.av || (a ? 'me' : 'signup');
   if (a && !['me', 'pw', 'del'].includes(UI.av)) UI.av = 'me';
   if (!a && ['me', 'pw', 'del'].includes(UI.av)) UI.av = 'signup';
+  const pg = !!(UI.ob && UI.ob.auth); // drawn as a full page on the first screen, not as a sheet
+  if (pg && UI.av === 'me') { obAuthDone(); return; }
+  if (pg) UI.ob.auth = UI.av;
   const v = UI.av, msg = '<div id="acctmsg" class="note u-mt-8" hidden></div>', back = `<button class="cta ghost" data-a="syncopen">${esc(LA('Back', 'رجوع'))}</button>`;
   let h = '';
   if (v === 'me') {
@@ -94,7 +97,7 @@ function acctSheet(view) {
     h = `${field('ainuser', LA('Username', 'اسم المستخدم'), 'text', 'username')}${field('ainpw', LA('Password', 'كلمة المرور'), 'password', 'current-password')}${msg}
     <button class="cta u-c-upper" data-a="acctin" data-acct-go>${esc(LA('Sign in', 'تسجيل الدخول'))}</button>
     <button class="linkbtn" style="display:block;margin:8px auto" data-a="acctview" data-v="forgot">${esc(LA('Forgot password?', 'نسيت كلمة المرور؟'))}</button>
-    <button class="linkbtn" style="display:block;margin:4px auto" data-a="acctview" data-v="signup">${esc(LA('New here? Create an account', 'جديد هنا؟ أنشئ حسابًا'))}</button>`;
+    ${pg ? '' : `<button class="linkbtn" style="display:block;margin:4px auto" data-a="acctview" data-v="signup">${esc(LA('New here? Create an account', 'جديد هنا؟ أنشئ حسابًا'))}</button>`}`;
   } else if (v === 'forgot') {
     h = `<p class="u-fs-14">${esc(LA('Enter your username or email. If there’s an account, we’ll email a code to reset the password.', 'أدخل اسم المستخدم أو البريد. إن وُجد حساب فسنرسل رمزًا لإعادة تعيين كلمة المرور.'))}</p>
     ${field('afid', LA('Username or email', 'اسم المستخدم أو البريد'), 'text', 'username')}${msg}
@@ -106,14 +109,15 @@ function acctSheet(view) {
     <button class="cta u-c-upper" data-a="acctreset" data-acct-go>${esc(LA('Reset and sign in', 'إعادة التعيين وتسجيل الدخول'))}</button>
     <button class="linkbtn" style="display:block;margin:8px auto" data-a="acctforgot" data-acct-go>${esc(LA('Send a new code', 'أرسل رمزًا جديدًا'))}</button>`;
   } else {
-    h = `<p class="u-fs-14">${esc(LA('Pick a username and password to sign in on any phone. Your logs, plan and WHOOP connection come with you.', 'اختر اسم مستخدم وكلمة مرور لتسجيل الدخول من أي هاتف. تنتقل معك سجلاتك وخطتك وربط WHOOP.'))}</p>
-    ${field('aupuser', LA('Username', 'اسم المستخدم'), 'text', 'username', 'maxlength="20"')}${field('aupemail', LA('Email (for your code and password resets)', 'البريد (للرمز وإعادة تعيين كلمة المرور)'), 'email', 'email', 'maxlength="254"')}
-    ${field('auppw', LA('Password (at least 10 characters)', 'كلمة المرور (10 أحرف على الأقل)'), 'password', 'new-password', 'minlength="10"')}${msg}
+    h = `${pg ? '' : `<p class="u-fs-14">`}${pg ? '' : esc(LA('Pick a username and password to sign in on any phone. Your logs, plan and WHOOP connection come with you.', 'اختر اسم مستخدم وكلمة مرور لتسجيل الدخول من أي هاتف. تنتقل معك سجلاتك وخطتك وربط WHOOP.'))}${pg ? '' : '</p>'}
+    ${field('aupuser', LA('Username', 'اسم المستخدم'), 'text', 'username', 'maxlength="20"')}${field('aupemail', pg ? LA('Email', 'البريد الإلكتروني') : LA('Email (for your code and password resets)', 'البريد (للرمز وإعادة تعيين كلمة المرور)'), 'email', 'email', 'maxlength="254"')}
+    ${field('auppw', pg ? LA('Password', 'كلمة المرور') : LA('Password (at least 10 characters)', 'كلمة المرور (10 أحرف على الأقل)'), 'password', 'new-password', 'minlength="10"' + (pg ? ` placeholder="${esc(LA('At least 10 characters', '10 أحرف على الأقل'))}"` : ''))}${msg}
     <button class="cta u-c-upper" data-a="acctup" data-acct-go>${esc(LA('Create account', 'إنشاء حساب'))}</button>
     <p class="muted u-fs-12 u-m-4-0-0">${esc(LA('This turns on cloud backup. We email you a code to confirm the address.', 'يفعّل هذا النسخ الاحتياطي السحابي. نرسل لك رمزًا لتأكيد البريد.'))}</p>
-    <button class="linkbtn" style="display:block;margin:8px auto" data-a="acctview" data-v="signin">${esc(LA('Already have an account? Sign in', 'لديك حساب؟ سجّل الدخول'))}</button>`;
+    ${pg ? '' : `<button class="linkbtn" style="display:block;margin:8px auto" data-a="acctview" data-v="signin">${esc(LA('Already have an account? Sign in', 'لديك حساب؟ سجّل الدخول'))}</button>`}`;
   }
   const title = { me: ['Your account', 'حسابك'], pw: ['Change password', 'تغيير كلمة المرور'], del: ['Delete your account?', 'حذف حسابك؟'], verify: ['Check your email', 'تحقق من بريدك'], signin: ['Sign in', 'تسجيل الدخول'], forgot: ['Reset your password', 'إعادة تعيين كلمة المرور'], reset: ['Reset your password', 'إعادة تعيين كلمة المرور'], signup: ['Create your account', 'أنشئ حسابك'] }[v];
+  if (pg) { obAuthDraw(v, LA(title[0], title[1]), h); return; }
   openSheet(`<h4 class="disp">${esc(LA(title[0], title[1]))}</h4>${h}${back}`);
 }
 /* the line that goes on the cloud backup sheet and in Settings */
@@ -144,7 +148,7 @@ async function acctVerify() {
     const j = await acctPost('verify', { username: p.username, code });
     UI.apend = null; await acctSignedIn(j, null);
     toast(LA('Email confirmed. Your account is ready.', 'تم تأكيد البريد. حسابك جاهز.'));
-    if (typeof instNeeded === 'function' && instNeeded()) setTimeout(instSheet, 600); // next step on a phone: put IRON on the Home Screen
+    if (!UI.ob && typeof instNeeded === 'function' && instNeeded()) setTimeout(instSheet, 600); // next step on a phone: put IRON on the Home Screen
   } catch (e) { acctBusy(false); acctMsg(acctErr(e)); }
 }
 async function acctResend() {
@@ -226,7 +230,8 @@ async function acctKeepInStep() {
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a;
   if (a === 'acctopen') acctSheet(acct() ? 'me' : 'signup');
-  else if (a === 'acctsignin') { if (typeof closeOnboarding === 'function') closeOnboarding(); acctSheet('signin'); }
+  else if (a === 'acctsignin') { if (UI.ob && UI.fresh && typeof obAuth === 'function') obAuth('signin'); else { if (typeof closeOnboarding === 'function') closeOnboarding(); acctSheet('signin'); } }
+  else if (a === 'acctsignup') { if (UI.ob && typeof obAuth === 'function') obAuth('signup'); else acctSheet('signup'); }
   else if (a === 'acctview') acctSheet(el.dataset.v);
   else if (a === 'acctup') acctSignUp();
   else if (a === 'acctverify') acctVerify();
@@ -240,4 +245,4 @@ document.addEventListener('click', (ev) => {
 });
 acctStatus().then(() => { if (!acctOn()) return; setTimeout(acctKeepInStep, 3000);
   // the first questionnaire screen may have been drawn before the server answered: draw it again with the sign-in link
-  if (UI.ob && UI.ob.step === 0 && typeof drawOb === 'function' && !document.querySelector('#onb [data-a="acctsignin"]')) drawOb(); });
+  if (UI.ob && UI.ob.land && typeof drawOb === 'function' && !document.querySelector('#onb [data-a="acctsignin"]')) drawOb(); });

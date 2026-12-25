@@ -17,6 +17,7 @@ test('the full setup asks the new questions and can build the plan with AI', asy
   });
   await page.goto('/index.html');
   await expect(page.locator('#onb')).toBeVisible();
+  await page.click('#onb [data-a="obstart"]'); // first screen: continue without an account
   await page.click('#onb [data-a="obnext"]'); // welcome
   const seen = [];
   for (let i = 0; i < 20; i++) {
@@ -55,6 +56,7 @@ test('no AI plan for an unanswered health check, and the plan starts at beginner
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/index.html');
   await expect(page.locator('#onb')).toBeVisible();
+  await page.click('#onb [data-a="obstart"]'); // first screen: continue without an account
   await page.evaluate(() => { UI.ob.step = OB_STEPS.indexOf('health'); drawOb(); });
   await page.click('#onb [data-a="obtog"][data-f="health"][data-v="bp"]');
   await expect(page.locator('#onb .note')).toContainText('check with your doctor');

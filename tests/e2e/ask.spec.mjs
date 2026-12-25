@@ -1,10 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { openApp, noErrors } from './helpers.mjs';
+// The API is mocked with context.route: once IRON's service worker controls the page, page.route can miss its requests.
 
 test('Ask about my training sends numbers and the question, never notes, and keeps the chat on the phone', async ({ page }) => {
   await openApp(page);
   let sent = null;
-  await page.route('**/api/ask', async (route) => {
+  await page.context().route('**/api/ask', async (route) => {
     sent = JSON.parse(route.request().postData());
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, answer: 'Your recovery averaged 61%.\nKeep sleeping 8 hours.' }) });
   });
@@ -33,7 +34,7 @@ test('Ask about my training sends numbers and the question, never notes, and kee
 
 test('Ask about my training explains a daily limit', async ({ page }) => {
   await openApp(page);
-  await page.route('**/api/ask', (route) => route.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'limit' }) }));
+  await page.context().route('**/api/ask', (route) => route.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'limit' }) }));
   await page.evaluate(() => { UI.tab = 'more'; rerender(); });
   await page.click('[data-a="ask"]');
   await page.locator('[data-a="askidea"]').first().click();
