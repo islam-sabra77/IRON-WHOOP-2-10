@@ -149,7 +149,8 @@ new MutationObserver(ms=>{if(!S||!S.prefs)return;for(const m of ms)m.addedNodes.
 
 /* ---------- actions ---------- */
 function rerender(){HISTCACHE=null;INJCACHE={};PHC={};if(typeof homeChrome==='function')homeChrome();WICACHE={};renderTop();renderTabs();const R2={home:renderHome,train:renderTrain,whoop:renderWhoop,travel:renderTravel,plan:renderPlan,build:renderBuild,progress:renderProgress,supps:renderSupps,habits:renderHabits,more:renderMore,goals:typeof renderGoals==='function'?renderGoals:renderMore,food:typeof renderFood==='function'?renderFood:renderMore,awards:typeof renderAwards==='function'?renderAwards:renderMore};(R2[UI.tab]||renderHome)();if(typeof awardsAfter==='function')try{awardsAfter()}catch(e){/* badges never block a screen */}
-  const v=document.getElementById('view');if(MORE_TABS.includes(UI.tab)&&UI.tab!=='more')v.insertAdjacentHTML('afterbegin',`<button class="backlink" data-a="tab" data-v="more">${IC.back}<span>More</span></button>`);
+  const v=document.getElementById('view');if(UI.tab!=='more'&&!tabBar().includes(UI.tab)&&(MORE_TABS.includes(UI.tab)||TAB_POOL[UI.tab]))v.insertAdjacentHTML('afterbegin',`<button class="backlink" data-a="tab" data-v="more">${IC.back}<span>More</span></button>`);
+  if(typeof foldApply==='function')try{foldApply()}catch(e){/* folding never blocks a screen */}
   if(UI.lastTab!==UI.tab){v.classList.remove('fadein');void v.offsetWidth;v.classList.add('fadein');UI.lastTab=UI.tab}}
 function markStart(d){const l=L(d);if(!l._t0){l._t0=Date.now();askAlerts()}if(d===todayS())wakeOn()}
 function checkComplete(d){const u=units(d);if(pctOf(u)>=1&&!S.done[d]){S.done[d]={t:Date.now()};save();wakeOff();UI.fx=null;rerender();finishSheet(d);return true}return false}
@@ -255,6 +256,13 @@ document.addEventListener('click',ev=>{
   case'obclose':closeOnboarding();break;
   case'oblink':{const c=window.prompt('Paste the sync code from your other phone (Settings → Cloud backup):','');if(c)syncLink(c);break}
   case'obquick':obQuick();break;
+  case'tabsedit':tabsSheet();break;
+  case'foldpref':S.prefs.fold=S.prefs.fold===false?{}:false;save();rerender();toast(S.prefs.fold===false?LA('Long pages now show fully open','تظهر الصفحات الطويلة الآن مفتوحة بالكامل'):LA('Long pages now fold into sections','تُطوى الصفحات الطويلة الآن إلى أقسام'));break;
+  case'tabpick':tabPick(el.dataset.v);break;
+  case'tabreset':delete S.prefs.tabs;save();renderTabs();tabsSheet();toast(LA('Back to Home, Train, Progress, Body and More','عادت الرئيسية والتمرين والتقدّم والجسم والمزيد'));break;
+  case'fold':foldToggle(el.closest('.card'));break;
+  case'obstart':if(UI.ob){UI.ob.land=false;UI.ob.auth=null;UI.ob.step=0;drawOb()}break;
+  case'obland':if(UI.ob){UI.ob.auth=null;UI.ob.land=true;drawOb()}break;
   case'obskip':closeOnboarding();UI.fresh=false;save();toast('Using the sample plan. Build your own anytime in Settings.');if(typeof tourMaybe==='function')setTimeout(tourMaybe,2600);break;
   case'obrestore':if(window.confirm('Go back to your previous plan? Your logs stay.'))restorePlan();break;
   case'obback':UI.ob.step=Math.max(0,UI.ob.step-1);if(OB_STEPS[UI.ob.step]==='suppq'&&UI.ob.a.supps!=='quiz')UI.ob.step--;drawOb();break;

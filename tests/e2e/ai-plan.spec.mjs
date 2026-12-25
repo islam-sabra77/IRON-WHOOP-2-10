@@ -17,6 +17,7 @@ test('the full setup asks the new questions and can build the plan with AI', asy
   });
   await page.goto('/index.html');
   await expect(page.locator('#onb')).toBeVisible();
+  await page.click('#onb [data-a="obstart"]'); // first screen: continue without an account
   await page.click('#onb [data-a="obnext"]'); // welcome
   const seen = [];
   for (let i = 0; i < 20; i++) {

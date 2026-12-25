@@ -4,6 +4,7 @@ test('quick start builds a plan in a few taps and the first-week guide appears',
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
   await expect(page.locator('#onb')).toBeVisible();
+  await page.click('[data-a="obstart"]');
   await page.click('[data-a="obquick"]');
   const steps = [];
   for (let i = 0; i < 8; i++) {

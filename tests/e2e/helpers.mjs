@@ -7,6 +7,8 @@ export async function openApp(page) {
   page.on('dialog', (d) => d.accept(d.type() === 'prompt' ? (globalThis.__promptAnswer || '') : undefined));
   await page.goto('/index.html');
   await page.click('[data-a="obskip"]');
+  // pages open fully in these tests (folding into sections has its own test in opening.spec)
+  await page.evaluate(() => { S.prefs.fold = false; save(); rerender(); });
   page.__errors = errors;
   return errors;
 }

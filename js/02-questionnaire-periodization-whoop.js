@@ -6,15 +6,20 @@ const OB_STEPS=['welcome','about','health','goal','exp','background','schedule',
 function obFull(){OB_STEPS.length=0;OB_FULL.forEach(x=>OB_STEPS.push(x))}
 function obQuick(){OB_STEPS.length=0;OB_QUICK.forEach(x=>OB_STEPS.push(x));UI.ob.quick=true;if(UI.fresh){UI.ob.a.supps='starter';UI.ob.a.habits='starter'}UI.ob.step=1;drawOb()}
 function obDefaults(){const p=S.prof&&S.prof.ans;return p?JSON.parse(JSON.stringify(p)):{name:'',age:'',weight:'',goal:'muscle',exp:1,days:[0,1,3,4],longDay:6,len:60,weeks:12,start:addD(sunOf(todayS()),8),equip:'gym',cardio:'walk',inj:[],skills:[],skillMode:'section',skillMins:10,side:'none',pushups:'',squats:'',plank:'',toe:2,overhead:3,deepsq:3,balL:'',balR:'',supps:UI.fresh?'quiz':'keep',habits:UI.fresh?'starter':'keep'}}
-function openOnboarding(){obFull();UI.ob={step:UI.fresh?0:1,a:obDefaults()};drawOb();document.getElementById('onb').classList.remove('hide');document.body.style.overflow='hidden'}
+function openOnboarding(){obFull();UI.ob={step:UI.fresh?0:1,a:obDefaults(),land:!!UI.fresh};drawOb();document.getElementById('onb').classList.remove('hide');document.body.style.overflow='hidden'}
 function closeOnboarding(){document.getElementById('onb').classList.add('hide');document.body.style.overflow='';UI.ob=null}
-const ch=(f,v,label,sub,multi)=>{const a=UI.ob.a;const on=multi?(a[f]||[]).includes(v):a[f]==v;return`<button class="obopt ${on?'on':''}" data-a="${multi?'obtog':'obpick'}" data-f="${f}" data-v="${v}"><b>${label}</b>${sub?`<span>${sub}</span>`:''}</button>`};
+/* an answer box: a leading emoji or icon goes in its own tile, so every box lines up the same way */
+const OB_IC=/^((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D|\p{Extended_Pictographic}|\p{Emoji_Modifier})*|<svg[\s\S]*?<\/svg>)\s*/u;
+const ch=(f,v,label,sub,multi)=>{const a=UI.ob.a;const on=multi?(a[f]||[]).includes(v):a[f]==v;const m=String(label).match(OB_IC);const ic=m?m[1]:'',tx=m?String(label).slice(m[0].length):label;
+  return`<button class="obopt ${on?'on':''} ${ic?'hasic':''}" data-a="${multi?'obtog':'obpick'}" data-f="${f}" data-v="${v}" aria-pressed="${on}">${ic?`<i class="obic" aria-hidden="true">${ic}</i>`:''}<span class="obtx"><b>${tx}</b>${sub?`<small>${sub}</small>`:''}</span><i class="obck" aria-hidden="true"></i></button>`};
 const inp=(f,label,ph,type,unit)=>`<label class="fl2">${label}</label><div class="obin"><input type="${type||'text'}" ${type==='number'?'inputmode="decimal"':''} data-in="ob" data-f="${f}" value="${esc(UI.ob.a[f]??'')}" placeholder="${ph||''}">${unit?`<em>${unit}</em>`:''}</div>`;
 function drawOb(){
   const st=OB_STEPS[UI.ob.step],a=UI.ob.a,n=OB_STEPS.length;let h='';
-  const head=(t,s)=>`<div class="obbar"><span style="width:${Math.round(UI.ob.step/(n-1)*100)}%"></span></div><h2 class="disp obh">${t}</h2>${s?`<p class="sub">${s}</p>`:''}`;
-  if(st==='welcome')h=`<div class="obwelcome"><img src="img/logo.svg" alt="IRON" class="obwm wm-l"><img src="img/logo-white.svg" alt="" class="obwm wm-d"><h2 class="disp obh u-fs-44">Your training, built around you</h2><p class="sub u-fs-16">Answer a few questions and do 7 quick self-tests (about 5 minutes). IRON then builds a progressive plan from ${EXDB_COUNT} exercises, matched to your goal, equipment, schedule and any injuries.</p>
-    <div class="obfeat"><span>🎯 Goal-based program</span><span>🎥 Video for every move</span><span>📈 Progresses every 6 weeks</span><span>⌚ Adjusts to WHOOP</span></div><button class="cta ghost obquick" data-a="obquick"><b>Quick start · 1 minute</b><br><span class="muted u-fs-13 u-fw-500">Just goal, days, equipment and injuries. Skip the self-tests.</span></button></div>`;
+  const head=(t,s)=>`<div class="obtop"><span class="obstep">${LA('Step','الخطوة')} ${UI.ob.step} ${LA('of','من')} ${n-1}</span></div><div class="obbar"><span style="width:${Math.round(UI.ob.step/(n-1)*100)}%"></span></div><h2 class="disp obh">${t}</h2>${s?`<p class="sub obsub">${s}</p>`:''}`;
+  if(UI.ob.land){obLanding();return}
+  if(UI.ob.auth)return;
+  if(st==='welcome')h=`<div class="obwelcome"><img src="img/logo.svg" alt="IRON" class="obwm wm-l"><img src="img/logo-white.svg" alt="" class="obwm wm-d"><span class="obeyebrow">${LA('About 5 minutes','نحو 5 دقائق')}</span><h2 class="disp obh obh-xl">${LA('Your training, built around you','تمرينك، مبني حولك')}</h2><p class="sub obsub">${LA(`Answer a few questions and do 7 quick self-tests. IRON then builds a progressive plan from ${EXDB_COUNT} exercises, matched to your goal, equipment, schedule and any injuries.`,`أجب عن بعض الأسئلة وقم بـ 7 اختبارات ذاتية سريعة. ثم تبني IRON خطة متدرجة من ${EXDB_COUNT} تمرينًا تناسب هدفك ومعداتك وجدولك وأي إصابات.`)}</p>
+    <div class="obfeat">${[['🎯',LA('Goal-based program','برنامج حسب هدفك')],['🎥',LA('Video for every move','فيديو لكل حركة')],['📈',LA('Progresses every 6 weeks','يتطور كل 6 أسابيع')],['⌚',LA('Adjusts to WHOOP','يتكيف مع WHOOP')]].map(([i,t])=>`<span><i aria-hidden="true">${i}</i><b>${t}</b></span>`).join('')}</div><button class="obquick" data-a="obquick"><i aria-hidden="true">⚡</i><span><b>${LA('Quick start · 1 minute','بداية سريعة · دقيقة واحدة')}</b><small>${LA('Just goal, days, equipment and injuries. Skip the self-tests.','فقط الهدف والأيام والمعدات والإصابات. تخطَّ الاختبارات الذاتية.')}</small></span><em aria-hidden="true">›</em></button></div>`;
   if(st==='about')h=head('About you','So IRON can personalize loads and advice.')+inp('name','Your name','e.g. Omar')+`<div class="grid2">${inp('age','Age','e.g. 34','number','years')}${inp('weight','Weight','e.g. 82','number','kg')}</div>`+(typeof obAboutMore==='function'?obAboutMore(ch,inp):'');
   if(st==='goal')h=head('Main goal','Pick the one that matters most right now.')+ch('goal','muscle','💪 Build muscle','More size and shape, steady strength gains')+ch('goal','strength',''+IC.plate+' Get stronger','Heavier lifts, lower reps on the main moves')+ch('goal','fat','🔥 Lose fat','Keep muscle, add a bit more cardio')+ch('goal','health','❤️ Health and fitness','Feel good, move well, stay consistent');
   if(st==='exp')h=head('Training experience','How long have you trained with weights consistently?')+ch('exp',1,'Beginner','Less than 6 months, or coming back after a long break')+ch('exp',2,'Intermediate','6 months to 3 years, comfortable with the main lifts')+ch('exp',3,'Advanced','3+ years of structured training');
@@ -47,9 +52,40 @@ function drawOb(){
     ${typeof aiReviewHTML==='function'?aiReviewHTML(a):''}
     ${!UI.fresh?'<div class="note"><b>This replaces your current program</b> from the start date. Your logs, WHOOP and history stay, and you can restore the previous plan in Settings.</div>':''}`}
   const last=UI.ob.step===n-1,first=UI.ob.step===0;
-  document.getElementById('onb').innerHTML=`<div class="obwrap">${h}<div class="obnav" style="${first&&UI.fresh?'grid-template-columns:1fr':''}">${first?(UI.fresh?'':'<button class="cta ghost" data-a="obclose">Cancel</button>'):`<button class="cta ghost" data-a="obback">Back</button>`}<button class="cta u-c-upper" data-a="${last?'obfinish':'obnext'}">${first?'Start':last?'Build my plan':'Next'}</button></div>${first&&UI.fresh?'<button class="linkbtn" style="display:block;margin:10px auto 0" data-a="obskip">Skip and use the sample plan</button>'+(typeof acctOn==='function'&&acctOn()?'<button class="linkbtn" style="display:block;margin:6px auto 0" data-a="acctsignin">'+LA('Have an account? Sign in','لديك حساب؟ سجّل الدخول')+'</button>':'')+'<button class="linkbtn" style="display:block;margin:6px auto 0" data-a="pksignin">Already use IRON? Sign in with passkey</button><button class="linkbtn" style="display:block;margin:6px auto 0" data-a="oblink">Restore with your sync code</button>':''}${first?'<p class="obterms">By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> and confirm you are 16 or older. IRON gives general fitness guidance, not medical advice.</p>':''}</div>`;
-  document.getElementById('onb').scrollTop=0;
+  const onb=document.getElementById('onb');onb.classList.remove('onb-dark');
+  onb.innerHTML=`<div class="obwrap">${h}<div class="obnav">${first?(UI.fresh?(typeof acct==='function'&&acct()?'':`<button class="cta ghost" data-a="obland">${LA('Back','رجوع')}</button>`):'<button class="cta ghost" data-a="obclose">Cancel</button>'):`<button class="cta ghost" data-a="obback">${LA('Back','رجوع')}</button>`}<button class="cta u-c-upper" data-a="${last?'obfinish':'obnext'}">${first?LA('Start full setup','ابدأ الإعداد الكامل'):last?'Build my plan':'Next'}</button></div>${first&&!UI.fresh?'<p class="obterms">By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> and confirm you are 16 or older. IRON gives general fitness guidance, not medical advice.</p>':''}</div>`;
+  onb.scrollTop=0;
 }
+/* ---------- the first screen a new person sees: sign up, sign in, or just start ---------- */
+const OB_TERMS=()=>`<p class="obterms">${LA('By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> and confirm you are 16 or older. IRON gives general fitness guidance, not medical advice.','بالمتابعة فإنك توافق على <a href="terms.html" target="_blank" rel="noopener">شروط الاستخدام</a> و<a href="privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a> وتؤكد أن عمرك 16 عامًا أو أكثر. تقدم IRON إرشادات لياقة عامة، وليست نصيحة طبية.')}</p>`;
+function obLanding(){
+  const on=typeof acctOn==='function'&&acctOn(),onb=document.getElementById('onb');onb.classList.add('onb-dark');
+  onb.innerHTML=`<div class="lp"><div class="lp-glow" aria-hidden="true"></div><div class="lp-glow lp-glow2" aria-hidden="true"></div>
+  <div class="lp-head"><img src="img/logo-white.svg" alt="IRON" class="lp-logo"></div>
+  <div class="lp-hero"><h1 class="disp lp-title">${LA('Train with your recovery','تمرّن حسب تعافيك')}</h1>
+    <p class="lp-sub">${LA('A training plan built around you, adjusted every day to how recovered you are.','خطة تمرين مبنية حولك، تتعدل كل يوم حسب مستوى تعافيك.')}</p>
+    <div class="lp-pills"><span>🎯 ${LA('Your goal','هدفك')}</span><span>⌚ WHOOP</span><span>🎥 ${LA('Video for every move','فيديو لكل حركة')}</span></div></div>
+  <div class="lp-actions">${on?`<button class="cta lp-primary" data-a="acctsignup">${LA('Create account','إنشاء حساب')}</button><button class="cta lp-second" data-a="acctsignin">${LA('Sign in','تسجيل الدخول')}</button><button class="lp-link" data-a="obstart">${LA('Continue without an account','المتابعة بدون حساب')}</button>`
+    :`<button class="cta lp-primary" data-a="obstart">${LA('Get started','ابدأ')}</button>`}
+    <div class="lp-alt"><span>${LA('Other ways in','طرق أخرى')}</span><button data-a="pksignin">${LA('Passkey','مفتاح المرور')}</button><button data-a="oblink">${LA('Sync code','رمز المزامنة')}</button><button data-a="obskip">${LA('Try the sample plan','جرّب الخطة النموذجية')}</button></div>
+    ${OB_TERMS()}</div></div>`;
+  onb.scrollTop=0;
+}
+/* the sign-up and sign-in forms as a full page inside the setup screen (the account code draws the form) */
+function obAuth(view){if(!UI.ob)return;UI.ob.land=false;UI.ob.auth=view;acctSheet(view)}
+function obAuthDraw(v,title,body){
+  const onb=document.getElementById('onb');onb.classList.add('onb-dark');
+  const tabs=v==='signup'||v==='signin';
+  const lead={signup:LA('Sign in on any phone and keep your logs, plan and WHOOP with you.','سجّل الدخول من أي هاتف واحتفظ بسجلاتك وخطتك وربط WHOOP.'),signin:LA('Welcome back. Your plan and logs come with you.','مرحبًا بعودتك. تنتقل معك خطتك وسجلاتك.')}[v]||'';
+  onb.innerHTML=`<div class="lp lp-auth"><div class="lp-glow" aria-hidden="true"></div>
+  <div class="lp-head lp-head-row"><button class="lp-backbtn" data-a="obland" aria-label="${LA('Back','رجوع')}">‹</button><img src="img/logo-white.svg" alt="IRON" class="lp-logo lp-logo-sm"><span></span></div>
+  <div class="lp-authhead"><h1 class="disp lp-title lp-title-md">${esc(title)}</h1>${lead?`<p class="lp-sub">${lead}</p>`:''}</div>
+  <div class="auth-card">${tabs?`<div class="auth-seg" role="tablist"><button role="tab" class="${v==='signup'?'on':''}" aria-selected="${v==='signup'}" data-a="acctview" data-v="signup">${LA('Create account','إنشاء حساب')}</button><button role="tab" class="${v==='signin'?'on':''}" aria-selected="${v==='signin'}" data-a="acctview" data-v="signin">${LA('Sign in','تسجيل الدخول')}</button></div>`:''}${body}</div>
+  <button class="lp-link" data-a="obstart">${LA('Continue without an account','المتابعة بدون حساب')}</button></div>`;
+  onb.scrollTop=0;const f=onb.querySelector('.auth-card input');if(f&&!('ontouchstart' in window))f.focus();
+}
+/* signed in or confirmed from the setup screen: carry on to the questions (unless a backup already reloaded the app) */
+function obAuthDone(){if(!UI.ob)return;UI.ob.auth=null;UI.ob.land=false;UI.ob.step=0;drawOb()}
 function obFinish(){
   const a=UI.ob.a,P=buildPlan(a);
   if(!UI.fresh&&!S.planBackup)S.planBackup={map:clone(S.map),start:S.start,end:S.end,moves:clone(S.moves),ext:clone(S.ext),prof:clone(S.prof)};
