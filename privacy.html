@@ -9,8 +9,12 @@
 <p>IRON is run by [Owner name], based in [Country]. They decide how your data is used and are responsible for it. Contact: [contact email].</p>
 
 <h2>Cloud backup</h2>
-<p>If you turn on cloud backup, your data is encrypted on your phone with a key made from your private sync code before it is sent. The server stores only the encrypted copy and cannot read it. Passkeys keep your sync code wrapped in a second layer of encryption that only your passkey can open.</p>
+<p>If you turn on cloud backup, your data is encrypted on your phone with a key made from your private sync code before it is sent. The server stores only the encrypted copy and cannot read it, unless you also create an account (see Your account below). Passkeys keep your sync code wrapped in a second layer of encryption that only your passkey can open.</p>
 
+<h2>Your account</h2>
+<p>An account is optional. IRON works fully without one. If you create one, IRON stores your username, your email address, a scrambled (hashed) form of your password and the date you last signed in. Your password itself never reaches the server: your phone scrambles it before sending it.</p>
+<p>So that signing in on a new phone, or resetting a forgotten password, can bring your backup back, your account keeps one extra copy of your backup key. That copy is locked with a separate secret kept only in IRON's server settings, and it is opened only to give the key back to you when you sign in or reset your password. This means that, unlike a backup with no account, IRON's server could open your backup.</p>
+<p>IRON sends you emails only to confirm your address and to reset your password, through the email service Resend. Resend receives your email address and the message, nothing else. You can delete your account at any time in the app (Cloud backup, then Account, then Delete my account). This deletes your account, your cloud backup and your WHOOP connection.</p>
 <h2>WHOOP</h2>
 <p>When you connect WHOOP, IRON reads your recovery, heart rate variability, resting heart rate, sleep and workouts so it can adjust your training. Your WHOOP login is kept in a secure cookie in your own browser. You can disconnect at any time in Settings, which also revokes IRON's access in WHOOP.</p>
 <p>If you choose to add IRON's WHOOP connector to Claude (Settings, WHOOP, Use WHOOP in Claude chats), Claude reads the same WHOOP data through IRON when you ask about it in a chat. The connector only reads; it never changes anything in WHOOP. Anthropic's own privacy terms apply to those chats.</p>

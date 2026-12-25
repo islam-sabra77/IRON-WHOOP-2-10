@@ -13,7 +13,18 @@ Netlify → Site configuration → Environment variables:
 | `ANTHROPIC_API_KEY` | InBody reading, Arabic translations, meal-photo estimates, AI coach review | Without it those features turn themselves off. |
 | `OURA_CLIENT_ID`, `OURA_CLIENT_SECRET` | Oura connect | Create an app at cloud.ouraring.com/oauth/applications with redirect URI `https://<your site>/api/oura-callback`. Without them the Oura button explains it isn't set up yet. |
 | `AI_MONTHLY_CAP` | Cost control | Max paid AI calls per month across all users (default 3000). |
+| `ACCOUNT_SECRET` | User accounts | Any long random string (at least 16 characters, ideally 40 or more). It locks the account copy of each backup key. Set it once and never change it: changing it stops every account from signing in. Mark it as a secret. |
+| `RESEND_API_KEY` | Account emails (confirm the email, reset the password) | From resend.com after you verify trainiron.com there. Accounts stay hidden in the app until both this and `ACCOUNT_SECRET` are set. |
+| `MAIL_FROM` | Account emails (optional) | Sender shown in emails. Default `IRON <no-reply@trainiron.com>`. |
 | `ERROR_LOG_KEY` | Reading error reports and feedback | Any long random string. Open `https://<your-site>/admin.html` and enter it to see feedback and error reports by date. |
+
+## 1b. Account emails (Resend)
+
+1. Make a free account at resend.com (3,000 emails a month, 100 a day).
+2. In Resend, open Domains, add `trainiron.com`, and pick a region.
+3. Resend shows a few DNS records (MX, TXT for SPF and DKIM). Add each one in Cloudflare → trainiron.com → DNS, with the proxy (orange cloud) off for these records. Click Verify in Resend.
+4. In Resend, open API Keys, make a key with "Sending access" for trainiron.com, and paste it into Netlify as `RESEND_API_KEY`.
+5. Add `ACCOUNT_SECRET` in Netlify, then redeploy. Account sign-up appears in Settings → Your data → Account.
 
 ## 2. WHOOP (before other people connect)
 

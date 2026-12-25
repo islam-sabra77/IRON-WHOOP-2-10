@@ -471,3 +471,57 @@ test('coach link: one-time join, each side writes only its own box, either side 
   assert.equal((await call('DELETE', `id=${id}`, client)).status, 200);
   assert.equal((await call('GET', `id=${id}&box=plan`, coach)).status, 404);
 });
+
+test('accounts: sign up, confirm the email, sign in, reset the password, delete', async () => {
+  const mails = []; globalThis.__ironMail = async (m) => { mails.push(m); };
+  process.env.ACCOUNT_SECRET = 'unit-test-secret-0123456789';
+  const acc = await load('account.mjs');
+  let ip = 1; // a fresh visitor address per call keeps the per-visitor limit out of this test
+  const call = (step, body, session) => acc(new Request('http://x/api/account?step=' + step, { method: 'POST', headers: { 'x-nf-client-connection-ip': '198.51.100.' + (ip++ % 250), ...(session ? { 'x-iron-session': session } : {}) }, body: JSON.stringify(body || {}) }));
+  const v1 = 'a1'.repeat(32), v2 = 'b2'.repeat(32), sk = 'f'.repeat(64);
+  assert.equal((await (await call('status')).json()).enabled, true);
+  assert.equal((await call('signup', { username: 'x', email: 'a@b.co', verifier: v1, syncKey: sk })).status, 400);
+  assert.equal((await call('signup', { username: 'Admin', email: 'a@b.co', verifier: v1, syncKey: sk })).status, 409);
+  assert.equal((await call('signup', { username: 'Sara_1', email: 'Sara@Example.com', verifier: v1, syncKey: sk })).status, 200);
+  assert.equal(mails.length, 1); assert.equal(mails[0].to, 'sara@example.com'); assert.match(mails[0].code, /^\d{6}$/);
+  assert.equal((await call('signup', { username: 'sara_1', email: 'other@example.com', verifier: v1, syncKey: sk })).status, 409, 'username taken, any capitals');
+  assert.equal((await call('signup', { username: 'sara2', email: 'sara@example.com', verifier: v1, syncKey: sk })).status, 409, 'email taken');
+  // not confirmed yet: the right password says so, the wrong one doesn't
+  assert.equal((await call('login', { username: 'sara_1', verifier: v2 })).status, 401);
+  assert.equal((await call('login', { username: 'sara_1', verifier: v1 })).status, 403);
+  assert.equal((await call('verify', { username: 'sara_1', code: '000000' === mails[0].code ? '111111' : '000000' })).status, 400);
+  const ver = await (await call('verify', { username: 'sara_1', code: mails[0].code })).json();
+  assert.ok(ver.token); assert.equal(ver.username, 'Sara_1');
+  const me = await (await call('me', {}, ver.token)).json();
+  assert.equal(me.email, 'sara@example.com');
+  const li = await (await call('login', { username: 'SARA_1', verifier: v1 })).json();
+  assert.equal(li.syncKey, sk, 'sign-in hands back the sync code');
+  // the stored record holds neither the sync code nor the verifier in the clear
+  const st = globalThis.__ironStore('accounts'), raw = JSON.stringify(await Promise.all((await st.list()).blobs.map((x) => st.get(x.key))));
+  assert.ok(!raw.includes(sk) && !raw.includes(v1));
+  // reset by email
+  assert.equal((await call('reset-start', { id: 'nobody@example.com' })).status, 200, 'same answer for unknown emails');
+  assert.equal(mails.length, 1);
+  await call('reset-start', { id: 'sara@example.com' });
+  assert.equal(mails.length, 2); assert.equal(mails[1].kind, 'reset');
+  const rc = await (await call('reset-code', { id: 'sara@example.com', code: mails[1].code })).json();
+  assert.equal(rc.username, 'Sara_1');
+  const rf = await (await call('reset-finish', { ticket: rc.ticket, verifier: v2 })).json();
+  assert.equal(rf.syncKey, sk);
+  assert.equal((await call('reset-finish', { ticket: rc.ticket, verifier: v2 })).status, 400, 'a ticket works once');
+  assert.equal((await call('me', {}, ver.token)).status, 401, 'reset signs out other phones');
+  assert.equal((await call('login', { username: 'sara_1', verifier: v1 })).status, 401, 'old password stops working');
+  // change password and delete with the reset session
+  assert.equal((await call('password', { verifier: v2, next: v1 }, rf.token)).status, 200);
+  assert.equal((await call('delete', { verifier: v2 }, rf.token)).status, 401);
+  assert.equal((await call('delete', { verifier: v1 }, rf.token)).status, 200);
+  assert.equal((await call('me', {}, rf.token)).status, 401);
+  assert.equal((await call('signup', { username: 'sara_1', email: 'sara@example.com', verifier: v1, syncKey: sk })).status, 200, 'username and email are free again');
+  // lock after 5 wrong tries
+  for (let i = 0; i < 4; i++) assert.equal((await call('login', { username: 'sara_1', verifier: v2 })).status, 401);
+  assert.equal((await call('login', { username: 'sara_1', verifier: v2 })).status, 429);
+  assert.equal((await call('login', { username: 'sara_1', verifier: v1 })).status, 429, 'even the right password waits');
+  delete globalThis.__ironMail; delete process.env.ACCOUNT_SECRET;
+  assert.equal((await (await call('status')).json()).enabled, false);
+  assert.equal((await call('login', { username: 'sara_1', verifier: v1 })).status, 501);
+});
