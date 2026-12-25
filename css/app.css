@@ -1069,3 +1069,27 @@ html[dir="rtl"] .card.folded .foldbtn{transform:rotate(90deg)}
 #view .stat span{font-size:12.5px;line-height:1.3;display:block}
 #view .grid2{gap:8px}
 #view .ringwrap svg{max-width:84px;max-height:84px}
+
+/* questionnaire, round 2: titles that stand out, richer colors */
+#onb:not(.onb-dark){background:linear-gradient(180deg,color-mix(in srgb,var(--upper) 9%,var(--bg)) 0,var(--bg) 280px)}
+#onb .obstep{color:var(--upper)}
+#onb .obbar{background:color-mix(in srgb,var(--upper) 12%,var(--sf2))}
+#onb .obbar span{background:linear-gradient(90deg,#2F5BFF,#7B4DFF 70%,#FF6A13)}
+#onb .obh{color:var(--ink)}
+#onb .fl2{--mk:var(--upper);display:flex;align-items:center;gap:10px;font-size:19px;font-weight:850;color:var(--ink);margin:28px 0 12px}
+#onb .fl2::before{content:"";flex:none;width:6px;height:22px;border-radius:3px;background:var(--mk)}
+#onb .obwrap>label.fl2:nth-of-type(5n+2){--mk:var(--lower)}
+#onb .obwrap>label.fl2:nth-of-type(5n+3){--mk:var(--mob)}
+#onb .obwrap>label.fl2:nth-of-type(5n+4){--mk:var(--long)}
+#onb .obwrap>label.fl2:nth-of-type(5n+5){--mk:var(--cardio)}
+#onb .fl2:empty{display:none}
+#onb .obtest .fl2,#onb .grid2 .fl2,#onb .grid3 .fl2{font-size:15px;gap:0}
+#onb .obtest .fl2::before,#onb .grid2 .fl2::before,#onb .grid3 .fl2::before{display:none}
+#onb .obopt{border-color:color-mix(in srgb,var(--upper) 14%,var(--ln));box-shadow:0 2px 6px rgba(47,91,255,.06)}
+#onb .obrow .obopt.on,#onb .obday.on{background:linear-gradient(135deg,#2F5BFF,#5B4DFF);border-color:transparent;color:#fff;box-shadow:0 8px 18px rgba(47,91,255,.32)}
+#onb .obopt.on{border-color:var(--upper);background:color-mix(in srgb,var(--upper) 10%,var(--sf))}
+#onb .obopt.on .obck{background:linear-gradient(135deg,#2F5BFF,#5B4DFF);border-color:transparent}
+#onb .obnav .cta[data-a="obnext"],#onb .obnav .cta[data-a="obfinish"]{background:linear-gradient(135deg,#FF6A13,#FF8A3D);box-shadow:0 10px 24px rgba(255,106,19,.32)}
+#onb .obnav .cta.ghost{background:var(--sf);border:1.5px solid var(--ln)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #onb .obstep{color:#8EA6FF}}
+:root[data-theme="dark"] #onb .obstep{color:#8EA6FF}
