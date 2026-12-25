@@ -10,12 +10,12 @@ let ACCT_ON = null;
 function acct() { try { return JSON.parse(localStorage.getItem(ACCT_LS) || 'null'); } catch (e) { return null; } }
 function acctSave(a) { try { a ? localStorage.setItem(ACCT_LS, JSON.stringify(a)) : localStorage.removeItem(ACCT_LS); } catch (e) { /* storage full: stays signed in for this visit only */ } }
 function acctOn() { return ACCT_ON === true; }
-/* whether accounts are switched on, asked at most every 12 hours (kept between visits) */
+/* whether accounts are switched on: a yes is kept 12 hours between visits, a no only 10 minutes, so turning accounts on shows up fast */
 const ACCT_ON_LS = 'iron-acct-on';
 try { const c = JSON.parse(localStorage.getItem(ACCT_ON_LS) || 'null'); if (c && typeof c.v === 'boolean') ACCT_ON = c.v; } catch (e) { /* ask the server */ }
 async function acctStatus() {
   if (location.protocol === 'file:') { ACCT_ON = false; return; }
-  try { const c = JSON.parse(localStorage.getItem(ACCT_ON_LS) || 'null'); if (c && Date.now() - c.t < 12 * 3600_000) return; } catch (e) { /* ask the server */ }
+  try { const c = JSON.parse(localStorage.getItem(ACCT_ON_LS) || 'null'); if (c && Date.now() - c.t < (c.v ? 12 * 3600_000 : 10 * 60_000)) return; } catch (e) { /* ask the server */ }
   try { const r = await fetch('/api/account?step=status', { method: 'POST', cache: 'no-store' }); const j = await r.json(); ACCT_ON = !!(r.ok && j.enabled); localStorage.setItem(ACCT_ON_LS, JSON.stringify({ v: ACCT_ON, t: Date.now() })); } catch (e) { ACCT_ON = ACCT_ON === true; }
 }
 async function acctPost(step, body) {
