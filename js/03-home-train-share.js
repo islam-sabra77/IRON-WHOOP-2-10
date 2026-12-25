@@ -191,7 +191,7 @@ function mobRow(d,m,c){
 function blockHTML(d,b,c){
   if(b.items.length===1)return`<div class="block" style="--c:${c}">${exCard(d,b.items[0],{label:b.label,block:b,c,idx:0})}</div>`;
   const rest=Math.max(...b.items.map(x=>x.rx.rest));
-  return`<div class="block ss" style="--c:${c}"><div class="sslab"><span>Superset ${b.label}${b.extra?', added in extension':''}</span><span>Rest ${rest} s after ${b.label}${b.items.length}</span></div>${b.items.map((it,i)=>exCard(d,it,{label:b.label+(i+1),block:b,c,idx:i})).join('')}</div>`;
+  return`<div class="block ss" style="--c:${c}"><div class="sslab"><span>${b.prev?esc(LA('Injury prevention','الوقاية من الإصابات'))+' '+b.label:'Superset '+b.label}${b.extra?', added in extension':''}</span><span>Rest ${rest} s after ${b.label}${b.items.length}</span></div>${b.items.map((it,i)=>exCard(d,it,{label:b.label+(i+1),block:b,c,idx:i})).join('')}</div>`;
 }
 /* warm-up ramp from the working weight: about 40%, 60% and 80% */
 function warmRamp(w,bar){if(!w||w<=0)return[];const st=w>=60?2.5:1;const r=[[.4,10],[.6,5],[.8,3]].map(([p,reps])=>({w:Math.max(bar||0,Math.round(w*p/st)*st),r:reps}));return r.filter((x,i)=>x.w<w&&(i===0||x.w>r[i-1].w))}
@@ -232,7 +232,7 @@ function cardioHTML(d,cd){
   const zi=cd.z==='int'?[1,1,1,1,1]:cd.z==='circ'||cd.z==='free'?[1,1,1,0,0]:[1,1,0,0,0];
   return`<div class="cardio" style="--c:${c}"><div class="row"><div><div class="big disp num">${cd.mins}′</div><div class="u-fw-800">${esc(cd.m)}</div></div><button class="tick ${on?'on':''}" style="--c:${c};width:52px;height:52px;flex-basis:52px" data-a="cardiochk" aria-label="Cardio done">${IC.check}</button></div>
   <div class="zbar">${zi.map(z=>`<span class="${z?'on':''}"></span>`).join('')}</div>
-  <div class="muted u-fs-14">${cd.z==='circ'?`${cd.mins} rounds of 40 s on and 20 s easy, rotating: ${esc(cd.moves.join(', ').toLowerCase())}. No jumping, kind to the knee and your hotel neighbors.`:cd.z==='int'?`${(ph.length-2)/2} rounds of 30 s hard and 60 s easy, with warm-up and cool-down. The timer calls every switch.`:cd.z==='free'?'Go at the pace the activity asks for. Keep it controlled if recovery is low.':'Zone 2: about 60–70% of max heart rate. You can speak in full sentences. On WHOOP, strain stays moderate.'}</div>
+  <div class="muted u-fs-14">${cd.z==='circ'?`${cd.mins} rounds of 40 s on and 20 s easy, rotating: ${esc(cd.moves.join(', ').toLowerCase())}. No jumping, kind to the knee and your hotel neighbors.`:cd.z==='int'?`${(ph.length-2)/2} rounds of 30 s hard and 60 s easy, with warm-up and cool-down. The timer calls every switch.${typeof hrZoneTxt==='function'?' '+hrZoneTxt('int'):''}`:cd.z==='free'?'Go at the pace the activity asks for. Keep it controlled if recovery is low.':(typeof hrZoneTxt==='function'&&hrZoneTxt('z2'))||'Zone 2: about 60–70% of max heart rate. You can speak in full sentences. On WHOOP, strain stays moderate.'}</div>
   <div class="grid2"><button class="cta u-m-0" data-a="cardiotimer">${IC.play} Start ${cd.mins}-minute timer</button><button class="cta ghost u-m-0" data-a="cdopen">${IC.swap} Change cardio</button></div>${cd.ov?'<p class="muted u-fs-13 u-m-8-0-0">You changed this cardio. Tap Change cardio to edit or go back to the plan.</p>':''}</div>`;
 }
 

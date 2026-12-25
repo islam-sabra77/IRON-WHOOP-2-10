@@ -255,7 +255,7 @@ document.addEventListener('click',ev=>{
   case'obclose':closeOnboarding();break;
   case'oblink':{const c=window.prompt('Paste the sync code from your other phone (Settings → Cloud backup):','');if(c)syncLink(c);break}
   case'obquick':obQuick();break;
-  case'obskip':closeOnboarding();UI.fresh=false;save();toast('Using the sample plan. Build your own anytime in Settings.');break;
+  case'obskip':closeOnboarding();UI.fresh=false;save();toast('Using the sample plan. Build your own anytime in Settings.');if(typeof tourMaybe==='function')setTimeout(tourMaybe,2600);break;
   case'obrestore':if(window.confirm('Go back to your previous plan? Your logs stay.'))restorePlan();break;
   case'obback':UI.ob.step=Math.max(0,UI.ob.step-1);if(OB_STEPS[UI.ob.step]==='suppq'&&UI.ob.a.supps!=='quiz')UI.ob.step--;drawOb();break;
   case'obsqpick':{const f=el.dataset.f;UI.ob.a.sq[f]=el.dataset.v;const sc2=document.getElementById('onb').scrollTop;drawOb();document.getElementById('onb').scrollTop=sc2;break}

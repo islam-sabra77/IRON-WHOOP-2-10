@@ -4,8 +4,44 @@
 const json = (o, s, extra = {}) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...extra } });
 const sha = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
 
+// Cloudflare's published ranges (cloudflare.com/ips-v4 and /ips-v6, read 2026-12-25). When IRON's own
+// domain sits behind Cloudflare's proxy, every request reaches Netlify from one of these addresses, so the
+// visitor's real address comes from Cloudflare's CF-Connecting-IP header instead. That header is trusted only
+// when the connection itself comes from Cloudflare; anyone else could send it to dodge the limits.
+const CF_V4 = ['173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18', '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13', '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22'];
+const CF_V6 = ['2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32'];
+
+function v4(s) {
+  const p = s.split('.');
+  if (p.length !== 4) return null;
+  let n = 0n;
+  for (const x of p) { if (!/^\d{1,3}$/.test(x) || +x > 255) return null; n = (n << 8n) | BigInt(+x); }
+  return n;
+}
+function v6(s) {
+  if (!s.includes(':') || s.split('::').length > 2) return null;
+  const [head, tail = null] = s.split('::');
+  const a = head ? head.split(':') : [], b = tail === null ? [] : (tail ? tail.split(':') : []);
+  const groups = tail === null ? a : [...a, ...Array(8 - a.length - b.length).fill('0'), ...b];
+  if (groups.length !== 8 || groups.some((g) => !/^[0-9a-f]{1,4}$/i.test(g))) return null;
+  return groups.reduce((n, g) => (n << 16n) | BigInt(parseInt(g, 16)), 0n);
+}
+function inRanges(ip, list, parse, bits) {
+  const n = parse(ip);
+  if (n === null) return false;
+  return list.some((c) => { const [base, len] = c.split('/'), shift = BigInt(bits - +len); return (n >> shift) === (parse(base) >> shift); });
+}
+export function fromCloudflare(ip) {
+  const s = String(ip || '').trim().toLowerCase(), mapped = s.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+  if (mapped) return inRanges(mapped[1], CF_V4, v4, 32);
+  return s.includes(':') ? inRanges(s, CF_V6, v6, 128) : inRanges(s, CF_V4, v4, 32);
+}
+
 export function clientIp(req) {
-  return ((req.headers.get('x-nf-client-connection-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0] || 'local').trim()).slice(0, 64);
+  const conn = (req.headers.get('x-nf-client-connection-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0] || '').trim();
+  const cf = (req.headers.get('cf-connecting-ip') || '').trim();
+  if (cf && conn && fromCloudflare(conn)) return cf.slice(0, 64);
+  return (conn || 'local').slice(0, 64);
 }
 
 // Returns a 429 Response when over the limit, otherwise null (and counts this request).

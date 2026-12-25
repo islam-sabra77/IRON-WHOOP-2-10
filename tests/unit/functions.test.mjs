@@ -118,6 +118,22 @@ test('rate limits stop a flood from one device but not other devices, and the AI
   delete process.env.AI_MONTHLY_CAP;
 });
 
+test('visitor address behind Cloudflare: trusted only from Cloudflare', async () => {
+  const { clientIp, fromCloudflare } = await import(pathToFileURL(path.join(root, 'netlify/lib/guard.mjs')).href);
+  const ip = (h) => clientIp(new Request('http://x/api/feedback', { headers: h }));
+  assert.equal(ip({ 'x-nf-client-connection-ip': '203.0.113.9' }), '203.0.113.9');
+  assert.equal(ip({ 'x-nf-client-connection-ip': '172.68.10.4', 'cf-connecting-ip': '197.32.1.5' }), '197.32.1.5');
+  assert.equal(ip({ 'x-nf-client-connection-ip': '2a06:98c1::1', 'cf-connecting-ip': '2c0f:fc88::9' }), '2c0f:fc88::9');
+  assert.equal(ip({ 'x-nf-client-connection-ip': '203.0.113.9', 'cf-connecting-ip': '1.2.3.4' }), '203.0.113.9');
+  assert.equal(ip({ 'cf-connecting-ip': '1.2.3.4' }), 'local');
+  assert.equal(fromCloudflare('104.16.0.1'), true);
+  assert.equal(fromCloudflare('104.32.0.1'), false);
+  assert.equal(fromCloudflare('::ffff:162.159.200.1'), true);
+  assert.equal(fromCloudflare('2606:4700:3030::ac43:1'), true);
+  assert.equal(fromCloudflare('2001:db8::1'), false);
+  assert.equal(fromCloudflare('not-an-ip'), false);
+});
+
 test('food search and barcode lookup normalise Open Food Facts answers', async () => {
   const food = await load('food.mjs');
   const realFetch = globalThis.fetch; const calls = [];

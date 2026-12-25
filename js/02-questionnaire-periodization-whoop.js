@@ -232,7 +232,7 @@ const ROT={incMach:'incDB',incDB:'incMach',csRow:'sealRow',sealRow:'csRow',lmPre
 function rotated(base,role,d){if(role==='main'||role==='pre'||role==='tw'||role==='coreR'||role==='coreT')return base;return phaseOf(d).c%2===1&&ROT[base]?ROT[base]:base}
 function extAt(d){return S.ext.find(x=>d>=x.from&&d<=x.to)||null}
 function rangeOf(r){if(typeof r==='number')return[r,r];const m=String(r).match(/(\d+)(?:-(\d+))?/);return m?[+m[1],+(m[2]||m[1])]:[8,10]}
-function rx(role,d,dose,isT){
+function rx(role,d,dose,isT,exId){
   const ph=phaseOf(d),off=ph.off,wi=weekInt(d);
   if(role==='tw'){let sets=ph.s==='S'?4:3;const s0=sets,adj=[];const add={F:0,H:2,S:4}[ph.s]+off;if(ph.deload){sets=2;adj.push('dl')}if(readyOf(d)==='y'){sets--;adj.push('y-')}if(wi&&wi.lvl==='ease'&&!ph.deload){sets--;adj.push('wk-')}sets=Math.max(1,sets);
     const v=isT?dose+(ph.deload?0:add*5):String(dose+(ph.deload?0:add));return{sets,reps:v,rir:ph.rir,rest:60,base:s0,rir0:ph.rir,adj}}
@@ -248,6 +248,8 @@ function rx(role,d,dose,isT){
   {const cb=typeof comebackOf==='function'?comebackOf(d):null;/* back after a break: fewer sets on the smaller moves, more reps in reserve at first */
    if(cb&&cb.drop&&!ph.deload&&(role==='sec'||role==='acc'||role==='arm')){sets--;adj.push('cb')}
    if(cb&&cb.rir&&+rir<cb.rir&&role!=='pre'){rir=String(cb.rir);adj.push('cbr')}}
+  /* 34-coaching.js: weekly sets per muscle, match days, in-season mode and the ramp back after an injury */
+  if(typeof coachAdj==='function'){const r2=coachAdj({role,d,ex:exId,sets,rir,adj,ph});sets=r2.sets;rir=r2.rir}
   sets=Math.max(1,Math.min(5,sets));
   let rest=REST[role];if(ph.s==='S'&&role==='main')rest=150;if(S.prof&&S.prof.ans&&+S.prof.ans.len<90)rest=Math.round(rest*(+S.prof.ans.len<=45?.7:.8)/5)*5;if(ex&&ex.vol>0&&(role==='acc'||role==='arm'))rest=45;if(ex&&ex.vol>0&&role==='pre')rest=30;
   return{sets,reps:role==='coreT'?reps:String(reps),rir,rest,base:s0,rir0:ph.rir,adj};
@@ -355,10 +357,12 @@ function blocksFor(d){
   if(ex&&ex.extra&&EXTRA[t.k])out.push({...EXTRA[t.k],key:'sx'});
   /* moves you added to this day or to every session of this kind */
   const add=typeof addedMoves==='function'?addedMoves(d):[];if(add.length)out.push({i:add.map(id=>[id,E[id].t?'coreT':'acc',E[id].t?(E[id].s||30):12]),key:'sa',added:1});
+  /* injury-prevention moves on two days a week for runners and sport players (34-coaching.js) */
+  const pv=typeof prevItems==='function'?prevItems(d,out):[];if(pv.length)out.push({i:pv,key:'sp',added:1,prev:1});
   return out.map((b,idx)=>({...b,label:String.fromCharCode(65+idx),items:b.i.map((it,ii)=>{
-    const slot=b.key+'-'+ii,b0=b.added?it[0]:rotated(it[0],it[1],d),ex2=exAt(d,slot,b0);return{slot,base:b0,orig:it[0],ex:ex2,role:it[1],rx:rx(it[1],d,E[ex2].t===E[b0].t?it[2]:(E[ex2].t?(E[ex2].s||30):10),!!E[ex2].t)}})}));
+    const slot=b.key+'-'+ii,b0=b.added?it[0]:rotated(it[0],it[1],d),ex2=exAt(d,slot,b0);const r0=rx(it[1],d,E[ex2].t===E[b0].t?it[2]:(E[ex2].t?(E[ex2].s||30):10),!!E[ex2].t,ex2);return{slot,base:b0,orig:it[0],ex:ex2,role:it[1],rx:b.prev&&typeof prevRx==='function'?prevRx(it,d,r0,ex2):r0}})}));
 }
-function coreFor(d){const t=T[tplOf(d)];if(!t||!t.core)return[];return t.core.map((c,i)=>{const slot='c'+i;return{slot,base:c[0],ex:exAt(d,slot,c[0]),role:c[1],rx:rx(c[1],d)}})}
+function coreFor(d){const t=T[tplOf(d)];if(!t||!t.core)return[];return t.core.map((c,i)=>{const slot='c'+i;const x=exAt(d,slot,c[0]);return{slot,base:c[0],ex:x,role:c[1],rx:rx(c[1],d,undefined,undefined,x)}})}
 function listFor(d,kind){const t=T[tplOf(d)];if(!t)return[];if(typeof xmList==='function'){if(kind==='wu')return xmList(d,'w');const p=typeof mobPlanAt==='function'?mobPlanAt(d):null;if(!(p&&!p.auto&&(p.areas||[]).length))return xmList(d,'m')}const src=kind==='wu'?(t.wu&&readyOf(d)!=='r'?WU[t.wu]:null):(mobListAt(d,t.k)||MOB[t.mob]);if(!src)return[];const pre=kind==='wu'?'w':'m';return src.map((m,i)=>{const slot=pre+i;const ex=exAt(d,slot,m[0]);let dose=m[1];if(ex!==m[0]){const b=E[m[0]],a=E[ex];if(a.t&&!b.t)dose=a.s||30;else if(!a.t&&b.t)dose=8}return{slot,base:m[0],ex,dose,kind}})}
 const mobFor=d=>listFor(d,'mob'),warmFor=d=>listFor(d,'wu');
 function secsOf(it){const e=E[it.ex];if(!e.t)return 0;return typeof it.rx.reps==='number'?it.rx.reps:(e.s||30)}
@@ -424,7 +428,11 @@ function suggest(it,d){
   let w=top,why;
   const pl=plateauOf(it.ex,d);
   const cb=typeof comebackOf==='function'?comebackOf(d):null,pre=cb?lastPerf(it.ex,addD(cb.pre,1)):null;
-  if(cb&&pre){/* back after a break: a share of what you lifted before it, never below what you managed in the first session back */
+  const ir=typeof injRampHit==='function'?injRampHit(it.ex,d):null,ipre=ir?lastPerf(it.ex,ir.x.from||ir.x.to):null;
+  if(ir&&ipre){/* back after an injury: a share of what you lifted before it, rising over the ramp */
+    const ptop=Math.max(...ipre.sets.map(s=>+s.w)),pc=ir.pct;w=roundTo(ptop*pc,step);if(lp.d>=ir.x.to)w=Math.min(ptop,Math.max(w,top));
+    why=LA(`Coming back from your ${INJ_SHORT[ir.j]}: about ${Math.round((1-pc)*100)}% lighter than before the injury, day ${ir.day+1} of ${ir.len}`,`عودة بعد إصابة ${INJ_SHORT_AR[ir.j]||INJ_SHORT[ir.j]}: أخف بنحو ${Math.round((1-pc)*100)}% مما قبل الإصابة، اليوم ${ir.day+1} من ${ir.len}`)}
+  else if(cb&&pre){/* back after a break: a share of what you lifted before it, never below what you managed in the first session back */
     const ptop=Math.max(...pre.sets.map(s=>+s.w));w=roundTo(ptop*Math.min(cb.pct,ph.deload?0.85:1),step);if(lp.d>cb.pre)w=Math.max(w,top);
     why=LA(`Back after ${cb.off} days off: about ${Math.round((1-cb.pct)*100)}% lighter than before the break, to ease back in`,`عودة بعد ${arDays(cb.off)} من التوقف: أخف بنحو ${Math.round((1-cb.pct)*100)}% مما كنت ترفعه قبل التوقف، لتعود بالتدريج`)}
   else if(ph.deload){w=roundTo(top*0.85,step);why='Deload: about 15% lighter, crisp reps'}
