@@ -485,6 +485,7 @@ function settingsSheet(){
   ${typeof recSourceCard==='function'?recSourceCard():''}
   <h4 class="disp u-fs-22 u-m-18-0-6" id="set-data">Your data</h4>
   ${typeof acctCardHTML==='function'?acctCardHTML():''}
+  ${typeof aiuCardHTML==='function'?aiuCardHTML():''}
   <button class="card setlink u-mt-12" data-a="syncopen"><h4 class="disp u-fs-22 u-m-0">${IC.cloud} Cloud backup ›</h4><span class="muted u-fs-14">${syncOn()?'On'+(S.sync.at?' · last backup '+new Date(S.sync.at).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'}):''):'Off. Turn it on so you never lose your logs.'}</span></button>
   <button class="cta ghost" data-a="privacy">Privacy and your data</button><button class="cta ghost" data-a="feedback">Send feedback</button>
   <button class="cta ghost" data-a="errlog">${IC.alert} Error log${(typeof errList==='function'&&errList().length)?' ('+errList().length+')':''}</button>

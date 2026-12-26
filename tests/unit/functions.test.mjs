@@ -14,6 +14,8 @@ async function load(name) {
   const dir = path.join(root, 'netlify', '.fn-tmp'); fs.mkdirSync(dir, { recursive: true }); const f = path.join(dir, 'unit-' + name); fs.writeFileSync(f, src);
   return (await import(pathToFileURL(f).href)).default;
 }
+// the older AI tests make many calls from one phone; the monthly allowance has its own test below
+await globalThis.__ironStore('aiuse').setJSON('cfg', { guest: 1000, free: 1000, paid: 1000 });
 const key = 'a'.repeat(64);
 const req = (method, body, headers = {}) => new Request('http://x/api/sync', { method, headers: { 'x-iron-sync': key, ...headers }, body: body && JSON.stringify(body) });
 
@@ -524,4 +526,100 @@ test('accounts: sign up, confirm the email, sign in, reset the password, delete'
   delete globalThis.__ironMail; delete process.env.ACCOUNT_SECRET;
   assert.equal((await (await call('status')).json()).enabled, false);
   assert.equal((await call('login', { username: 'sara_1', verifier: v1 })).status, 501);
+});
+
+test('AI allowance: guests, free and paid accounts each get their monthly uses, the first AI plan is free, the owner can change it', async () => {
+  const was = process.env.IRON_NO_LIMITS; process.env.IRON_NO_LIMITS = '1';
+  const aiuse = globalThis.__ironStore('aiuse'), accounts = globalThis.__ironStore('accounts');
+  const cfgBefore = await aiuse.get('cfg', { type: 'json' });
+  await aiuse.delete('cfg'); // the shipped numbers: guest 3, free 10, paid 60
+  const ask = await load('ask.mjs'), planAi = await load('plan-ai.mjs'), usage = await load('ai-usage.mjs');
+  const week = { from: '2026-11-01', to: '2026-11-07', complete: true, phase: { name: 'Build', cycle: 1, week: 2, of: 6, deload: false, rir: '2' }, sessions: { done: 3, planned: 4 }, volume: { kg: 12000, sets: 60, prevKg: null },
+    prs: [], lifts: [], stalled: [], recovery: { avg: 61 }, weekLevel: null, adjustments: [], body: {}, nutrition: { daysLogged: 0 }, injuries: [], goals: [], nextFocus: 'x' };
+  const context = { today: { date: '2026-11-08', level: 'y', session: 'Upper A', done: false, adjustments: [] }, days: [], weeks: [week] };
+  const H = (k, s) => ({ 'x-iron-key': k, ...(s ? { 'x-iron-session': s } : {}) });
+  const q = (k, s) => ask(new Request('http://x/api/ask', { method: 'POST', headers: H(k, s), body: JSON.stringify({ question: 'How am I doing?', context }) }));
+  const me = async (k, s) => (await usage(new Request('http://x/api/ai-usage', { headers: H(k, s) }))).json();
+  globalThis.__ironAsk = async () => 'Fine.';
+
+  // a guest: 3 uses, then a clear limit answer
+  const g = 'g'.repeat(40);
+  assert.deepEqual(await me(g), { plan: 'guest', used: 0, limit: 3, left: 3, resets: (await me(g)).resets, firstPlanFree: true, tiers: { guest: 3, free: 10, paid: 60 } });
+  for (let i = 0; i < 3; i++) { const r = await q(g); assert.equal(r.status, 200); assert.equal((await r.json()).ai.left, 2 - i); }
+  const over = await q(g); assert.equal(over.status, 429);
+  const oj = await over.json(); assert.equal(oj.error, 'allowance'); assert.equal(oj.ai.limit, 3); assert.equal(oj.ai.left, 0); assert.match(oj.ai.resets, /^\d{4}-\d\d-01$/);
+
+  // a refused answer doesn't count
+  const g2 = 'h'.repeat(40); globalThis.__ironAsk = async () => null;
+  assert.equal((await q(g2)).status, 422); assert.equal((await me(g2)).used, 0);
+  globalThis.__ironAsk = async () => 'Fine.';
+
+  // a signed-in account counts by username, on any phone, with 10 uses
+  const tok = 'c'.repeat(64), h = (await import('node:crypto')).createHash('sha256').update(tok).digest('hex');
+  await accounts.setJSON('sess:' + h, { u: 'sara', exp: Date.now() + 864e5 });
+  await accounts.setJSON('acct:sara', { u: 'sara', name: 'Sara', verified: Date.now(), sess: [h] });
+  assert.equal((await me(g, tok)).plan, 'free'); assert.equal((await me(g, tok)).limit, 10);
+  for (let i = 0; i < 4; i++) assert.equal((await q(g, tok)).status, 200);
+  assert.equal((await me('p'.repeat(40), tok)).used, 4, 'same account on another phone');
+  assert.equal((await me('p'.repeat(40))).used, 0, 'that phone as a guest is separate');
+  // a fake or expired session is a guest
+  assert.equal((await me(g, 'd'.repeat(64))).plan, 'guest');
+
+  // the first AI plan is free, then a plan costs 2
+  const mac = { kcal: 2500, p: 160, c: 280, f: 80 };
+  const r = { lang: 'en',
+    survey: { age: 34, sex: 'm', heightCm: 178, weightKg: 82, goal: 'muscle', exp: 2, days: 4, sessionMin: 60, weeks: 12, equip: 'gym', cardio: 'walk', injuries: ['Knee'], weakSide: 'none',
+      tests: { strength: 2, core: 2, mobility: 2.3, balance: 2, level: 2, focus: ['kn'] }, routine: 'gym twice a week', sports: ['Padel or tennis'], lifts: { bench: 80, squat: null, deadlift: null },
+      likes: 'dumbbells', dislikes: 'lunges', timeOfDay: 'pm', job: 'desk', steps: 'mid', sleep: 'ok', stress: 'mid', habitWishes: ['Drink more water'],
+      food: { mode: 'meals', diet: ['halal'], avoid: '', meals: 3, cook: 'some', eatOut: 'some', budget: 'mid', cuisine: 'Arabic', fasting: false } },
+    draft: [{ key: 'gUA', name: 'Upper A', focus: 'Push', kind: 'upper', blocks: [[['incDB', 'main']], [['csRow', 'sec']]] }],
+    allowed: [['incDB', 'Incline DB press', 'hpush', 'db', 1, true], ['csRow', 'Chest-supported row', 'hpull', 'db', 1, true]],
+    core: [['deadBug', 'Dead bug', false]], foods: ['Oats', 'Banana'], targets: { train: mac, rest: { ...mac, kcal: 2200 } } };
+  globalThis.__ironPlan = async () => ({ summary: 's', sessions: [{ key: 'gUA', name: 'Upper A', focus: 'Push', why: 'x', blocks: [{ items: [{ id: 'incDB', role: 'main' }] }], core: [], cardio: { method: 'Bike', zone: 'z2' } }], nutrition: { mode: 'targets', train: mac, rest: mac, meals: { b: [], l: [], d: [], s: [] }, tips: [], why: '' }, habits: [] });
+  const pg = 'n'.repeat(40), plan = () => planAi(new Request('http://x/api/plan-ai', { method: 'POST', headers: H(pg), body: JSON.stringify({ req: r }) }));
+  const p1 = await plan();
+  assert.equal(p1.status, 200); assert.equal((await p1.json()).ai.used, 0);
+  const p2 = await plan(); assert.equal(p2.status, 200); assert.equal((await p2.json()).ai.used, 2);
+  assert.equal((await plan()).status, 429, 'a third plan needs 2 more but the guest has 1 left');
+
+  // the owner's controls
+  process.env.ERROR_LOG_KEY = 'owner-key';
+  const adm = (method, body, k = 'owner-key', qs = '') => usage(new Request('http://x/api/ai-usage' + qs, { method, headers: { 'x-iron-admin': k }, body: body && JSON.stringify(body) }));
+  assert.equal((await adm('GET', null, 'wrong')).status, 403);
+  const rep = await (await adm('GET')).json();
+  const sara = rep.users.find((u) => u.id === 'u:sara');
+  assert.equal(sara.label, 'Sara'); assert.equal(sara.used, 4); assert.equal(sara.limit, 10); assert.equal(sara.by.ask, 4);
+  const guest = rep.users.find((u) => u.kind === 'guest' && u.used === 3);
+  assert.match(guest.label, /^Guest phone [a-f0-9]{6}$/); assert.ok(!JSON.stringify(rep).includes(g), 'no raw phone keys');
+  assert.equal((await adm('POST', { action: 'user', username: 'sara', plan: 'paid' })).status, 200);
+  assert.equal((await me(g, tok)).limit, 60);
+  assert.equal((await adm('POST', { action: 'user', id: guest.id, extra: 5 })).status, 200);
+  assert.equal((await me(g)).left, 5, 'extra uses for this month');
+  assert.equal((await q(g)).status, 200);
+  assert.equal((await adm('POST', { action: 'user', id: guest.id, plan: 'paid' })).status, 400, 'a guest needs an account to be paid');
+  assert.equal((await adm('POST', { action: 'user', username: 'nobody', plan: 'paid' })).status, 404);
+  assert.equal((await adm('POST', { action: 'user', username: 'sara', limit: 2 })).status, 200);
+  assert.equal((await q(g, tok)).status, 429, 'own limit below what was used');
+  assert.equal((await adm('POST', { action: 'user', username: 'sara', limit: null })).status, 200);
+  assert.equal((await me(g, tok)).limit, 60);
+  assert.equal((await adm('POST', { action: 'tiers', guest: 5, free: 12, paid: 80 })).status, 200);
+  assert.equal((await me('z'.repeat(40))).limit, 5);
+  assert.equal((await me(g, tok)).limit, 80);
+  assert.equal((await adm('POST', { action: 'brake', cap: 1234 })).status, 200);
+  assert.equal((await (await adm('GET')).json()).brake.cap, 1234);
+  assert.equal((await adm('POST', { action: 'brake', cap: 0 })).status, 200);
+  assert.equal((await (await adm('GET')).json()).brake.cap, 3000);
+  assert.equal((await (await adm('GET', null, 'owner-key', '?month=2020-01')).json()).users.length, 0);
+
+  delete globalThis.__ironAsk; delete globalThis.__ironPlan; delete process.env.ERROR_LOG_KEY;
+  await aiuse.setJSON('cfg', cfgBefore);
+  if (was == null) delete process.env.IRON_NO_LIMITS; else process.env.IRON_NO_LIMITS = was;
+});
+
+test('AI cost is worked out from the tokens the model reports', async () => {
+  const { costOf } = await import(pathToFileURL(path.join(root, 'netlify/lib/allowance.mjs')).href);
+  assert.equal(costOf({ model: 'claude-sonnet-5-5', usage: { input_tokens: 1_000_000, output_tokens: 100_000 } }), 3);
+  assert.equal(costOf({ model: 'claude-haiku-5-5-20261101', usage: { input_tokens: 1_000_000, output_tokens: 0 } }), 0.1);
+  assert.equal(costOf({ model: 'claude-sonnet-5-5', usage: { input_tokens: 0, cache_read_input_tokens: 1_000_000, output_tokens: 0 } }), 0.2);
+  assert.equal(costOf(null), 0);
 });

@@ -109,12 +109,12 @@ function aiToPkg(plan,a,P){const S2=inCheckSessions(plan.sessions,a,P);if(!S2.us
 
 /* ---------- asking the server ---------- */
 async function aiPlanBuild(){const o=UI.ob;if(!o||o.aiBusy)return;const a=inBool(inFill(o.a)),P=buildPlan(a);o.aiBusy=true;o.aiErr='';o.aiSig=JSON.stringify(a);drawOb();
-  try{const r=await fetch('/api/plan-ai',{method:'POST',headers:{'Content-Type':'application/json','x-iron-key':wKey()},body:JSON.stringify({req:aiPlanReq(a,P)})});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(r.status===501?'off':r.status===429?'limit':'fail');
+  try{const r=await fetch('/api/plan-ai',{method:'POST',headers:aiHeaders(),body:JSON.stringify({req:aiPlanReq(a,P)})});
+    const j=await r.json().catch(()=>({}));aiuNote(j);
+    if(!r.ok)throw new Error(j.error==='allowance'?'allowance':r.status===501?'off':r.status===429?'limit':'fail');
     const pkg=aiToPkg(j.plan||{},a,P);if(!pkg)throw new Error('fail');
     o.ai=pkg;o.aiTries=(o.aiTries||0)+1;o.useAI=true}
-  catch(e){o.aiErr=e.message==='off'?LA('AI plans aren’t switched on yet. Your standard plan is ready.','خطط الذكاء الاصطناعي غير مفعلة بعد. خطتك العادية جاهزة.'):e.message==='limit'?LA('You’ve reached today’s limit for AI plans. Your standard plan is ready.','وصلت إلى حد اليوم لخطط الذكاء الاصطناعي. خطتك العادية جاهزة.'):LA('Couldn’t build an AI plan just now. Your standard plan is ready.','تعذر بناء خطة بالذكاء الاصطناعي الآن. خطتك العادية جاهزة.');if(e.message==='off')o.aiOff=true}
+  catch(e){o.aiErr=e.message==='allowance'?aiLimitMsg()+' '+LA('Your standard plan is ready.','خطتك العادية جاهزة.'):e.message==='off'?LA('AI plans aren’t switched on yet. Your standard plan is ready.','خطط الذكاء الاصطناعي غير مفعلة بعد. خطتك العادية جاهزة.'):e.message==='limit'?LA('You’ve reached today’s limit for AI plans. Your standard plan is ready.','وصلت إلى حد اليوم لخطط الذكاء الاصطناعي. خطتك العادية جاهزة.'):LA('Couldn’t build an AI plan just now. Your standard plan is ready.','تعذر بناء خطة بالذكاء الاصطناعي الآن. خطتك العادية جاهزة.');if(e.message==='off')o.aiOff=true}
   o.aiBusy=false;if(UI.ob===o)drawOb()}
 
 /* ---------- the AI card on the review step ---------- */

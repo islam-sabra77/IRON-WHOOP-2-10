@@ -31,6 +31,7 @@ function askOpen(){
   <p class="muted u-fs-14 u-m-0-0-8">Answers come from your own sessions, lifts and recovery. A guide, not medical advice.</p>
   <div id="asklog" class="asklog">${askLogHtml()}</div>
   <label class="fl2" for="askin">Your question</label><textarea id="askin" maxlength="500" rows="2" placeholder="For example: why did my squat stall?"></textarea>
+  ${aiuHintHTML()}
   <button class="cta u-c-upper" data-a="askgo">${S.askOk?'Ask':'Agree and ask'}</button>
   <p class="muted airfoot">Sends your question, this chat’s last three questions and answers, and your training numbers (sessions, lifts, recovery, sleep, weight, nutrition totals and active injury areas) to Anthropic’s Claude. Your name, notes and photos are never sent, and IRON’s server stores nothing. The chat stays on this phone.</p>
   <button class="cta ghost" data-a="close">Close</button>`)}
@@ -44,10 +45,10 @@ async function askGo(q){
   const btn=document.querySelector('#panel [data-a="askgo"]');if(btn)btn.textContent='Ask';
   let err='';
   try{const history=askLog().slice(-3).map(x=>({q:x.q.slice(0,500),a:x.a.slice(0,2000)}));
-    const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json','x-iron-key':wKey()},body:JSON.stringify({question:q.slice(0,500),context:askContext(),history})});
-    const j=await r.json().catch(()=>({}));
+    const r=await fetch('/api/ask',{method:'POST',headers:aiHeaders(),body:JSON.stringify({question:q.slice(0,500),context:askContext(),history})});
+    const j=await r.json().catch(()=>({}));aiuNote(j);
     if(r.ok&&j.answer){askLog().push({q,a:String(j.answer),at:Date.now()});if(askLog().length>ASK_KEEP)S.askLog=askLog().slice(-ASK_KEEP);save()}
-    else err=ASK_ERR[j.error]||'Couldn’t get an answer. Try again in a minute.'}
+    else err=j.error==='allowance'?'':ASK_ERR[j.error]||'Couldn’t get an answer. Try again in a minute.'}
   catch(e){err='Couldn’t reach the coach. Check your connection and try again.'}
   UI.ask={busy:0,err};askRedraw()}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a="ask"],[data-a="askgo"],[data-a="askidea"],[data-a="askclear"]');if(!el)return;

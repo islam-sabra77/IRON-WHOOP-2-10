@@ -215,9 +215,10 @@ async function ibRead(f){
   let report=null,msg='';
   try{const isPdf=f.type==='application/pdf';if(isPdf&&f.size>4.5e6)throw Object.assign(new Error(),{m:'That PDF is over 4.5 MB. Take a photo or screenshot of the result page instead.'});
     const data=isPdf?await fileB64(f):await shrinkImage(f);
-    const r=await fetch('/api/inbody-read',{method:'POST',headers:{'Content-Type':'application/json','x-iron-key':wKey()},body:JSON.stringify({data,media_type:isPdf?'application/pdf':'image/jpeg'})});
-    const j=await r.json().catch(()=>({}));
+    const r=await fetch('/api/inbody-read',{method:'POST',headers:aiHeaders(),body:JSON.stringify({data,media_type:isPdf?'application/pdf':'image/jpeg'})});
+    const j=await r.json().catch(()=>({}));aiuNote(j);
     if(r.ok&&j.ok)report=j.report;
+    else if(j.error==='allowance')msg=aiLimitMsg(j.ai);
     else msg={not_configured:'Automatic reading isn’t set up on this site yet (the ANTHROPIC_API_KEY setting is missing).',limit:'Daily upload limit reached. Try again tomorrow.',unreadable:'IRON couldn’t read that sheet. Try a sharper, straight-on photo.',busy:'The reader is busy. Try again in a minute.'}[j.error]||'IRON couldn’t read the sheet automatically.';
   }catch(e){msg=e&&e.m?e.m:(location.protocol==='file:'?'Automatic reading works on the installed site, not from a local file.':'IRON couldn’t read the sheet automatically.')}
   UI.ib={r:report||{segmental_lean_kg:{},segmental_lean_pct:{},segmental_fat_kg:{},segmental_fat_pct:{}},msg,auto:!!report};drawIbReview();

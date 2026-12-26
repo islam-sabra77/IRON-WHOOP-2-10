@@ -39,10 +39,10 @@ async function airGo(ws){
   if(!navigator.onLine){toast('You’re offline. Connect to get your coach review.');return}
   S.aiOk=1;UI.air={ws,busy:1,err:''};airRedraw(ws);
   let err='';
-  try{const r=await fetch('/api/coach',{method:'POST',headers:{'Content-Type':'application/json','x-iron-key':wKey()},body:JSON.stringify({week:airWeek(ws)})});
-    const j=await r.json().catch(()=>({}));
+  try{const r=await fetch('/api/coach',{method:'POST',headers:aiHeaders(),body:JSON.stringify({week:airWeek(ws)})});
+    const j=await r.json().catch(()=>({}));aiuNote(j);
     if(r.ok&&j.review){airStore()[ws]={at:todayS(),v:AIR_V,r:j.review};save()}
-    else{if(j.error==='not_configured')UI.airOff=1;err=AIR_ERR[j.error]||'Couldn’t write the review. Try again in a minute.'}
+    else{if(j.error==='not_configured')UI.airOff=1;err=j.error==='allowance'?'':AIR_ERR[j.error]||'Couldn’t write the review. Try again in a minute.'}
   }catch(e){err='Couldn’t reach the coach. Check your connection and try again.'}
   UI.air={ws,busy:0,err};airRedraw(ws)}
 /* redraw only the card, so the report doesn't jump while you read it */
@@ -58,7 +58,7 @@ function airCard(ws){
     <p class="muted airfoot">Written by AI from this week’s numbers on ${short(rv.at)}. A guide, not medical advice.${stale&&!UI.airOff?` <button class="linkbtn" data-a="airgo" data-v="${ws}">Update</button>`:''}</p></div>`}
   if(UI.airOff)return head+`<p class="muted u-m-0">${AIR_ERR.not_configured}</p></div>`;
   if(!has)return head+`<p class="muted u-m-0">Log a session this week and your coach can review it.</p></div>`;
-  return head+`<p class="u-m-0-0-8 u-fs-14">A short written review of this week: what went well, what to watch and what to do next, from your own numbers.</p>${err}
+  return head+`<p class="u-m-0-0-8 u-fs-14">A short written review of this week: what went well, what to watch and what to do next, from your own numbers.</p>${err}${aiuHintHTML()}
   <button class="cta u-c-upper u-m-0-0-8" data-a="airgo" data-v="${ws}">${S.aiOk?'Write my review':'Agree and write my review'}</button>
   <p class="muted airfoot">Sends this week’s numbers (sessions, lifts, recovery, sleep, weight, nutrition totals and active injury areas) to Anthropic’s Claude to write the review. Your name, notes and photos are never sent, and IRON\u2019s server stores nothing.</p></div>`}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a="airgo"]');if(el)airGo(el.dataset.v)});

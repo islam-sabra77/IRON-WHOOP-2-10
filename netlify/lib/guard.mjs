@@ -61,8 +61,13 @@ export async function rateLimit(store, req, name, perMin, perDay) {
 }
 
 // true when the call fits this month's budget (and records it); false when the budget is spent.
+// The cap is the reports page's "monthly brake" when one is set there, otherwise AI_MONTHLY_CAP (default 3,000 calls).
+export async function aiCap(store) {
+  const set = await store.get('ai:brake', { type: 'json' }).catch(() => null);
+  return Number.isFinite(set) && set > 0 ? set : +(process.env.AI_MONTHLY_CAP || 3000);
+}
 export async function aiBudget(store, units = 1) {
-  const cap = +(process.env.AI_MONTHLY_CAP || 3000), key = 'ai:' + new Date().toISOString().slice(0, 7);
+  const cap = await aiCap(store), key = 'ai:' + new Date().toISOString().slice(0, 7);
   const used = (await store.get(key, { type: 'json' })) || 0;
   if (used + units > cap) return false;
   await store.setJSON(key, used + units);

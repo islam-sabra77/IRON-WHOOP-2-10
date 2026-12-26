@@ -142,8 +142,10 @@ async function nRemote() {
 function nPhotoPick() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
   inp.onchange = async () => { const f = inp.files && inp.files[0]; if (!f) return; const q = UI.nadd; q.busy = 1; q.msg = ''; q.est = null; nAddSheet();
-    try { const data = await shrinkImage(f), r = await fetch('/api/meal-photo', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-iron-key': wKey() }, body: JSON.stringify({ data, media_type: 'image/jpeg' }) }), j = await r.json().catch(() => ({}));
+    try { const data = await shrinkImage(f), r = await fetch('/api/meal-photo', { method: 'POST', headers: aiHeaders(), body: JSON.stringify({ data, media_type: 'image/jpeg' }) }), j = await r.json().catch(() => ({}));
+      aiuNote(j);
       if (r.ok && j.ok) q.est = j.meal;
+      else if (j.error === 'allowance') q.msg = aiLimitMsg(j.ai);
       else q.msg = { not_configured: 'Meal photos aren’t set up on this site yet (the ANTHROPIC_API_KEY setting is missing).', limit: 'Daily photo limit reached. Try again tomorrow.', not_food: 'That doesn’t look like food. Try another photo.', busy: 'Busy right now. Try again in a minute.', rate_limited: 'Too many photos at once. Wait a minute.' }[j.error] || 'Couldn’t read that photo. Try a clearer one from above.';
     } catch (e) { q.msg = navigator.onLine ? 'Couldn’t read that photo.' : 'Meal photos need an internet connection.'; }
     q.busy = 0; nAddSheet(); };

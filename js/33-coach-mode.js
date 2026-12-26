@@ -171,11 +171,11 @@ function cmEditor(){const st=UI.cm;if(!st)return;const c=cmById(st.cid),p=st.pkg
 const cmMac=(kcal,p)=>{kcal=Math.max(1000,Math.min(6000,Math.round(+kcal||0)));p=Math.max(30,Math.min(400,Math.round(+p||0)));const f=Math.round(kcal*.27/9);return{kcal,p,f,c:Math.max(0,Math.round((kcal-p*4-f*9)/4))}};
 async function cmAiBuild(){const st=UI.cm;if(!st||st.busy)return;const c=cmById(st.cid),a=cmAns(c),P=buildPlan(a);st.busy=true;st.err='';cmEditor();
   try{if(inHealthFlag(a)||inMinor(a))throw new Error('health');
-    const r=await fetch('/api/plan-ai',{method:'POST',headers:{'Content-Type':'application/json','x-iron-key':wKey()},body:JSON.stringify({req:aiPlanReq(a,P)})}),j=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(r.status===501?'off':r.status===429?'limit':'fail');
+    const r=await fetch('/api/plan-ai',{method:'POST',headers:aiHeaders(),body:JSON.stringify({req:aiPlanReq(a,P)})}),j=await r.json().catch(()=>({}));aiuNote(j);
+    if(!r.ok)throw new Error(j.error==='allowance'?'allowance':r.status===501?'off':r.status===429?'limit':'fail');
     const pk=aiToPkg(j.plan||{},a,P);if(!pk)throw new Error('fail');
     st.pkg.plan.tpls=pk.tpls;st.pkg.nplan=Object.assign({},pk.nplan,{src:'coach'});st.pkg.habits=pk.habits.map(h=>({n:h.n,e:h.e,link:h.link}));if(!st.pkg.note&&pk.summary)st.pkg.note=pk.summary}
-  catch(e){st.err=e.message==='health'?LA('AI plans aren’t built for clients under 18 or with a health check flag that a doctor hasn’t cleared.','لا تُبنى خطط الذكاء الاصطناعي لمن هم دون 18 أو لمن لديه علامة في الفحص الصحي لم يسمح بها الطبيب.'):e.message==='off'?LA('AI plans aren’t switched on yet.','خطط الذكاء الاصطناعي غير مفعلة بعد.'):e.message==='limit'?LA('Today’s AI plan limit is reached on this phone.','وصلت إلى حد خطط الذكاء الاصطناعي اليوم على هذا الهاتف.'):LA('Couldn’t build an AI plan just now.','تعذر بناء خطة بالذكاء الاصطناعي الآن.')}
+  catch(e){st.err=e.message==='allowance'?aiLimitMsg():e.message==='health'?LA('AI plans aren’t built for clients under 18 or with a health check flag that a doctor hasn’t cleared.','لا تُبنى خطط الذكاء الاصطناعي لمن هم دون 18 أو لمن لديه علامة في الفحص الصحي لم يسمح بها الطبيب.'):e.message==='off'?LA('AI plans aren’t switched on yet.','خطط الذكاء الاصطناعي غير مفعلة بعد.'):e.message==='limit'?LA('Today’s AI plan limit is reached on this phone.','وصلت إلى حد خطط الذكاء الاصطناعي اليوم على هذا الهاتف.'):LA('Couldn’t build an AI plan just now.','تعذر بناء خطة بالذكاء الاصطناعي الآن.')}
   st.busy=false;if(UI.cm===st)cmEditor()}
 async function cmSendPlan(){const st=UI.cm;if(!st)return;const c=cmById(st.cid);if(!c)return;const p=st.pkg;
   p.v=(c.planV||0)+1;p.sent=Date.now();const out={v:p.v,sent:p.sent,src:'coach',sc:p.sc,note:p.note||'',plan:p.plan,nplan:p.nplan,habits:p.habits};

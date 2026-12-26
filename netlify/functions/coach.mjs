@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { getStore } from '@netlify/blobs';
 import { rateLimit, aiBudget } from '../lib/guard.mjs';
+import { check, commit, costOf } from '../lib/allowance.mjs';
 import { Week } from '../lib/week-schema.mjs';
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -36,7 +37,7 @@ Limits: you are a training coach, not a doctor. No diagnoses and no medication o
 
 Style: plain words, warm but direct, no hype, no emoji. One sentence per point. Write in Arabic when "lang" is "ar", otherwise English.`;
 
-async function reviewWeek(week) {
+async function reviewWeek(week, spent = { usd: 0 }) {
   if (globalThis.__ironCoach) return globalThis.__ironCoach(week);
   const client = new Anthropic();
   const r = await client.beta.messages.parse({
@@ -46,6 +47,7 @@ async function reviewWeek(week) {
     system: SYSTEM,
     messages: [{ role: 'user', content: JSON.stringify(week) }],
   });
+  spent.usd += costOf(r);
   if (r.stop_reason === 'refusal' || !r.parsed_output) return null;
   return r.parsed_output;
 }
@@ -69,16 +71,20 @@ export default async (req) => {
   const store = getStore('coach'), id = 'n:' + (await hash(k)) + ':' + new Date().toISOString().slice(0, 10);
   const used = (await store.get(id, { type: 'json' })) || 0;
   if (used >= 6) return json({ error: 'limit' }, 429);
+  const al = await check(getStore, req, 'coach'); // this person's monthly AI allowance
+  if (!al.ok) return al.res;
   if (!(await aiBudget(getStore('limits'), 1))) return json({ error: 'busy' }, 429);
   await store.setJSON(id, used + 1);
 
+  const spent = { usd: 0 };
   try {
-    const r = await reviewWeek(parsed.data);
-    if (!r) return json({ error: 'refused' }, 422);
-    const review = { headline: String(r.headline || '').trim().slice(0, 300), wins: clean(r.wins, 3), watch: clean(r.watch, 3), next: clean(r.next, 3) };
-    if (!review.headline) return json({ error: 'empty' }, 502);
-    return json({ ok: true, review });
+    const r = await reviewWeek(parsed.data, spent);
+    const review = r && { headline: String(r.headline || '').trim().slice(0, 300), wins: clean(r.wins, 3), watch: clean(r.watch, 3), next: clean(r.next, 3) };
+    if (!review || !review.headline) { await commit(al.ctx, { answered: false, usd: spent.usd }); return r ? json({ error: 'empty' }, 502) : json({ error: 'refused' }, 422); }
+    const ai = await commit(al.ctx, { usd: spent.usd });
+    return json({ ok: true, review, ai });
   } catch (e) {
+    await commit(al.ctx, { answered: false, usd: spent.usd }).catch(() => {});
     if (e instanceof Anthropic.RateLimitError) return json({ error: 'busy' }, 429);
     if (e instanceof Anthropic.AuthenticationError) return json({ error: 'auth' }, 500);
     if (e instanceof Anthropic.APIError) return json({ error: 'api', status: e.status }, 502);

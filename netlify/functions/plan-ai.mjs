@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { getStore } from '@netlify/blobs';
 import { rateLimit, aiBudget } from '../lib/guard.mjs';
+import { check, commit, costOf } from '../lib/allowance.mjs';
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const hash = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -77,7 +78,7 @@ Build a plan for this person:
 
 Limits: you are a training coach, not a doctor. No diagnoses, no supplements or medicine, no extreme diets. Keep every text short, plain and warm, no hype, no emoji except in habits. Write all text in Arabic when "lang" is "ar", otherwise English; ids and food names stay exactly as given.`;
 
-async function makePlan(input) {
+async function makePlan(input, spent = { usd: 0 }) {
   if (globalThis.__ironPlan) return globalThis.__ironPlan(input);
   const client = new Anthropic();
   const r = await client.beta.messages.parse({
@@ -87,6 +88,7 @@ async function makePlan(input) {
     system: SYSTEM,
     messages: [{ role: 'user', content: JSON.stringify(input) }],
   });
+  spent.usd += costOf(r);
   if (r.stop_reason === 'refusal' || !r.parsed_output) return null;
   return r.parsed_output;
 }
@@ -132,16 +134,20 @@ export default async (req) => {
   const store = getStore('planai'), id = 'n:' + (await hash(k)) + ':' + new Date().toISOString().slice(0, 10);
   const used = (await store.get(id, { type: 'json' })) || 0;
   if (used >= 4) return json({ error: 'limit' }, 429);
+  const al = await check(getStore, req, 'plan'); // this person's monthly AI allowance (the first AI plan is free)
+  if (!al.ok) return al.res;
   if (!(await aiBudget(getStore('limits'), 2))) return json({ error: 'busy' }, 429);
   await store.setJSON(id, used + 1);
 
+  const spent = { usd: 0 };
   try {
-    const r = await makePlan(parsed.data);
-    if (!r) return json({ error: 'refused' }, 422);
-    const plan = tidy(r);
-    if (!plan.sessions.length) return json({ error: 'empty' }, 502);
-    return json({ ok: true, plan });
+    const r = await makePlan(parsed.data, spent);
+    const plan = r && tidy(r);
+    if (!plan || !plan.sessions.length) { await commit(al.ctx, { answered: false, usd: spent.usd }); return r ? json({ error: 'empty' }, 502) : json({ error: 'refused' }, 422); }
+    const ai = await commit(al.ctx, { usd: spent.usd });
+    return json({ ok: true, plan, ai });
   } catch (e) {
+    await commit(al.ctx, { answered: false, usd: spent.usd }).catch(() => {});
     if (e instanceof Anthropic.RateLimitError) return json({ error: 'busy' }, 429);
     if (e instanceof Anthropic.AuthenticationError) return json({ error: 'auth' }, 500);
     if (e instanceof Anthropic.APIError) return json({ error: 'api', status: e.status }, 502);

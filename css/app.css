@@ -1093,3 +1093,8 @@ html[dir="rtl"] .card.folded .foldbtn{transform:rotate(90deg)}
 #onb .obnav .cta.ghost{background:var(--sf);border:1.5px solid var(--ln)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #onb .obstep{color:#8EA6FF}}
 :root[data-theme="dark"] #onb .obstep{color:#8EA6FF}
+/* AI usage meter and the line beside AI buttons */
+.aimeter .aimnum{font-size:15px;color:var(--mu)}.aimeter .aimnum b{font-family:Archivo,system-ui,sans-serif;font-size:30px;font-weight:800;color:var(--ink);letter-spacing:-.02em;margin-inline-end:2px}
+.aimbar{height:10px;border-radius:999px;background:var(--sf2);overflow:hidden;margin-top:8px}.aimbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#2F5BFF,#5B4DFF);transition:width .3s}
+.aimbar i.t-warn{background:linear-gradient(90deg,#FF6A13,#FF8A3D)}.aimbar i.t-bad{background:var(--bad)}
+.aihint{margin:6px 0 4px}.aihint-out{border-inline-start:3px solid var(--lower)}

@@ -1,0 +1,88 @@
+// Monthly AI allowance: the person's own meter, and the owner's controls on the reports page (admin.html).
+//   GET  /api/ai-usage  headers x-iron-key [, x-iron-session]  -> { plan, used, limit, left, resets, firstPlanFree, tiers }
+//   GET  /api/ai-usage?month=YYYY-MM  header x-iron-admin: <ERROR_LOG_KEY>
+//        -> { month, tiers, brake: { cap, used, env }, totals, shared, users: [{ id, label, kind, plan, used, limit, usd, by, last, extra, custom }] }
+//   POST /api/ai-usage  header x-iron-admin, body one of:
+//        { action: 'tiers', guest, free, paid }                        the allowance per plan
+//        { action: 'brake', cap }                                      overall monthly ceiling in AI calls (0 = AI_MONTHLY_CAP)
+//        { action: 'user', id | username, plan?, limit?, extra? }      one person: paid or free, own limit (null = plan's), extra uses this month
+// Guests show as "Guest phone" plus a short code, never a real id.
+import { getStore } from '@netlify/blobs';
+import { rateLimit, aiCap } from '../lib/guard.mjs';
+import { who, status, config as tiersOf, monthOf, DEFAULTS, PLANS } from '../lib/allowance.mjs';
+
+const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+const int = (v, lo, hi) => (v === null || v === '' || v === undefined || !Number.isFinite(+v) ? null : Math.max(lo, Math.min(hi, Math.round(+v))));
+const ID_RE = /^(u:[a-z0-9][a-z0-9_.]{2,19}|d:[a-f0-9]{24})$/;
+const admin = (req) => !!process.env.ERROR_LOG_KEY && req.headers.get('x-iron-admin') === process.env.ERROR_LOG_KEY;
+const label = (id, rec) => (id.startsWith('u:') ? (rec && rec.name) || id.slice(2) : 'Guest phone ' + id.slice(2, 8));
+
+async function report(store, mo) {
+  const tiers = await tiersOf(store), list = (await store.list({ prefix: 'm:' + mo + ':' })).blobs || [];
+  const users = [], totals = { people: 0, uses: 0, usd: 0, atLimit: 0, byPlan: { guest: 0, free: 0, paid: 0 } };
+  let sharedRec = null;
+  for (let i = 0; i < list.length; i += 25) {
+    const part = await Promise.all(list.slice(i, i + 25).map(async (b) => {
+      const id = b.key.slice(('m:' + mo + ':').length);
+      if (id === 'shared') { sharedRec = await store.get(b.key, { type: 'json' }); return null; }
+      if (!ID_RE.test(id)) return null;
+      const w = { id, kind: id.startsWith('u:') ? 'account' : 'guest' }, st = await status(store, w, mo), rec = st.rec || {};
+      return { id, label: label(id, rec), kind: w.kind, plan: st.plan, used: st.used, limit: st.limit, usd: rec.usd || 0, by: rec.by || {}, last: rec.last || null, extra: st.extra, custom: st.custom };
+    }));
+    users.push(...part.filter(Boolean));
+  }
+  for (const u of users) { totals.people++; totals.uses += u.used; totals.usd += u.usd; totals.byPlan[u.plan]++; if (u.used >= u.limit) totals.atLimit++; }
+  if (sharedRec) totals.usd += sharedRec.usd || 0;
+  users.sort((a, b) => b.usd - a.usd || b.used - a.used);
+  const limits = getStore('limits');
+  const brakeSet = await limits.get('ai:brake', { type: 'json' }).catch(() => null);
+  const brake = { cap: await aiCap(limits), used: (await limits.get('ai:' + mo, { type: 'json' }).catch(() => null)) || 0, set: Number.isFinite(brakeSet) && brakeSet > 0 ? brakeSet : 0, env: +(process.env.AI_MONTHLY_CAP || 3000) };
+  totals.usd = Math.round(totals.usd * 1e4) / 1e4;
+  return { month: mo, tiers, defaults: DEFAULTS, brake, totals, shared: sharedRec ? { usd: sharedRec.usd || 0, by: sharedRec.by || {} } : null, users: users.slice(0, 500), more: Math.max(0, users.length - 500) };
+}
+
+export default async (req) => {
+  const store = getStore('aiuse');
+  const isAdmin = req.headers.has('x-iron-admin');
+  if (isAdmin) {
+    { const lim = await rateLimit(getStore('limits'), req, 'ai-usage-admin', 20, 400); if (lim) return lim; }
+    if (!admin(req)) return json({ error: 'forbidden' }, 403);
+    if (req.method === 'GET') {
+      const m = new URL(req.url).searchParams.get('month');
+      return json(await report(store, m && /^\d{4}-\d\d$/.test(m) ? m : monthOf()));
+    }
+    if (req.method !== 'POST') return json({ error: 'method' }, 405);
+    let b; try { b = await req.json(); } catch { return json({ error: 'bad_body' }, 400); }
+    if (b && b.action === 'tiers') {
+      const cur = await tiersOf(store), next = {};
+      for (const p of PLANS) next[p] = int(b[p], 0, 10000) ?? cur[p];
+      await store.setJSON('cfg', next);
+      return json({ ok: true, tiers: next });
+    }
+    if (b && b.action === 'brake') {
+      const cap = int(b.cap, 0, 10_000_000) || 0, limits = getStore('limits');
+      if (cap > 0) await limits.setJSON('ai:brake', cap); else await limits.delete('ai:brake');
+      return json({ ok: true, cap: await aiCap(limits) });
+    }
+    if (b && b.action === 'user') {
+      const id = b.username ? 'u:' + String(b.username).trim().toLowerCase() : String(b.id || '');
+      if (!ID_RE.test(id)) return json({ error: 'bad_id' }, 400);
+      if (id.startsWith('u:') && !(await getStore('accounts').get('acct:' + id.slice(2), { type: 'json' }))) return json({ error: 'no_account' }, 404);
+      const o = (await store.get('o:' + id, { type: 'json' })) || {}, mo = monthOf();
+      if ('plan' in b) { if (id.startsWith('d:') && b.plan === 'paid') return json({ error: 'guest_plan' }, 400); o.plan = b.plan === 'paid' ? 'paid' : 'free'; }
+      if ('limit' in b) { const l = int(b.limit, 0, 10000); if (l === null) delete o.limit; else o.limit = l; }
+      if ('extra' in b) { const e = int(b.extra, 0, 10000) || 0; o.extra = e; o.extraMonth = mo; }
+      await store.setJSON('o:' + id, o);
+      const st = await status(store, { id, kind: id.startsWith('u:') ? 'account' : 'guest' }, mo);
+      return json({ ok: true, id, plan: st.plan, used: st.used, limit: st.limit, extra: st.extra, custom: st.custom });
+    }
+    return json({ error: 'action' }, 400);
+  }
+  if (req.method !== 'GET') return json({ error: 'method' }, 405);
+  { const lim = await rateLimit(getStore('limits'), req, 'ai-usage', 20, 300); if (lim) return lim; }
+  const w = await who(getStore, req);
+  if (!w) return json({ error: 'key' }, 401);
+  const st = await status(store, w);
+  return json({ plan: st.plan, used: st.used, limit: st.limit, left: st.left, resets: st.resets, firstPlanFree: st.firstPlanFree, tiers: st.tiers });
+};
+export const config = { path: '/api/ai-usage' };

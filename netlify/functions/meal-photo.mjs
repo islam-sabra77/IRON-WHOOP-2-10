@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { getStore } from '@netlify/blobs';
 import { rateLimit, aiBudget } from '../lib/guard.mjs';
+import { check, commit, costOf } from '../lib/allowance.mjs';
 
 const Item = z.object({
   name: z.string().describe('Short food name, e.g. "Grilled chicken breast"'),
@@ -43,9 +44,13 @@ export default async (req) => {
   if (typeof data !== 'string' || !data) return json({ error: 'no_file' }, 400);
   if (data.length > 4_000_000) return json({ error: 'too_large' }, 413);
   if (!IMAGE_TYPES.includes(media_type)) return json({ error: 'type' }, 415);
+  const al = await check(getStore, req, 'meal'); // this person's monthly AI allowance
+  if (!al.ok) return al.res;
   if (!(await aiBudget(getStore('limits'), 1))) return json({ error: 'busy' }, 429);
   await store.setJSON(id, used + 1);
   const client = new Anthropic();
+  let usd = 0;
+  const miss = async (o, s) => { await commit(al.ctx, { answered: false, usd }); return json(o, s); };
   try {
     const r = await client.beta.messages.parse({
       model: 'claude-sonnet-5-5',
@@ -55,12 +60,15 @@ export default async (req) => {
       output_config: { effort: 'low', format: betaZodOutputFormat(Meal) },
       messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type, data } }, { type: 'text', text: PROMPT }] }],
     });
-    if (r.stop_reason === 'refusal') return json({ error: 'refused' }, 422);
+    usd = costOf(r);
+    if (r.stop_reason === 'refusal') return miss({ error: 'refused' }, 422);
     const m = r.parsed_output;
-    if (!m) return json({ error: 'unreadable' }, 422);
-    if (!m.is_food || !m.items.length) return json({ error: 'not_food' }, 422);
-    return json({ ok: true, meal: m });
+    if (!m) return miss({ error: 'unreadable' }, 422);
+    if (!m.is_food || !m.items.length) return miss({ error: 'not_food' }, 422);
+    const ai = await commit(al.ctx, { usd });
+    return json({ ok: true, meal: m, ai });
   } catch (e) {
+    await commit(al.ctx, { answered: false, usd }).catch(() => {});
     if (e instanceof Anthropic.RateLimitError) return json({ error: 'busy' }, 429);
     if (e instanceof Anthropic.BadRequestError) return json({ error: 'bad_request' }, 400);
     if (e instanceof Anthropic.AuthenticationError) return json({ error: 'auth' }, 500);

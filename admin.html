@@ -1,9 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <title>IRON · Reports</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#F4F5FF;--sf:#fff;--sf2:#EEF0FF;--ink:#191A4A;--mu:#5E6191;--ln:#E1E3F7;--up:#2F5BFF;--ok:#12B76A;--warn:#F59E0B;--bad:#EF3B55}
+:root{--bg:#F4F5FF;--sf:#fff;--sf2:#EEF0FF;--ink:#191A4A;--mu:#5E6191;--ln:#E1E3F7;--up:#2F5BFF;--or:#FF6A13;--ok:#12B76A;--warn:#F59E0B;--bad:#EF3B55}
 @media (prefers-color-scheme:dark){:root{--bg:#0E0F24;--sf:#17183A;--sf2:#202250;--ink:#E8E9FF;--mu:#A2A5D6;--ln:#2B2D60}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
 main{max-width:820px;margin:0 auto;padding:20px 16px 48px}h1{font-size:26px;margin:0 0 4px;letter-spacing:-.02em}h2{font-size:15px;margin:18px 0 8px;color:var(--mu);font-weight:600}
 .sub{color:var(--mu);margin:0 0 16px;font-size:14px}.card{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-bottom:8px}
 form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}input[type=password]{flex:1;min-width:220px;padding:10px 12px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);color:var(--ink);font:inherit}
@@ -16,13 +17,21 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:var(--s
 .users{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin:16px 0 4px}.users h3{font-size:15px;margin:0 0 2px}.users .note{font-size:12px;color:var(--mu);margin:0 0 10px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}.stat{background:var(--sf2);border-radius:10px;padding:8px 10px}.stat b{display:block;font-size:22px;letter-spacing:-.02em}.stat span{font-size:12px;color:var(--mu)}
 .row-h{font-size:13px;font-weight:600;margin:6px 0 6px}.bars{display:flex;align-items:flex-end;gap:2px;height:54px;margin:4px 0 2px}.bars i{flex:1;background:var(--up);border-radius:3px 3px 0 0;min-height:2px;opacity:.85}.bars i.zero{background:var(--ln)}.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--mu)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:6px 0 10px}.ctl label{display:flex;flex-direction:column;gap:3px;font-size:12px}
+.ctl input,.ctl select,.ai-t input,.ai-t select{width:84px;padding:7px 9px;border-radius:9px;border:1px solid var(--ln);background:var(--sf);color:var(--ink);font:inherit;font-size:14px}.ctl input.wide,.ctl select.wide{width:150px}
+.ai-wrap{overflow-x:auto;margin-top:4px}.ai-t{width:100%;border-collapse:collapse;font-size:13px}.ai-t th{text-align:left;color:var(--mu);font-weight:600;padding:6px 6px;border-bottom:1px solid var(--ln);white-space:nowrap}
+.ai-t td{padding:7px 6px;border-bottom:1px solid var(--ln);vertical-align:middle;white-space:nowrap}.ai-t td.nm{white-space:normal;font-weight:600}.ai-t input{width:62px;padding:5px 7px}.ai-t select{width:80px;padding:5px 6px}.ai-t button{padding:6px 10px;font-size:13px}
+.meter{height:6px;border-radius:99px;background:var(--sf2);overflow:hidden;width:90px;margin-top:3px}.meter i{display:block;height:100%;background:var(--up)}.meter i.full{background:var(--bad)}.meter i.near{background:var(--or)}
+.pl{font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--sf2)}.pl.paid{background:#FFE6D6;color:#9A3A00}.pl.guest{color:var(--mu)}
+.mon{display:flex;gap:6px;align-items:center;margin:0 0 8px}.mon b{min-width:120px;text-align:center}
 @media (max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
 </style></head><body><main>
 <h1>IRON reports</h1>
-<p class="sub">How many people use IRON, plus feedback and error reports from the app, newest first. Only someone with your report key can open them.</p>
+<p class="sub">How many people use IRON, what each person's AI costs, plus feedback and error reports from the app, newest first. Only someone with your report key can open them.</p>
 <form id="login"><input type="password" id="key" autocomplete="current-password" placeholder="Report key (ERROR_LOG_KEY in Netlify)" aria-label="Report key"><label><input type="checkbox" id="remember"> Remember on this device</label><button type="submit">Open</button></form>
 <div id="out" class="hide">
   <section class="users" id="users" aria-label="Users"></section>
+  <section class="users" id="ai" aria-label="AI usage"></section>
   <div class="tabs" role="tablist"><button type="button" data-tab="feedback" aria-pressed="true">Feedback</button><button type="button" data-tab="errors" aria-pressed="false">Errors</button><button type="button" class="ghost" id="reload">Refresh</button><button type="button" class="ghost" id="forget">Forget key</button></div>
   <div id="list"></div>
 </div>

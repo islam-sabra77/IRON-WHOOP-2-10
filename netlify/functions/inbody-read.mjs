@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { getStore } from '@netlify/blobs';
 import { rateLimit, aiBudget } from '../lib/guard.mjs';
+import { check, commit, costOf } from '../lib/allowance.mjs';
 
 const num = () => z.number().nullable();
 const Segments = z.object({ left_arm: num(), right_arm: num(), trunk: num(), left_leg: num(), right_leg: num() });
@@ -56,9 +57,13 @@ export default async (req) => {
   else if (IMAGE_TYPES.includes(media_type)) block = { type: 'image', source: { type: 'base64', media_type, data } };
   else return json({ error: 'type' }, 415);
 
+  const al = await check(getStore, req, 'inbody'); // this person's monthly AI allowance
+  if (!al.ok) return al.res;
   if (!(await aiBudget(getStore('limits'), 1))) return json({ error: 'busy' }, 429);
   await store.setJSON(id, used + 1);
   const client = new Anthropic();
+  let usd = 0;
+  const miss = async (o, s) => { await commit(al.ctx, { answered: false, usd }); return json(o, s); };
   try {
     const r = await client.messages.parse({
       model: 'claude-haiku-5-5',
@@ -66,10 +71,13 @@ export default async (req) => {
       output_config: { effort: 'low', format: zodOutputFormat(Report) },
       messages: [{ role: 'user', content: [block, { type: 'text', text: PROMPT }] }],
     });
-    if (r.stop_reason === 'refusal') return json({ error: 'refused' }, 422);
-    if (!r.parsed_output) return json({ error: 'unreadable' }, 422);
-    return json({ ok: true, report: r.parsed_output });
+    usd = costOf(r);
+    if (r.stop_reason === 'refusal') return miss({ error: 'refused' }, 422);
+    if (!r.parsed_output) return miss({ error: 'unreadable' }, 422);
+    const ai = await commit(al.ctx, { usd });
+    return json({ ok: true, report: r.parsed_output, ai });
   } catch (e) {
+    await commit(al.ctx, { answered: false, usd }).catch(() => {});
     if (e instanceof Anthropic.RateLimitError) return json({ error: 'busy' }, 429);
     if (e instanceof Anthropic.BadRequestError) return json({ error: 'bad_request', detail: e.message }, 400);
     if (e instanceof Anthropic.AuthenticationError) return json({ error: 'auth' }, 500);
