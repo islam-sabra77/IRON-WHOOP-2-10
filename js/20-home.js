@@ -103,7 +103,7 @@ document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if
 function introDone(){const el=document.getElementById('intro');if(!el||el.dataset.out)return;el.dataset.out=1;el.classList.add('out');setTimeout(()=>el.remove(),450);try{sessionStorage.setItem('iron-intro','1')}catch(e){}}
 function introStart(){const el=document.getElementById('intro');if(!el)return;
   const nm=(S.prof&&S.prof.ans&&S.prof.ans.name)||'',m3=el.querySelector('.in-m3');if(m3)m3.textContent=(isAr()?'جاهز':'Ready')+(nm?', '+nm:'');
-  if(isAr()){const tg=el.querySelector('.in-tag');if(tg)tg.textContent='تمرّن حسب تعافيك';const m1=el.querySelector('.in-m1'),m2=el.querySelector('.in-m2');if(m1)m1.textContent='مزامنة تعافي WHOOP…';if(m2)m2.textContent='تجهيز جلسة اليوم…'}
+  if(isAr()){const tg=el.querySelector('.in-tag');if(tg)tg.textContent=IRON_TAG.ar;const m1=el.querySelector('.in-m1'),m2=el.querySelector('.in-m2');if(m1)m1.textContent='مزامنة تعافي WHOOP…';if(m2)m2.textContent='تجهيز جلسة اليوم…'}
   el.addEventListener('click',introDone);
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,wait=Math.max(0,(reduce?900:3000)-performance.now());
   setTimeout(introDone,wait)}

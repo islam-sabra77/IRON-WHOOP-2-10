@@ -140,7 +140,7 @@ function recapCanvas(M) {
   let y = 1000;
   if (M.top) { x.fillStyle = '#FFB020'; x.font = '800 30px ' + F; x.fillText('BIGGEST JUMP', 72, y); y += 52; x.fillStyle = '#fff'; x.font = '800 44px ' + F; x.fillText(`${E[M.top.ex].n.slice(0, 34)}  +${M.top.up} kg`, 72, y); y += 70; }
   if (M.badges.length) { x.fillStyle = '#FFB020'; x.font = '800 30px ' + F; x.fillText('BADGES UNLOCKED', 72, y); y += 60; x.font = '56px ' + F; x.fillText(M.badges.slice(0, 10).map((b) => b[1]).join(' '), 72, y); }
-  x.fillStyle = 'rgba(255,255,255,.6)'; x.font = '600 28px ' + F; x.fillText('Train with your recovery', 72, H - 60);
+  x.fillStyle = 'rgba(255,255,255,.6)'; x.font = '600 28px ' + F; x.fillText(IRON_TAG.en, 72, H - 60);
   return cv;
 }
 function recapSheet(ym) {

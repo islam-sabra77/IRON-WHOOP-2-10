@@ -113,7 +113,7 @@ function acctSheet(view) {
     ${field('aupuser', LA('Username', 'اسم المستخدم'), 'text', 'username', 'maxlength="20"')}${field('aupemail', pg ? LA('Email', 'البريد الإلكتروني') : LA('Email (for your code and password resets)', 'البريد (للرمز وإعادة تعيين كلمة المرور)'), 'email', 'email', 'maxlength="254"')}
     ${field('auppw', pg ? LA('Password', 'كلمة المرور') : LA('Password (at least 10 characters)', 'كلمة المرور (10 أحرف على الأقل)'), 'password', 'new-password', 'minlength="10"' + (pg ? ` placeholder="${esc(LA('At least 10 characters', '10 أحرف على الأقل'))}"` : ''))}${msg}
     <button class="cta u-c-upper" data-a="acctup" data-acct-go>${esc(LA('Create account', 'إنشاء حساب'))}</button>
-    <p class="muted u-fs-12 u-m-4-0-0">${esc(LA('This turns on cloud backup. We email you a code to confirm the address.', 'يفعّل هذا النسخ الاحتياطي السحابي. نرسل لك رمزًا لتأكيد البريد.'))}</p>
+    <p class="muted u-fs-12 u-m-4-0-0">${esc(LA('We’ll email you a code to confirm. Your training is backed up to your account.', 'سنرسل لك رمزًا للتأكيد. وتُحفظ نسخة من تمارينك في حسابك.'))}</p>
     ${pg ? '' : `<button class="linkbtn" style="display:block;margin:8px auto" data-a="acctview" data-v="signin">${esc(LA('Already have an account? Sign in', 'لديك حساب؟ سجّل الدخول'))}</button>`}`;
   }
   const title = { me: ['Your account', 'حسابك'], pw: ['Change password', 'تغيير كلمة المرور'], del: ['Delete your account?', 'حذف حسابك؟'], verify: ['Check your email', 'تحقق من بريدك'], signin: ['Sign in', 'تسجيل الدخول'], forgot: ['Reset your password', 'إعادة تعيين كلمة المرور'], reset: ['Reset your password', 'إعادة تعيين كلمة المرور'], signup: ['Create your account', 'أنشئ حسابك'] }[v];

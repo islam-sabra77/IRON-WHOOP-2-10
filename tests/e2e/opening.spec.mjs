@@ -14,9 +14,15 @@ test('first screen: create an account or sign in, with no way past it without on
   await expect(page.locator('#onb.onb-dark [data-a="acctsignup"]')).toBeVisible();
   await expect(page.locator('#onb [data-a="acctsignin"]')).toBeVisible();
   await expect(page.locator('#onb .obterms')).toContainText('not medical advice');
+  await expect(page.locator('#onb .lp-title')).toHaveText(/Know when\s*to push\./);
+  // the logo is centered and nothing runs off the side
+  const mid = await page.locator('#onb .lp-logo').evaluate((e) => { const r = e.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - document.documentElement.clientWidth / 2); });
+  expect(mid).toBeLessThan(2);
   await page.click('[data-a="acctsignup"]');
   await expect(page.locator('#onb .auth-seg button.on')).toHaveText('Create account');
   await expect(page.locator('#aupuser')).toBeVisible();
+  const small = await page.locator('#onb .auth-card').evaluate((c) => Math.min(...[...c.querySelectorAll('label, input, button, p')].filter((e) => e.offsetParent).map((e) => parseFloat(getComputedStyle(e).fontSize))));
+  expect(small).toBeGreaterThanOrEqual(17); // easy to read on a phone
   await expect(page.locator('#sheet')).toBeHidden(); // a full page, not a sheet
   await page.click('#onb .auth-seg [data-v="signin"]');
   await expect(page.locator('#ainuser')).toBeVisible();

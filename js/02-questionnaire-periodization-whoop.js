@@ -60,18 +60,19 @@ function drawOb(){
    Everyone signs up (no guests) whenever accounts are switched on. Someone already using IRON without an account
    sees the same screen as a gate: their training on this phone stays and becomes their account's backup.
    Only when the server has accounts switched off does the old "Get started" path show. */
+/* the line under the logo everywhere: first screen, loading screen (index.html has the English one too) and shared pictures */
+const IRON_TAG={en:'Know when to push.',ar:'أقصى جهد. في الوقت الصح.'};
 const OB_TERMS=()=>`<p class="obterms">${LA('By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> and confirm you are 16 or older. IRON gives general fitness guidance, not medical advice.','بالمتابعة فإنك توافق على <a href="terms.html" target="_blank" rel="noopener">شروط الاستخدام</a> و<a href="privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a> وتؤكد أن عمرك 16 عامًا أو أكثر. تقدم IRON إرشادات لياقة عامة، وليست نصيحة طبية.')}</p>`;
 function obLanding(){
   const on=typeof acctOn==='function'&&acctOn(),gate=!!(UI.ob&&UI.ob.gate),onb=document.getElementById('onb');onb.classList.add('onb-dark');
   onb.innerHTML=`<div class="lp"><div class="lp-glow" aria-hidden="true"></div><div class="lp-glow lp-glow2" aria-hidden="true"></div>
   <div class="lp-head"><img src="img/logo-white.svg" alt="IRON" class="lp-logo"></div>
-  <div class="lp-hero">${gate?`<h1 class="disp lp-title">${LA('Create your IRON account','أنشئ حساب IRON')}</h1>
-    <p class="lp-sub">${LA('IRON now works with an account. Your plan, logs and WHOOP on this phone stay as they are and are backed up to your account.','يعمل IRON الآن بحساب. تبقى خطتك وسجلاتك وربط WHOOP على هذا الهاتف كما هي، وتُحفظ نسخة منها في حسابك.')}</p>`:`<h1 class="disp lp-title">${LA('Train with your recovery','تمرّن حسب تعافيك')}</h1>
-    <p class="lp-sub">${LA('A training plan built around you, adjusted every day to how recovered you are.','خطة تمرين مبنية حولك، تتعدل كل يوم حسب مستوى تعافيك.')}</p>`}
-    <div class="lp-pills"><span>🎯 ${LA('Your goal','هدفك')}</span><span>⌚ WHOOP</span><span>🎥 ${LA('Video for every move','فيديو لكل حركة')}</span></div></div>
+  <div class="lp-hero">${gate?`<h1 class="disp lp-title lp-title-md">${LA('Create your IRON account','أنشئ حساب IRON')}</h1>
+    <p class="lp-sub">${LA('IRON now works with an account. Your plan, logs and WHOOP on this phone stay as they are and are backed up to your account.','يعمل IRON الآن بحساب. تبقى خطتك وسجلاتك وربط WHOOP على هذا الهاتف كما هي، وتُحفظ نسخة منها في حسابك.')}</p>`:`<h1 class="disp lp-title lp-title-xl">${LA('Know when<br>to <em>push.</em>','أقصى جهد.<br><em>في الوقت الصح.</em>')}</h1>
+    <p class="lp-sub">${LA('Your body sets the pace.<br>IRON builds the plan.','جسمك يحدد الإيقاع.<br>وIRON يبني الخطة.')}</p>`}</div>
   <div class="lp-actions">${on?`<button class="cta lp-primary" data-a="acctsignup">${LA('Create account','إنشاء حساب')}</button><button class="cta lp-second" data-a="acctsignin">${LA('Sign in','تسجيل الدخول')}</button>`
     :`<button class="cta lp-primary" data-a="obstart">${LA('Get started','ابدأ')}</button>`}
-    ${gate?'':`<div class="lp-alt"><span>${LA('Other ways in','طرق أخرى')}</span><button data-a="pksignin">${LA('Passkey','مفتاح المرور')}</button><button data-a="oblink">${LA('Sync code','رمز المزامنة')}</button>${on?'':`<button data-a="obskip">${LA('Try the sample plan','جرّب الخطة النموذجية')}</button>`}</div>`}
+    ${gate?'':`<div class="lp-alt"><button data-a="pksignin">${LA('Use a passkey','مفتاح المرور')}</button><button data-a="oblink">${LA('Use a sync code','رمز المزامنة')}</button>${on?'':`<button data-a="obskip">${LA('Try the sample plan','جرّب الخطة النموذجية')}</button>`}</div>`}
     ${OB_TERMS()}</div></div>`;
   onb.scrollTop=0;
 }
@@ -80,7 +81,7 @@ function obAuth(view){if(!UI.ob)return;UI.ob.land=false;UI.ob.auth=view;acctShee
 function obAuthDraw(v,title,body){
   const onb=document.getElementById('onb');onb.classList.add('onb-dark');
   const tabs=v==='signup'||v==='signin';
-  const lead={signup:LA('Sign in on any phone and keep your logs, plan and WHOOP with you.','سجّل الدخول من أي هاتف واحتفظ بسجلاتك وخطتك وربط WHOOP.'),signin:LA('Welcome back. Your plan and logs come with you.','مرحبًا بعودتك. تنتقل معك خطتك وسجلاتك.')}[v]||'';
+  const lead={signup:LA('One account. Every phone.','حساب واحد. على كل هواتفك.'),signin:LA('Welcome back. Let’s get to work.','مرحبًا بعودتك. يلا نبدأ.')}[v]||'';
   onb.innerHTML=`<div class="lp lp-auth"><div class="lp-glow" aria-hidden="true"></div>
   <div class="lp-head lp-head-row"><button class="lp-backbtn" data-a="obland" aria-label="${LA('Back','رجوع')}">‹</button><img src="img/logo-white.svg" alt="IRON" class="lp-logo lp-logo-sm"><span></span></div>
   <div class="lp-authhead"><h1 class="disp lp-title lp-title-md">${esc(title)}</h1>${lead?`<p class="lp-sub">${lead}</p>`:''}</div>
