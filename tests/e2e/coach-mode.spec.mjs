@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, noErrors } from './helpers.mjs';
+import { openApp, noErrors, localPhone } from './helpers.mjs';
 
 // Two phones: a coach and a client, talking through the real /api/coachlink on the test server.
 test('a coach invites a client, sees their progress, sends a plan, and the client uses it', async ({ browser }) => {
@@ -15,6 +15,7 @@ test('a coach invites a client, sees their progress, sends a plan, and the clien
   expect(url).toMatch(/#coach=[a-f0-9]{24}\.[a-f0-9]{32}\.[a-f0-9]{64}$/);
 
   const clientErrors = []; client.on('pageerror', (e) => clientErrors.push(e.message));
+  await localPhone(client);
   await client.goto(url);
   await expect(client.locator('#onb')).toBeVisible();
   expect(await client.evaluate(() => location.hash)).toBe(''); // the key leaves the address bar at once

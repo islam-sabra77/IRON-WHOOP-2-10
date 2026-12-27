@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { localPhone } from './helpers.mjs';
 
 // The AI route needs the real API, so the test answers it in the browser with a plan built from the request.
 test('the full setup asks the new questions and can build the plan with AI', async ({ page }) => {
@@ -15,9 +16,10 @@ test('the full setup asks the new questions and can build the plan with AI', asy
       habits: [{ name: 'Walk after dinner', emoji: '🚶', link: 'steps', target: 9000 }] };
     await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, plan }) });
   });
+  await localPhone(page); // without accounts, and with AI on (the paid plan)
   await page.goto('/index.html');
   await expect(page.locator('#onb')).toBeVisible();
-  await page.click('#onb [data-a="obstart"]'); // first screen: continue without an account
+  await page.click('#onb [data-a="obstart"]'); // first screen: Get started
   await page.click('#onb [data-a="obnext"]'); // welcome
   const seen = [];
   for (let i = 0; i < 20; i++) {
@@ -54,9 +56,10 @@ test('the full setup asks the new questions and can build the plan with AI', asy
 
 test('no AI plan for an unanswered health check, and the plan starts at beginner level', async ({ page }) => {
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await localPhone(page); // without accounts, and with AI on (the paid plan)
   await page.goto('/index.html');
   await expect(page.locator('#onb')).toBeVisible();
-  await page.click('#onb [data-a="obstart"]'); // first screen: continue without an account
+  await page.click('#onb [data-a="obstart"]'); // first screen: Get started
   await page.evaluate(() => { UI.ob.step = OB_STEPS.indexOf('health'); drawOb(); });
   await page.click('#onb [data-a="obtog"][data-f="health"][data-v="bp"]');
   await expect(page.locator('#onb .note')).toContainText('check with your doctor');

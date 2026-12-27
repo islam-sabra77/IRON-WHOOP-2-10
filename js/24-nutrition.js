@@ -101,6 +101,7 @@ function nAddSheet() {
     body = q.est ? `<p class="muted u-fs-13 u-m-0-0-6">Estimated from your photo (${esc(q.est.confidence)} confidence). Adjust grams if needed, then add.</p>
       ${q.est.items.map((it, i) => `<div class="nrow"><span><b>${esc(it.name)}</b><small>P ${Math.round(it.protein_g)} · C ${Math.round(it.carbs_g)} · F ${Math.round(it.fat_g)} · ${Math.round(it.kcal)} kcal</small></span><input class="ngin" data-in="nestg" data-k="${i}" inputmode="numeric" value="${Math.round(it.grams)}" aria-label="Grams of ${esc(it.name)}"><small>g</small></div>`).join('')}
       ${q.est.note ? `<p class="note u-fs-13">${esc(q.est.note)}</p>` : ''}<button class="cta u-c-ok" data-a="nestlog">Add all to ${MEALS.find((x) => x[0] === q.meal)[1]}</button><button class="cta ghost" data-a="nphoto">Try another photo</button>`
+      : typeof aiOn === 'function' && !aiOn() ? `<div class="nphoto"><span>📷</span><b>Snap your meal</b> ${aiSoonPill()}<p class="muted">${esc(LA('Turn a meal photo into foods, calories and macros. ', 'حوّل صورة الوجبة إلى أطعمة وسعرات وعناصر غذائية. ') + aiSoonLine())}</p><button class="cta ghost" data-a="aisoon">${esc(LA('What’s coming', 'ما القادم'))}</button></div>`
       : `<div class="nphoto"><span>📷</span><b>Snap your meal</b><p class="muted">Claude estimates the foods, portions, calories and macros. The photo isn’t stored.</p><button class="cta u-c-ok" data-a="nphoto">${q.busy ? 'Reading your meal…' : 'Take or choose a photo'}</button></div>${q.msg ? `<p class="note">${esc(q.msg)}</p>` : ''}`;
   } else if (q.tab === 'recent') {
     const r = S.foodRecent || [];
@@ -142,8 +143,10 @@ async function nRemote() {
 function nPhotoPick() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
   inp.onchange = async () => { const f = inp.files && inp.files[0]; if (!f) return; const q = UI.nadd; q.busy = 1; q.msg = ''; q.est = null; nAddSheet();
-    try { const data = await shrinkImage(f), r = await fetch('/api/meal-photo', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-iron-key': wKey() }, body: JSON.stringify({ data, media_type: 'image/jpeg' }) }), j = await r.json().catch(() => ({}));
+    try { const data = await shrinkImage(f), r = await fetch('/api/meal-photo', { method: 'POST', headers: aiHeaders(), body: JSON.stringify({ data, media_type: 'image/jpeg' }) }), j = await r.json().catch(() => ({}));
+      aiuNote(j);
       if (r.ok && j.ok) q.est = j.meal;
+      else if (j.error === 'allowance') q.msg = aiLimitMsg(j.ai);
       else q.msg = { not_configured: 'Meal photos aren’t set up on this site yet (the ANTHROPIC_API_KEY setting is missing).', limit: 'Daily photo limit reached. Try again tomorrow.', not_food: 'That doesn’t look like food. Try another photo.', busy: 'Busy right now. Try again in a minute.', rate_limited: 'Too many photos at once. Wait a minute.' }[j.error] || 'Couldn’t read that photo. Try a clearer one from above.';
     } catch (e) { q.msg = navigator.onLine ? 'Couldn’t read that photo.' : 'Meal photos need an internet connection.'; }
     q.busy = 0; nAddSheet(); };

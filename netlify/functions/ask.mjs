@@ -7,6 +7,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { getStore } from '@netlify/blobs';
 import { rateLimit, aiBudget } from '../lib/guard.mjs';
+import { check, commit, costOf } from '../lib/allowance.mjs';
 import { Week, n, s, date } from '../lib/week-schema.mjs';
 
 const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -39,7 +40,7 @@ How to answer:
 
 Style: plain words, warm and direct, no hype, no emoji, no headings or tables. 1 to 4 short paragraphs or a short list, under 150 words. Answer in Arabic when the question is in Arabic or "lang" is "ar" and the question isn't in English; otherwise English.`;
 
-async function answer(body) {
+async function answer(body, spent = { usd: 0 }) {
   if (globalThis.__ironAsk) return globalThis.__ironAsk(body);
   const client = new Anthropic();
   const messages = [];
@@ -56,6 +57,7 @@ async function answer(body) {
     system: SYSTEM,
     messages,
   });
+  spent.usd += costOf(r);
   if (r.stop_reason === 'refusal') return null;
   return r.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim() || null;
 }
@@ -77,14 +79,19 @@ export default async (req) => {
   const store = getStore('coach'), id = 'q:' + (await hash(k)) + ':' + new Date().toISOString().slice(0, 10);
   const used = (await store.get(id, { type: 'json' })) || 0;
   if (used >= ASK_PER_DAY) return json({ error: 'limit' }, 429);
+  const al = await check(getStore, req, 'ask'); // this person's monthly AI allowance
+  if (!al.ok) return al.res;
   if (!(await aiBudget(getStore('limits'), 1))) return json({ error: 'busy' }, 429);
   await store.setJSON(id, used + 1);
 
+  const spent = { usd: 0 };
   try {
-    const a = await answer(parsed.data);
-    if (!a) return json({ error: 'refused' }, 422);
-    return json({ ok: true, answer: String(a).slice(0, 2000), left: ASK_PER_DAY - used - 1 });
+    const a = await answer(parsed.data, spent);
+    if (!a) { await commit(al.ctx, { answered: false, usd: spent.usd }); return json({ error: 'refused' }, 422); }
+    const ai = await commit(al.ctx, { usd: spent.usd });
+    return json({ ok: true, answer: String(a).slice(0, 2000), left: ASK_PER_DAY - used - 1, ai });
   } catch (e) {
+    await commit(al.ctx, { answered: false, usd: spent.usd }).catch(() => {});
     if (e instanceof Anthropic.RateLimitError) return json({ error: 'busy' }, 429);
     if (e instanceof Anthropic.AuthenticationError) return json({ error: 'auth' }, 500);
     if (e instanceof Anthropic.APIError) return json({ error: 'api', status: e.status }, 502);

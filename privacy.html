@@ -12,7 +12,8 @@
 <p>If you turn on cloud backup, your data is encrypted on your phone with a key made from your private sync code before it is sent. The server stores only the encrypted copy and cannot read it, unless you also create an account (see Your account below). Passkeys keep your sync code wrapped in a second layer of encryption that only your passkey can open.</p>
 
 <h2>Your account</h2>
-<p>An account is optional. IRON works fully without one. If you create one, IRON stores your username, your email address, a scrambled (hashed) form of your password and the date you last signed in. Your password itself never reaches the server: your phone scrambles it before sending it.</p>
+<p>You need an account to use IRON. IRON stores your username, your email address, a scrambled (hashed) form of your password, the date you joined, the date you last signed in and your plan (free or paid). Your password itself never reaches the server: your phone scrambles it before sending it.</p>
+<p>IRON's owner can see a list of accounts with the username, a shortened email address (its first letter and domain), those dates, the plan and the number of AI uses this month, so they can run the app and look after your plan. They can't see your password, your training data or your backup.</p>
 <p>So that signing in on a new phone, or resetting a forgotten password, can bring your backup back, your account keeps one extra copy of your backup key. That copy is locked with a separate secret kept only in IRON's server settings, and it is opened only to give the key back to you when you sign in or reset your password. This means that, unlike a backup with no account, IRON's server could open your backup.</p>
 <p>IRON sends you emails only to confirm your address and to reset your password, through the email service Resend. Resend receives your email address and the message, nothing else. You can delete your account at any time in the app (Cloud backup, then Account, then Delete my account). This deletes your account, your cloud backup and your WHOOP connection.</p>
 <h2>WHOOP</h2>
@@ -22,6 +23,8 @@
 <h2>InBody scans</h2>
 <p>When you upload an InBody photo, it is sent once to an AI model (Anthropic's Claude) to read the numbers. The photo is not stored by IRON, and Anthropic does not use it to train its models.</p>
 
+<h2>AI features and how they are counted</h2>
+<p>The AI features below come with IRON's paid plan. For each account, IRON counts how many AI answers were used each month, which feature they were for, and an estimate of what they cost IRON. It does not keep what you asked or what the AI answered.</p>
 <h2>AI coach review</h2>
 <p>The coach review in the weekly report is written by an AI model (Anthropic's Claude). It is only sent when you tap the button. IRON sends that week's numbers: sessions, lifts, recovery, sleep, body weight, nutrition totals, goals and the body areas of any active injuries. Your name, notes, photos and anything else you typed are never sent. IRON's server does not store the numbers or the review, and Anthropic does not use them to train its models. The review is kept on your phone and in your encrypted backup. It is a training guide, not medical advice.</p>
 

@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { getStore } from '@netlify/blobs';
 import { rateLimit, aiBudget } from '../lib/guard.mjs';
+import { shared, costOf } from '../lib/allowance.mjs';
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const hash = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -21,6 +22,7 @@ async function translateBatch(list) {
     model: 'claude-haiku-5-5', max_tokens: 8000, output_config: { effort: 'low', format: zodOutputFormat(Out) },
     messages: [{ role: 'user', content: PROMPT + '\n\n' + list.map((s, i) => `${i}. ${s}`).join('\n') }],
   });
+  await shared(getStore, 'translate', costOf(r)); // counts for nobody's allowance, but the reports page shows the cost
   const out = {}; ((r.parsed_output && r.parsed_output.items) || []).forEach((x) => { if (list[x.i] != null && x.t) out[list[x.i]] = x.t; });
   return out;
 }

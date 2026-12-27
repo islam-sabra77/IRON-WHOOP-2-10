@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { openApp, noErrors } from './helpers.mjs';
+import { openApp, noErrors, localPhone } from './helpers.mjs';
 
 test('a first-time user gets the app tour once, and can step through it', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  await localPhone(page);
   await page.goto('/index.html?tour=1'); // automated browsers skip the tour unless asked
   await page.click('[data-a="obskip"]');
   const panel = page.locator('#panel');
