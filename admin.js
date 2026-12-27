@@ -6,7 +6,7 @@
   const KEY = 'iron-admin-key';
   let key = localStorage.getItem(KEY) || sessionStorage.getItem(KEY) || '';
   let tab = 'feedback';
-  const data = { feedback: null, errors: null, usage: null, ai: null };
+  const data = { feedback: null, errors: null, usage: null, ai: null, accts: null };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const day = (t) => new Date(t).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const time = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -49,6 +49,43 @@
       (d.daily && d.daily.length ? '<div class="row-h">Phones active each day</div>' + bars(d.daily) : '');
   }
 
+
+
+  // ---------- Accounts: every IRON account, with its plan. Setting one to Paid turns AI on for that person. ----------
+  let accQ = '';
+  function accRow(a) {
+    return '<tr data-id="' + esc(a.id) + '"><td class="nm">' + esc(a.username) + '<div class="meta"><span>' + esc(a.email) + '</span></div></td>' +
+      '<td>' + (a.joined ? esc(day(a.joined)) : '') + '</td><td class="muted">' + (a.lastSignIn ? esc(day(a.lastSignIn)) : '') + '</td>' +
+      '<td>' + (a.confirmed ? '<span class="ok-t">Yes</span>' : '<span class="no-t">Not yet</span>') + '</td>' +
+      '<td>' + (a.limit > 0 ? esc(a.used) + ' of ' + esc(a.limit) : '<span class="muted">Coming soon</span>') + '</td>' +
+      '<td><select data-acc="plan" aria-label="Plan for ' + esc(a.username) + '"><option value="free"' + (a.plan === 'paid' ? '' : ' selected') + '>Free</option><option value="paid"' + (a.plan === 'paid' ? ' selected' : '') + '>Paid</option></select></td></tr>';
+  }
+  function renderAccts() {
+    const d = data.accts, el = $('accts');
+    if (!d || !Array.isArray(d.accounts)) { el.innerHTML = '<h3>Accounts</h3><p class="note">The account list is not available yet. It appears after the latest version is published.</p>'; return; }
+    const q = accQ.trim().toLowerCase(), list = q ? d.accounts.filter((a) => a.username.toLowerCase().includes(q)) : d.accounts;
+    el.innerHTML = '<h3>Accounts</h3><p class="note">Everyone with an IRON account, newest first. Emails are shown shortened. Set an account to Paid to turn AI on for that person, your own included; Free shows AI as Coming soon.</p>' +
+      '<div class="stats">' + stat(d.total, 'Accounts') + stat(d.confirmed, 'Email confirmed') + stat(d.paid, 'Paid') + stat(d.total - d.paid, 'Free') + '</div>' +
+      '<input class="acc-search" id="acc-q" type="search" placeholder="Search by username" aria-label="Search accounts by username" value="' + esc(accQ) + '" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+      (list.length ? '<div class="ai-wrap"><table class="ai-t"><thead><tr><th>Account</th><th>Joined</th><th>Last sign-in</th><th>Email confirmed</th><th>AI this month</th><th>Plan</th></tr></thead><tbody>' + list.map(accRow).join('') + '</tbody></table></div>' : '<p class="note">' + (q ? 'No account matches that username.' : 'No accounts yet.') + '</p>') +
+      (d.more ? '<p class="note">' + esc(d.more) + ' older accounts are not shown.</p>' : '') + '<p class="note" id="acc-msg" role="status"></p>';
+  }
+  async function loadAccts() {
+    try { data.accts = await get('/api/ai-usage?view=accounts'); } catch (e) { data.accts = null; }
+    renderAccts();
+  }
+  $('accts').addEventListener('input', (e) => {
+    if (e.target.id !== 'acc-q') return;
+    accQ = e.target.value; const pos = e.target.selectionStart; renderAccts();
+    const i = $('acc-q'); i.focus(); try { i.setSelectionRange(pos, pos); } catch (er) { /* not a text field */ }
+  });
+  $('accts').addEventListener('change', async (e) => {
+    const sel = e.target.closest('[data-acc="plan"]'); if (!sel) return;
+    const id = sel.closest('tr').dataset.id, m = () => $('acc-msg');
+    sel.disabled = true; if (m()) m().textContent = 'Saving…';
+    try { await post('/api/ai-usage', { action: 'user', id, plan: sel.value }); await loadAccts(); await loadAi(); if (m()) m().textContent = 'Saved: ' + id.slice(2) + ' is now ' + (sel.value === 'paid' ? 'Paid' : 'Free') + '.'; }
+    catch (err) { sel.disabled = false; if (m()) m().textContent = err.message; }
+  });
 
   // ---------- AI usage: each person's monthly uses and cost, and the controls for the allowance ----------
   // Cost is the model's list price from the tokens each call used. On Netlify's AI credits that is about
@@ -143,7 +180,7 @@
       [data.feedback, data.errors, data.usage] = await Promise.all([get('/api/feedback'), get('/api/log-error'), get('/api/usage').catch(() => null)]);
       $('login').classList.add('hide'); $('out').classList.remove('hide');
       status(data.feedback.length + ' feedback messages, ' + data.errors.length + ' error reports.');
-      renderUsers(); render(); loadAi();
+      renderUsers(); render(); loadAccts(); loadAi();
     } catch (e) {
       if (e.message === 'forbidden') { forget(); status('That key was not accepted. Check ERROR_LOG_KEY in Netlify.'); }
       else status(e.message === 'Failed to fetch' ? 'Could not reach the server.' : e.message);
@@ -152,7 +189,7 @@
 
   function forget() {
     key = ''; localStorage.removeItem(KEY); sessionStorage.removeItem(KEY);
-    $('out').classList.add('hide'); $('login').classList.remove('hide'); $('list').innerHTML = ''; $('users').innerHTML = ''; $('ai').innerHTML = ''; data.ai = null; aiMonth = null;
+    $('out').classList.add('hide'); $('login').classList.remove('hide'); $('list').innerHTML = ''; $('users').innerHTML = ''; $('ai').innerHTML = ''; data.ai = null; aiMonth = null; $('accts').innerHTML = ''; data.accts = null; accQ = '';
   }
 
   $('login').addEventListener('submit', (e) => {

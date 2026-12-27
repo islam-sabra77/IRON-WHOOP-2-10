@@ -2,6 +2,9 @@
 //   GET  /api/ai-usage  headers x-iron-key [, x-iron-session]  -> { plan, used, limit, left, resets, firstPlanFree, tiers }
 //   GET  /api/ai-usage?month=YYYY-MM  header x-iron-admin: <ERROR_LOG_KEY>
 //        -> { month, tiers, brake: { cap, used, env }, totals, shared, users: [{ id, label, kind, plan, used, limit, usd, by, last, extra, custom }] }
+//   GET  /api/ai-usage?view=accounts  header x-iron-admin
+//        -> { total, confirmed, paid, accounts: [{ username, email (masked), confirmed, joined, lastSignIn, plan, used, limit }] }
+//        every IRON account, including people who have never used AI
 //   POST /api/ai-usage  header x-iron-admin, body one of:
 //        { action: 'tiers', guest, free, paid }                        the allowance per plan
 //        { action: 'brake', cap }                                      overall monthly ceiling in AI calls (0 = AI_MONTHLY_CAP)
@@ -16,6 +19,23 @@ const int = (v, lo, hi) => (v === null || v === '' || v === undefined || !Number
 const ID_RE = /^(u:[a-z0-9][a-z0-9_.]{2,19}|d:[a-f0-9]{24})$/;
 const admin = (req) => !!process.env.ERROR_LOG_KEY && req.headers.get('x-iron-admin') === process.env.ERROR_LOG_KEY;
 const label = (id, rec) => (id.startsWith('u:') ? (rec && rec.name) || id.slice(2) : 'Guest phone ' + id.slice(2, 8));
+
+// The email is shown masked (first letter and the domain): enough to tell accounts apart, without the full address.
+const maskEmail = (e) => { const [u, d] = String(e || '').split('@'); return d ? (u ? u[0] : '') + '\u2022\u2022\u2022@' + d : ''; };
+async function accountsList(store) {
+  const accts = getStore('accounts'), keys = ((await accts.list({ prefix: 'acct:' })).blobs || []).map((b) => b.key), mo = monthOf(), out = [];
+  for (let i = 0; i < keys.length; i += 25) {
+    const part = await Promise.all(keys.slice(i, i + 25).map(async (k) => {
+      const a = await accts.get(k, { type: 'json' }).catch(() => null);
+      if (!a || !a.u) return null;
+      const st = await status(store, { id: 'u:' + a.u, kind: 'account' }, mo);
+      return { username: a.name || a.u, id: 'u:' + a.u, email: maskEmail(a.email), confirmed: !!a.verified, joined: a.created || null, lastSignIn: a.last || a.verified || null, plan: st.plan, used: st.used, limit: st.limit };
+    }));
+    out.push(...part.filter(Boolean));
+  }
+  out.sort((x, y) => (y.joined || 0) - (x.joined || 0));
+  return { total: out.length, confirmed: out.filter((a) => a.confirmed).length, paid: out.filter((a) => a.plan === 'paid').length, accounts: out.slice(0, 2000), more: Math.max(0, out.length - 2000) };
+}
 
 async function report(store, mo) {
   const tiers = await tiersOf(store), list = (await store.list({ prefix: 'm:' + mo + ':' })).blobs || [];
@@ -48,7 +68,8 @@ export default async (req) => {
     { const lim = await rateLimit(getStore('limits'), req, 'ai-usage-admin', 20, 400); if (lim) return lim; }
     if (!admin(req)) return json({ error: 'forbidden' }, 403);
     if (req.method === 'GET') {
-      const m = new URL(req.url).searchParams.get('month');
+      const sp = new URL(req.url).searchParams, m = sp.get('month');
+      if (sp.get('view') === 'accounts') return json(await accountsList(store));
       return json(await report(store, m && /^\d{4}-\d\d$/.test(m) ? m : monthOf()));
     }
     if (req.method !== 'POST') return json({ error: 'method' }, 405);

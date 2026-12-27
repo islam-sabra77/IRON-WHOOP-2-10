@@ -146,3 +146,36 @@ test('AI is Coming soon for free accounts: visible, explained, and never called'
   await expect(page.locator('#view [data-a="aiuse"]')).toBeVisible();
   noErrors(page);
 });
+
+test('reports page: every account with its plan, a search, and Free or Paid per account', async ({ page }) => {
+  const posts = [];
+  let plans = { 'u:sabra': 'free', 'u:omar_k': 'free', 'u:lina.fit': 'free' };
+  const now = Date.now();
+  await page.route('**/api/feedback*', (r) => r.fulfill({ json: [] }));
+  await page.route('**/api/log-error*', (r) => r.fulfill({ json: [] }));
+  await page.route('**/api/usage*', (r) => r.fulfill({ status: 404, body: '' }));
+  await page.route('**/api/ai-usage*', (r) => {
+    const u = new URL(r.request().url());
+    if (r.request().method() === 'POST') { const b = JSON.parse(r.request().postData()); posts.push(b); plans[b.id] = b.plan; return r.fulfill({ json: { ok: true } }); }
+    if (u.searchParams.get('view') === 'accounts') {
+      const acc = [['sabra', 's•••@outlook.com', true], ['omar_k', 'o•••@gmail.com', true], ['lina.fit', 'l•••@yahoo.com', false]].map(([n, e, c], i) => ({ username: n, id: 'u:' + n, email: e, confirmed: c, joined: now - i * 864e5, lastSignIn: now - i * 3600e3, plan: plans['u:' + n], used: 0, limit: plans['u:' + n] === 'paid' ? 60 : 0 }));
+      return r.fulfill({ json: { total: 3, confirmed: 2, paid: acc.filter((a) => a.plan === 'paid').length, accounts: acc, more: 0 } });
+    }
+    return r.fulfill({ json: { month: new Date().toISOString().slice(0, 7), tiers: { guest: 0, free: 0, paid: 60 }, brake: { cap: 3000, used: 0, set: 0, env: 3000 }, totals: { people: 0, uses: 0, usd: 0, atLimit: 0, byPlan: { guest: 0, free: 0, paid: 0 } }, shared: null, users: [], more: 0 } });
+  });
+  await page.goto('/admin.html');
+  await page.fill('#key', 'secret-key-123');
+  await page.click('#login button[type=submit]');
+  const ac = page.locator('#accts');
+  await expect(ac.locator('tbody tr')).toHaveCount(3);
+  await expect(ac.locator('.stats .stat b')).toHaveText(['3', '2', '0', '3']);
+  await expect(ac.locator('tbody tr').nth(2)).toContainText('Not yet');
+  await expect(ac.locator('tbody tr').first()).toContainText('Coming soon');
+  await ac.locator('#acc-q').fill('SAB');
+  await expect(ac.locator('tbody tr')).toHaveCount(1);
+  await ac.locator('tbody tr').first().locator('[data-acc="plan"]').selectOption('paid');
+  await expect(ac.locator('#acc-msg')).toHaveText('Saved: sabra is now Paid.');
+  expect(posts).toEqual([{ action: 'user', id: 'u:sabra', plan: 'paid' }]);
+  await expect(ac.locator('tbody tr').first()).toContainText('0 of 60');
+  await expect(ac.locator('.stats .stat b').nth(2)).toHaveText('1');
+});

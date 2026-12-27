@@ -565,7 +565,8 @@ test('AI allowance: guests, free and paid accounts each get their monthly uses, 
   // a signed-in account counts by username, on any phone, with 10 uses
   const tok = 'c'.repeat(64), h = (await import('node:crypto')).createHash('sha256').update(tok).digest('hex');
   await accounts.setJSON('sess:' + h, { u: 'sara', exp: Date.now() + 864e5 });
-  await accounts.setJSON('acct:sara', { u: 'sara', name: 'Sara', verified: Date.now(), sess: [h] });
+  await accounts.setJSON('acct:sara', { u: 'sara', name: 'Sara', email: 'sara.k@example.com', created: Date.now() - 864e5, verified: Date.now(), sess: [h], hash: 'secret-hash', box: { ct: 'x' } });
+  await accounts.setJSON('acct:noai', { u: 'noai', name: 'NoAI', email: 'n@example.org', created: Date.now(), verified: false, sess: [] });
   assert.equal((await me(g, tok)).plan, 'free'); assert.equal((await me(g, tok)).limit, 10);
   for (let i = 0; i < 4; i++) assert.equal((await q(g, tok)).status, 200);
   assert.equal((await me('p'.repeat(40), tok)).used, 4, 'same account on another phone');
@@ -600,6 +601,14 @@ test('AI allowance: guests, free and paid accounts each get their monthly uses, 
   const guest = rep.users.find((u) => u.kind === 'guest' && u.used === 3);
   assert.match(guest.label, /^Guest phone [a-f0-9]{6}$/); assert.ok(!JSON.stringify(rep).includes(g), 'no raw phone keys');
   assert.equal((await adm('POST', { action: 'user', username: 'sara', plan: 'paid' })).status, 200);
+  // every account, AI used or not, with a shortened email and nothing secret
+  const al = await (await adm('GET', null, 'owner-key', '?view=accounts')).json();
+  assert.ok(al.total >= 2); assert.equal(al.paid, 1); assert.equal(al.accounts.length, al.total); // other tests' accounts share this store
+  const sa = al.accounts.find((a) => a.username === 'Sara'), na = al.accounts.find((a) => a.username === 'NoAI');
+  assert.equal(sa.email, 's\u2022\u2022\u2022@example.com'); assert.equal(sa.plan, 'paid'); assert.equal(sa.limit, 60); assert.equal(sa.confirmed, true);
+  assert.equal(na.plan, 'free'); assert.equal(na.used, 0); assert.equal(na.confirmed, false);
+  assert.ok(!/secret-hash|sara\.k|"ct"/.test(JSON.stringify(al)), 'no full email, password hash or key copy');
+  assert.equal((await adm('GET', null, 'wrong', '?view=accounts')).status, 403);
   assert.equal((await me(g, tok)).limit, 60);
   assert.equal((await adm('POST', { action: 'user', id: guest.id, extra: 5 })).status, 200);
   assert.equal((await me(g)).left, 5, 'extra uses for this month');

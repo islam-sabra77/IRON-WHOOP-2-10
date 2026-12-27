@@ -23,14 +23,16 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:var(--s
 .ai-t td{padding:7px 6px;border-bottom:1px solid var(--ln);vertical-align:middle;white-space:nowrap}.ai-t td.nm{white-space:normal;font-weight:600}.ai-t input{width:62px;padding:5px 7px}.ai-t select{width:80px;padding:5px 6px}.ai-t button{padding:6px 10px;font-size:13px}
 .meter{height:6px;border-radius:99px;background:var(--sf2);overflow:hidden;width:90px;margin-top:3px}.meter i{display:block;height:100%;background:var(--up)}.meter i.full{background:var(--bad)}.meter i.near{background:var(--or)}
 .pl{font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--sf2)}.pl.paid{background:#FFE6D6;color:#9A3A00}.pl.guest{color:var(--mu)}
+.acc-search{width:100%;max-width:320px;padding:9px 12px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);color:var(--ink);font:inherit;margin:4px 0 8px}.ok-t{color:var(--ok);font-weight:600}.no-t{color:var(--mu)}
 .mon{display:flex;gap:6px;align-items:center;margin:0 0 8px}.mon b{min-width:120px;text-align:center}
 @media (max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
 </style></head><body><main>
 <h1>IRON reports</h1>
-<p class="sub">How many people use IRON, what each person's AI costs, plus feedback and error reports from the app, newest first. Only someone with your report key can open them.</p>
+<p class="sub">How many people use IRON, every account and its plan, what each person's AI costs, plus feedback and error reports from the app, newest first. Only someone with your report key can open them.</p>
 <form id="login"><input type="password" id="key" autocomplete="current-password" placeholder="Report key (ERROR_LOG_KEY in Netlify)" aria-label="Report key"><label><input type="checkbox" id="remember"> Remember on this device</label><button type="submit">Open</button></form>
 <div id="out" class="hide">
   <section class="users" id="users" aria-label="Users"></section>
+  <section class="users" id="accts" aria-label="Accounts"></section>
   <section class="users" id="ai" aria-label="AI usage"></section>
   <div class="tabs" role="tablist"><button type="button" data-tab="feedback" aria-pressed="true">Feedback</button><button type="button" data-tab="errors" aria-pressed="false">Errors</button><button type="button" class="ghost" id="reload">Refresh</button><button type="button" class="ghost" id="forget">Forget key</button></div>
   <div id="list"></div>
