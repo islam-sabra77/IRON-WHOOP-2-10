@@ -211,8 +211,17 @@ async function acctPassword() {
 async function acctSignOutQuiet() { if (!acct()) return; try { await acctPost('logout'); } catch (e) { /* signed out here either way */ } acctSave(null); }
 async function acctSignOut() {
   try { await acctPost('logout'); } catch (e) { /* signed out here either way */ }
-  acctSave(null); toast(LA('Signed out. Your data stays on this phone.', 'تم تسجيل الخروج. تبقى بياناتك على هذا الهاتف.')); acctSheet('signin');
+  acctSave(null); toast(LA('Signed out. Your data stays on this phone.', 'تم تسجيل الخروج. تبقى بياناتك على هذا الهاتف.'));
+  if (acctGateNeeded()) { closeSheet(); acctGate(); } else acctSheet('signin');
 }
+/* No guests: someone using IRON without an account, while accounts are switched on, is asked to create one or sign in.
+   Only while online (sign-up needs the server), so nobody is locked out of their training offline. */
+function acctGateNeeded() { return acctOn() && !acct() && !UI.fresh && navigator.onLine && location.protocol !== 'file:'; }
+function acctGate() {
+  if (UI.ob || !acctGateNeeded() || typeof openOnboarding !== 'function') return;
+  openOnboarding(); UI.ob.gate = true; UI.ob.land = true; drawOb();
+}
+window.addEventListener('online', () => setTimeout(acctGate, 500));
 async function acctDelete() {
   const a = acct(), pw = aval('adelpw');
   if (!pw) return acctMsg(LA('Enter your password.', 'أدخل كلمة المرور.'));
@@ -230,7 +239,7 @@ async function acctKeepInStep() {
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a;
   if (a === 'acctopen') acctSheet(acct() ? 'me' : 'signup');
-  else if (a === 'acctsignin') { if (UI.ob && UI.fresh && typeof obAuth === 'function') obAuth('signin'); else { if (typeof closeOnboarding === 'function') closeOnboarding(); acctSheet('signin'); } }
+  else if (a === 'acctsignin') { if (UI.ob && (UI.fresh || UI.ob.gate) && typeof obAuth === 'function') obAuth('signin'); else { if (typeof closeOnboarding === 'function') closeOnboarding(); acctSheet('signin'); } }
   else if (a === 'acctsignup') { if (UI.ob && typeof obAuth === 'function') obAuth('signup'); else acctSheet('signup'); }
   else if (a === 'acctview') acctSheet(el.dataset.v);
   else if (a === 'acctup') acctSignUp();
@@ -243,6 +252,6 @@ document.addEventListener('click', (ev) => {
   else if (a === 'acctout') acctSignOut();
   else if (a === 'acctdel') acctDelete();
 });
-acctStatus().then(() => { if (!acctOn()) return; setTimeout(acctKeepInStep, 3000);
+acctStatus().then(() => { if (!acctOn()) return; setTimeout(acctKeepInStep, 3000); setTimeout(acctGate, 600);
   // the first questionnaire screen may have been drawn before the server answered: draw it again with the sign-in link
   if (UI.ob && UI.ob.land && typeof drawOb === 'function' && !document.querySelector('#onb [data-a="acctsignin"]')) drawOb(); });

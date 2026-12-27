@@ -2,15 +2,21 @@
 /* ---------- AI USAGE: each person's monthly AI allowance, and what happens when it runs out ----------
    The server counts uses (a chat answer, meal photo, InBody read or coach review is 1; an AI plan is 2 and the
    first one is free) for a signed-in account by username, or for a guest by this phone. The phone keeps the last
-   answer it got so the meter shows offline too, and every AI answer brings the new count with it. */
+   answer it got so the meter shows offline too, and every AI answer brings the new count with it.
+   For now AI comes only with the paid plan: anyone whose allowance is 0 (guests and free accounts) sees the AI
+   features marked Coming soon, and tapping one explains, without any AI call. */
 const AIU_LS = 'iron-ai-use';
 /* the saved count belongs to whoever was signed in when it came: a sign-in or sign-out asks again */
 const aiuWho = () => { const a = typeof acct === 'function' && acct(); return (a && a.username) || ''; };
 function aiu() { try { const x = JSON.parse(localStorage.getItem(AIU_LS) || 'null'); return x && x.resets > todayS() && (x.u || '') === aiuWho() ? x : null; } catch (e) { return null; } }
+/* AI is open to this person when their plan includes any uses this month */
+function aiOn() { const st = aiu(); return !!(st && st.limit > 0); }
 function aiuSet(x) {
   if (!x || typeof x.limit !== 'number') return;
+  const was = aiOn();
   try { localStorage.setItem(AIU_LS, JSON.stringify(Object.assign({}, x, { t: Date.now(), u: aiuWho() }))); } catch (e) { /* storage full: the meter waits for the next answer */ }
   aiuRedraw();
+  if (was !== aiOn() && typeof rerender === 'function') rerender(); // AI buttons appear, or go back to Coming soon
 }
 /* headers for every AI call: this phone's key, and the account's session when signed in */
 function aiHeaders() {
@@ -57,6 +63,7 @@ function aiuSub() {
 }
 /* the meter: Settings > Your data, and the sheet from More */
 function aiuCardHTML() {
+  if (!aiOn()) return '';
   const st = aiu();
   const head = `<div class="card u-mt-12 aimeter" id="set-ai"><h4 class="disp u-fs-22 u-m-0-0-6">${IC.bolt} ${esc(LA('AI usage', 'استخدام الذكاء الاصطناعي'))}</h4>`;
   if (!st) { setTimeout(aiuFetch, 0); return head + `<p class="muted u-fs-14 u-m-0">${esc(navigator.onLine ? LA('Checking your AI uses…', 'أتحقق من استخداماتك…') : LA('Your AI uses show here once you’re online.', 'تظهر استخداماتك هنا عند الاتصال بالإنترنت.'))}</p></div>`; }
@@ -72,6 +79,18 @@ function aiuSheet() {
   openSheet(`${aiuCardHTML()}<button class="cta ghost" data-a="close">${esc(LA('Close', 'إغلاق'))}</button>`);
   aiuFetch();
 }
+/* ---------- Coming soon: what free accounts see in place of AI ---------- */
+const AI_SOON = () => LA('Coming soon', 'قريبًا');
+const aiSoonLine = () => LA('Coming soon with IRON’s paid plan.', 'قريبًا مع خطة IRON المدفوعة.');
+const aiSoonPill = () => `<span class="pill aisoon">${esc(AI_SOON())}</span>`;
+function aiSoonSheet() {
+  openSheet(`<h4 class="disp">${IC.bolt} ${esc(LA('AI coach is coming soon', 'مدرب الذكاء الاصطناعي قادم قريبًا'))}</h4>
+  <p class="u-fs-15">${esc(LA('These come with IRON’s paid plan, launching soon:', 'تأتي هذه مع خطة IRON المدفوعة التي تنطلق قريبًا:'))}</p>
+  <ul class="aisoonlist">${[['Ask about your training, answered from your own numbers', 'اسأل عن تمرينك واحصل على إجابات من أرقامك'], ['Meal photos turned into calories and macros', 'صور الوجبات تتحول إلى سعرات وعناصر غذائية'], ['InBody sheets read automatically', 'قراءة أوراق InBody تلقائيًا'], ['A weekly coach review', 'مراجعة أسبوعية من المدرب'], ['Plans built by AI from all your answers', 'خطط يبنيها الذكاء الاصطناعي من كل إجاباتك']].map(([e, a]) => `<li>${esc(LA(e, a))}</li>`).join('')}</ul>
+  <p class="muted u-fs-13">${esc(LA('Everything else in IRON works as it does now: your plan, logging, recovery and WHOOP.', 'كل ما عدا ذلك في IRON يعمل كما هو: خطتك والتسجيل والتعافي وبيانات WHOOP.'))}</p>
+  <button class="cta ghost" data-a="close">${esc(LA('Close', 'إغلاق'))}</button>`);
+}
+document.addEventListener('click', (ev) => { const el = ev.target.closest('[data-a="aisoon"]'); if (el) aiSoonSheet(); });
 /* redraw whatever shows the count, without reopening anything */
 function aiuRedraw() {
   document.querySelectorAll('.aimeter').forEach((el) => { el.outerHTML = aiuCardHTML(); });
@@ -80,4 +99,4 @@ function aiuRedraw() {
 }
 document.addEventListener('click', (ev) => { const el = ev.target.closest('[data-a="aiuse"]'); if (el) aiuSheet(); });
 /* a fresh count once a day, or when the month turns, so the meter is right before anyone opens AI */
-setTimeout(() => { const st = aiu(); if (!st || Date.now() - (st.t || 0) > 6 * 3600_000) aiuFetch(); }, 3000);
+setTimeout(() => { const st = aiu(); if (!st || Date.now() - (st.t || 0) > 6 * 3600_000) aiuFetch(); }, 1500);

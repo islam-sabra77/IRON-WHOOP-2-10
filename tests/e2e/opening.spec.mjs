@@ -8,7 +8,7 @@ async function lastCode(request, email, kind) {
   return code;
 }
 
-test('first screen: create account, sign in, or continue to the welcome screen and the questions', async ({ page }) => {
+test('first screen: create an account or sign in, with no way past it without one', async ({ page }) => {
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/index.html');
   await expect(page.locator('#onb.onb-dark [data-a="acctsignup"]')).toBeVisible();
@@ -20,9 +20,11 @@ test('first screen: create account, sign in, or continue to the welcome screen a
   await expect(page.locator('#sheet')).toBeHidden(); // a full page, not a sheet
   await page.click('#onb .auth-seg [data-v="signin"]');
   await expect(page.locator('#ainuser')).toBeVisible();
+  await expect(page.locator('#onb [data-a="obstart"]')).toHaveCount(0); // no guests
   await page.click('[data-a="obland"]');
   await expect(page.locator('#onb [data-a="acctsignup"]')).toBeVisible();
-  await page.click('[data-a="obstart"]');
+  await expect(page.locator('#onb [data-a="obstart"], #onb [data-a="obskip"]')).toHaveCount(0);
+  await page.evaluate(() => obAuthDone()); // as after confirming the email (the next test does it for real)
   await expect(page.locator('#onb .obwelcome')).toBeVisible();
   await expect(page.locator('#onb.onb-dark')).toHaveCount(0);
   await page.click('#onb [data-a="obnext"]');
@@ -99,4 +101,34 @@ test('long pages fold into sections that open with a tap and stay the way you le
   await page.evaluate(() => { UI.tab = 'home'; rerender(); });
   await expect(page.locator('#view .card.fold')).toHaveCount(0); // Home doesn't fold
   noErrors(page);
+});
+
+test('someone already using IRON without an account gets the account screen, and keeps their training', async ({ page, request }) => {
+  test.setTimeout(90_000);
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  // a phone that used IRON before accounts were required
+  await page.addInitScript(() => {
+    if (window.top !== window) return; // not inside video frames
+    try { if (sessionStorage.getItem('iron-test-init')) return; sessionStorage.setItem('iron-test-init', '1'); } catch (e) { return; }
+    localStorage.setItem('iron-acct-on', JSON.stringify({ v: false, t: Date.now() }));
+  });
+  await page.goto('/index.html');
+  await page.click('[data-a="obskip"]');
+  await page.evaluate(() => { S.logs['2026-12-02'] = { 's0-0': { ex: 'incDB', sets: [{ w: '30', r: '8', d: 1 }] } }; save(); localStorage.removeItem('iron-acct-on'); });
+  await page.reload(); // accounts are on for this site now
+  await expect(page.locator('#onb')).toContainText('Create your IRON account', { timeout: 10_000 });
+  await expect(page.locator('#onb')).toContainText('stay as they are');
+  await expect(page.locator('#onb [data-a="obstart"], #onb [data-a="obskip"], #onb [data-a="obclose"]')).toHaveCount(0);
+  await page.click('#onb [data-a="acctsignup"]');
+  const user = uniq(), email = user + '@example.com';
+  await page.fill('#aupuser', user); await page.fill('#aupemail', email); await page.fill('#auppw', 'quiet maple 55 hills');
+  await page.click('#onb [data-a="acctup"]');
+  await expect(page.locator('#onb #acode')).toBeVisible({ timeout: 20_000 });
+  await page.fill('#acode', await lastCode(request, email, 'verify'));
+  await page.click('#onb [data-a="acctverify"]');
+  await expect(page.locator('#onb')).toBeHidden({ timeout: 20_000 }); // straight back to the app, no questionnaire
+  expect(await page.evaluate(() => acct().username)).toBe(user);
+  expect(await page.evaluate(() => S.logs['2026-12-02']['s0-0'].sets[0].w)).toBe('30');
+  expect(await page.evaluate(() => syncOn())).toBe(true);
+  expect(errors).toEqual([]);
 });

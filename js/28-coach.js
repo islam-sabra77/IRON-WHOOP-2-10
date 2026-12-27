@@ -57,6 +57,7 @@ function airCard(ws){
     return head+`<p class="airline" data-raw>${esc(rv.r.headline)}</p>${sec('What went well',rv.r.wins,'var(--ok)')}${sec('Keep an eye on',rv.r.watch,'var(--warn)')}${sec('Next week',rv.r.next,'var(--upper)')}${err}
     <p class="muted airfoot">Written by AI from this week’s numbers on ${short(rv.at)}. A guide, not medical advice.${stale&&!UI.airOff?` <button class="linkbtn" data-a="airgo" data-v="${ws}">Update</button>`:''}</p></div>`}
   if(UI.airOff)return head+`<p class="muted u-m-0">${AIR_ERR.not_configured}</p></div>`;
+  if(typeof aiOn==='function'&&!aiOn())return head.replace('<span class="pill u-c-upper">AI</span>',aiSoonPill())+`<p class="muted u-m-0">${esc(LA('A short written review of each week from your own numbers. ','مراجعة مكتوبة قصيرة لكل أسبوع من أرقامك. ')+aiSoonLine())}</p></div>`;
   if(!has)return head+`<p class="muted u-m-0">Log a session this week and your coach can review it.</p></div>`;
   return head+`<p class="u-m-0-0-8 u-fs-14">A short written review of this week: what went well, what to watch and what to do next, from your own numbers.</p>${err}${aiuHintHTML()}
   <button class="cta u-c-upper u-m-0-0-8" data-a="airgo" data-v="${ws}">${S.aiOk?'Write my review':'Agree and write my review'}</button>

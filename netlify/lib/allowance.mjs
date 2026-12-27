@@ -3,8 +3,10 @@
 // Who counts: a signed-in IRON account counts by its username; anyone else counts as a guest by their phone
 // (a scrambled copy of the phone's IRON key). Plans: guest, free (any account) and paid (set on the reports page
 // for now; later by the in-app subscription).
+// For now AI is only on the paid plan (Sabra's choice, Dec 27): guests and free accounts get 0, so the app shows
+// AI as "coming soon" to them. The reports page can change any number later.
 // What counts, as "AI uses": a chat answer, meal photo, InBody read or coach review is 1, an AI plan is 2, and
-// everyone's first AI plan is free. Translations don't count. A use is counted only when the AI gave an answer.
+// the first AI plan is free for anyone whose plan includes AI. Translations don't count. A use is counted only when the AI gave an answer.
 // The real cost of every call (from the tokens the model reports) is kept too, so the reports page can show
 // what each person costs. Nothing else about the person is stored here.
 //
@@ -16,7 +18,7 @@
 //   m:<YYYY-MM>:shared      { usd, by }                 cost of shared work (translations) that counts for nobody
 import crypto from 'node:crypto';
 
-export const DEFAULTS = { guest: 3, free: 10, paid: 60 };
+export const DEFAULTS = { guest: 0, free: 0, paid: 60 };
 export const UNITS = { ask: 1, meal: 1, inbody: 1, coach: 1, plan: 2 };
 export const PLANS = ['guest', 'free', 'paid'];
 // USD per million tokens, input then output: Anthropic's list prices, read 2026-12-26. Unknown models use Sonnet's.
@@ -65,7 +67,7 @@ export async function status(store, w, mo = monthOf()) {
   const ov = o || {}, plan = w.kind === 'guest' ? 'guest' : ov.plan === 'paid' ? 'paid' : 'free';
   const extra = ov.extra && ov.extraMonth === mo ? ov.extra : 0;
   const limit = (Number.isFinite(ov.limit) ? ov.limit : cfg[plan]) + extra, used = (rec && rec.n) || 0;
-  return { plan, used, limit, left: Math.max(0, limit - used), resets: nextMonth(mo), firstPlanFree: !f, extra, custom: Number.isFinite(ov.limit), tiers: cfg, rec: rec || null };
+  return { plan, used, limit, left: Math.max(0, limit - used), resets: nextMonth(mo), firstPlanFree: !f && limit > 0, extra, custom: Number.isFinite(ov.limit), tiers: cfg, rec: rec || null };
 }
 const pub = (s) => ({ plan: s.plan, used: s.used, limit: s.limit, left: s.left, resets: s.resets, firstPlanFree: s.firstPlanFree, tiers: s.tiers });
 
@@ -76,7 +78,7 @@ export async function check(getStore, req, feature) {
   if (!w) return { ok: false, res: json({ error: 'key' }, 401) };
   const store = getStore('aiuse'), mo = monthOf(), st = await status(store, w, mo);
   const units = feature === 'plan' && st.firstPlanFree ? 0 : UNITS[feature] || 1;
-  if (units > 0 && st.used + units > st.limit) return { ok: false, res: json({ error: 'allowance', ai: pub(st) }, 429) };
+  if (st.limit <= 0 || (units > 0 && st.used + units > st.limit)) return { ok: false, res: json({ error: 'allowance', ai: pub(st) }, 429) };
   return { ok: true, ctx: { w, store, mo, feature, units, st } };
 }
 

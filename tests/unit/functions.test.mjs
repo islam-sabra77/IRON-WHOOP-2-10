@@ -532,7 +532,7 @@ test('AI allowance: guests, free and paid accounts each get their monthly uses, 
   const was = process.env.IRON_NO_LIMITS; process.env.IRON_NO_LIMITS = '1';
   const aiuse = globalThis.__ironStore('aiuse'), accounts = globalThis.__ironStore('accounts');
   const cfgBefore = await aiuse.get('cfg', { type: 'json' });
-  await aiuse.delete('cfg'); // the shipped numbers: guest 3, free 10, paid 60
+  await aiuse.delete('cfg'); // the shipped numbers: guest 0, free 0, paid 60
   const ask = await load('ask.mjs'), planAi = await load('plan-ai.mjs'), usage = await load('ai-usage.mjs');
   const week = { from: '2026-11-01', to: '2026-11-07', complete: true, phase: { name: 'Build', cycle: 1, week: 2, of: 6, deload: false, rir: '2' }, sessions: { done: 3, planned: 4 }, volume: { kg: 12000, sets: 60, prevKg: null },
     prs: [], lifts: [], stalled: [], recovery: { avg: 61 }, weekLevel: null, adjustments: [], body: {}, nutrition: { daysLogged: 0 }, injuries: [], goals: [], nextFocus: 'x' };
@@ -541,6 +541,14 @@ test('AI allowance: guests, free and paid accounts each get their monthly uses, 
   const q = (k, s) => ask(new Request('http://x/api/ask', { method: 'POST', headers: H(k, s), body: JSON.stringify({ question: 'How am I doing?', context }) }));
   const me = async (k, s) => (await usage(new Request('http://x/api/ai-usage', { headers: H(k, s) }))).json();
   globalThis.__ironAsk = async () => 'Fine.';
+
+  // the shipped numbers: AI only on the paid plan, so a guest or a free account gets no AI call at all, not even the free first plan
+  const g0 = 'e'.repeat(40);
+  assert.equal((await me(g0)).limit, 0); assert.equal((await me(g0)).firstPlanFree, false);
+  const no = await q(g0); assert.equal(no.status, 429); assert.equal((await no.json()).ai.plan, 'guest');
+  assert.deepEqual((await me(g0)).tiers, { guest: 0, free: 0, paid: 60 });
+  // the numbers below are set on the reports page
+  await aiuse.setJSON('cfg', { guest: 3, free: 10, paid: 60 });
 
   // a guest: 3 uses, then a clear limit answer
   const g = 'g'.repeat(40);

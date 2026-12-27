@@ -120,6 +120,7 @@ async function aiPlanBuild(){const o=UI.ob;if(!o||o.aiBusy)return;const a=inBool
 /* ---------- the AI card on the review step ---------- */
 function aiReviewHTML(a){const o=UI.ob;if(!o)return'';inBool(inFill(a));if(o.ai&&!o.aiBusy&&o.aiSig!==JSON.stringify(a)){o.ai=null;o.useAI=false}/* answers changed since: build again */
   if(inMinor(a))return'';
+  if(typeof aiOn==='function'&&!aiOn())return`<div class="card aiplan"><h4 class="disp u-fs-22 u-m-0-0-6">${LA('AI-built plan','خطة بالذكاء الاصطناعي')} ${aiSoonPill()}</h4><p class="muted u-fs-13">${esc(LA('AI that uses all your answers to choose your sessions, food targets and habits. ','ذكاء اصطناعي يستخدم كل إجاباتك ليختار جلساتك وأهداف أكلك وعاداتك. ')+aiSoonLine())} ${esc(LA('Your plan below is ready to use.','خطتك أدناه جاهزة للاستخدام.'))}</p></div>`;
   if(inHealthFlag(a))return`<div class="card"><h4 class="disp u-fs-22 u-m-0-0-6">${LA('AI-built plan','خطة بالذكاء الاصطناعي')}</h4><p class="muted u-fs-13">${LA('Available once your doctor clears you to exercise. You can say so on the health check step.','متاحة بعد أن يسمح لك طبيبك بالتمرين. يمكنك ذكر ذلك في خطوة الفحص الصحي.')}</p></div>`;
   const pk=o.ai;
   if(o.aiBusy)return`<div class="card aiplan"><h4 class="disp u-fs-22 u-m-0-0-6">${LA('Building your AI plan…','جارٍ بناء خطتك بالذكاء الاصطناعي…')}</h4><p class="muted u-fs-13">${LA('This takes about half a minute.','يستغرق ذلك نحو نصف دقيقة.')}</p></div>`;

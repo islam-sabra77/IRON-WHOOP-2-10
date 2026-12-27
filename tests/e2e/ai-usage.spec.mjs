@@ -112,3 +112,37 @@ test('reports page: AI usage per person, and the owner changes plans, extras and
   await expect.poll(() => posts.length).toBe(3);
   expect(posts[2]).toEqual({ action: 'brake', cap: 5000 });
 });
+
+test('AI is Coming soon for free accounts: visible, explained, and never called', async ({ page }) => {
+  await openApp(page);
+  const calls = [];
+  await page.context().route('**/api/ai-usage', (r) => r.fulfill({ json: st({ plan: 'free', used: 0, limit: 0, left: 0, firstPlanFree: false, tiers: { guest: 0, free: 0, paid: 60 } }) }));
+  for (const p of ['ask', 'coach', 'meal-photo', 'inbody-read', 'plan-ai']) await page.context().route('**/api/' + p, (r) => { calls.push(p); return r.fulfill({ status: 500, json: {} }); });
+  await page.evaluate(async () => { localStorage.removeItem('iron-ai-use'); await aiuFetch(); UI.tab = 'more'; rerender(); });
+  // More: the chat shows as Coming soon, the usage meter is hidden
+  await expect(page.locator('[data-a="aisoon"] .aisoon')).toHaveText('Coming soon');
+  await expect(page.locator('[data-a="aiuse"]')).toHaveCount(0);
+  await page.click('[data-a="aisoon"]');
+  await expect(page.locator('#panel')).toContainText('AI coach is coming soon');
+  await expect(page.locator('#panel')).toContainText('Meal photos turned into calories and macros');
+  // Settings has no meter for them
+  await page.evaluate(() => settingsSheet());
+  await expect(page.locator('#set-ai')).toHaveCount(0);
+  // the ask chat can't be opened another way either
+  await page.evaluate(() => { closeSheet(); document.body.insertAdjacentHTML('beforeend', '<button id="t-ask" data-a="ask">x</button>'); document.getElementById('t-ask').click(); });
+  await expect(page.locator('#panel')).toContainText('AI coach is coming soon');
+  // coach review, meal photo, InBody and the AI plan card
+  expect(await page.evaluate(() => airCard(todayS()))).toContain('Coming soon');
+  expect(await page.evaluate(() => { UI.ob = { a: obDefaults() }; const h = aiReviewHTML(UI.ob.a); UI.ob = null; return h; })).toContain('Coming soon');
+  await page.evaluate(() => { closeSheet(); ibUploadPick(); });
+  await expect(page.locator('#panel')).toContainText('Reading your InBody sheet automatically is coming soon');
+  await expect(page.locator('#panel #ibdate')).toBeVisible(); // the numbers can still be typed in
+  expect(calls).toEqual([]);
+  // once Sabra marks the account paid, AI appears without reopening the app
+  await page.context().unroute('**/api/ai-usage');
+  await page.context().route('**/api/ai-usage', (r) => r.fulfill({ json: st({ plan: 'paid', used: 0, limit: 60, left: 60 }) }));
+  await page.evaluate(async () => { closeSheet(); UI.tab = 'more'; localStorage.removeItem('iron-ai-use'); await aiuFetch(); });
+  await expect(page.locator('#view [data-a="ask"]')).toBeVisible();
+  await expect(page.locator('#view [data-a="aiuse"]')).toBeVisible();
+  noErrors(page);
+});

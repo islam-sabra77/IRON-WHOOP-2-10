@@ -53,7 +53,7 @@ async function askGo(q){
   UI.ask={busy:0,err};askRedraw()}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a="ask"],[data-a="askgo"],[data-a="askidea"],[data-a="askclear"]');if(!el)return;
   const a=el.dataset.a;
-  if(a==='ask'){UI.ask=null;askOpen();return}
+  if(a==='ask'){if(typeof aiOn==='function'&&!aiOn()){aiSoonSheet();return}UI.ask=null;askOpen();return}
   if(a==='askgo'){const i=document.getElementById('askin');askGo(i&&i.value);return}
   if(a==='askidea'){askGo(el.textContent);return}
   if(a==='askclear'){S.askLog=[];save();UI.ask=null;askOpen();toast('Chat cleared')}});

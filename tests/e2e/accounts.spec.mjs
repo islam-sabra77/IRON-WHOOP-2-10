@@ -11,6 +11,7 @@ async function lastCode(request, email, kind) {
 test('create an account, confirm the email, then sign in on a fresh phone and get the data back', async ({ page, browser, request }) => {
   test.setTimeout(90_000);
   await openApp(page);
+  await page.evaluate(() => { ACCT_ON = true; }); // this phone uses IRON with accounts switched on
   const user = uniq(), email = user + '@example.com', pw = 'blue horse 42 runs';
   await page.evaluate(() => { S.logs['2026-12-01'] = { 's0-0': { ex: 'incDB', sets: [{ w: '27.5', r: '9', d: 1 }] } }; save(); });
   await page.evaluate(() => syncSheet());
@@ -49,6 +50,7 @@ test('create an account, confirm the email, then sign in on a fresh phone and ge
 test('forgot password: reset by email code, old password stops working, then delete the account', async ({ page, request }) => {
   test.setTimeout(120_000);
   await openApp(page);
+  await page.evaluate(() => { ACCT_ON = true; });
   const user = uniq(), email = user + '@example.com', pw1 = 'first long password 1', pw2 = 'second long password 2';
   await page.evaluate(() => acctSheet('signup'));
   await page.fill('#aupuser', user); await page.fill('#aupemail', email); await page.fill('#auppw', pw1);
@@ -57,12 +59,19 @@ test('forgot password: reset by email code, old password stops working, then del
   await page.fill('#acode', await lastCode(request, email, 'verify')); await page.click('[data-a="acctverify"]');
   await expect(page.locator('#panel')).toContainText('Signed in as');
   await page.click('[data-a="acctout"]');
+  // no guests: signing out brings back the account screen, with the training kept on the phone
+  await expect(page.locator('#onb')).toContainText('Create your IRON account');
+  await expect(page.locator('#onb [data-a="obstart"], #onb [data-a="obskip"]')).toHaveCount(0);
+  await page.click('#onb [data-a="acctsignin"]');
   await page.click('[data-a="acctview"][data-v="forgot"]');
   await page.fill('#afid', email); await page.click('[data-a="acctforgot"]');
   await expect(page.locator('#arcode')).toBeVisible();
   await page.fill('#arcode', await lastCode(request, email, 'reset')); await page.fill('#arpw', pw2);
   await page.click('[data-a="acctreset"]');
-  await expect(page.locator('#panel')).toContainText('Signed in as ' + user, { timeout: 20_000 });
+  await expect.poll(() => page.evaluate(() => acct() && acct().username), { timeout: 20_000 }).toBe(user);
+  await expect(page.locator('#onb')).toBeHidden(); // back in the app
+  await page.evaluate(() => acctSheet('me'));
+  await expect(page.locator('#panel')).toContainText('Signed in as ' + user);
   const v1 = await page.evaluate(([u, p]) => pwVerifier(u, p), [user, pw1]);
   expect((await request.post('/api/account?step=login', { data: { username: user, verifier: v1 } })).status()).toBe(401);
   await page.click('[data-a="acctview"][data-v="del"]');

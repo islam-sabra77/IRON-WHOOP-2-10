@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
+import { localPhone } from './helpers.mjs';
 
 test('quick start builds a plan in a few taps and the first-week guide appears', async ({ page }) => {
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await localPhone(page); // without accounts: the Get started path
   await page.goto('/');
   await expect(page.locator('#onb')).toBeVisible();
   await page.click('[data-a="obstart"]');

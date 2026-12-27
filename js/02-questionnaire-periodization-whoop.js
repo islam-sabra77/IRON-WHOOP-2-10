@@ -56,18 +56,22 @@ function drawOb(){
   onb.innerHTML=`<div class="obwrap">${h}<div class="obnav">${first?(UI.fresh?(typeof acct==='function'&&acct()?'':`<button class="cta ghost" data-a="obland">${LA('Back','رجوع')}</button>`):'<button class="cta ghost" data-a="obclose">Cancel</button>'):`<button class="cta ghost" data-a="obback">${LA('Back','رجوع')}</button>`}<button class="cta u-c-upper" data-a="${last?'obfinish':'obnext'}">${first?LA('Start full setup','ابدأ الإعداد الكامل'):last?'Build my plan':'Next'}</button></div>${first&&!UI.fresh?'<p class="obterms">By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> and confirm you are 16 or older. IRON gives general fitness guidance, not medical advice.</p>':''}</div>`;
   onb.scrollTop=0;
 }
-/* ---------- the first screen a new person sees: sign up, sign in, or just start ---------- */
+/* ---------- the first screen a new person sees: create an account or sign in ----------
+   Everyone signs up (no guests) whenever accounts are switched on. Someone already using IRON without an account
+   sees the same screen as a gate: their training on this phone stays and becomes their account's backup.
+   Only when the server has accounts switched off does the old "Get started" path show. */
 const OB_TERMS=()=>`<p class="obterms">${LA('By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> and confirm you are 16 or older. IRON gives general fitness guidance, not medical advice.','بالمتابعة فإنك توافق على <a href="terms.html" target="_blank" rel="noopener">شروط الاستخدام</a> و<a href="privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a> وتؤكد أن عمرك 16 عامًا أو أكثر. تقدم IRON إرشادات لياقة عامة، وليست نصيحة طبية.')}</p>`;
 function obLanding(){
-  const on=typeof acctOn==='function'&&acctOn(),onb=document.getElementById('onb');onb.classList.add('onb-dark');
+  const on=typeof acctOn==='function'&&acctOn(),gate=!!(UI.ob&&UI.ob.gate),onb=document.getElementById('onb');onb.classList.add('onb-dark');
   onb.innerHTML=`<div class="lp"><div class="lp-glow" aria-hidden="true"></div><div class="lp-glow lp-glow2" aria-hidden="true"></div>
   <div class="lp-head"><img src="img/logo-white.svg" alt="IRON" class="lp-logo"></div>
-  <div class="lp-hero"><h1 class="disp lp-title">${LA('Train with your recovery','تمرّن حسب تعافيك')}</h1>
-    <p class="lp-sub">${LA('A training plan built around you, adjusted every day to how recovered you are.','خطة تمرين مبنية حولك، تتعدل كل يوم حسب مستوى تعافيك.')}</p>
+  <div class="lp-hero">${gate?`<h1 class="disp lp-title">${LA('Create your IRON account','أنشئ حساب IRON')}</h1>
+    <p class="lp-sub">${LA('IRON now works with an account. Your plan, logs and WHOOP on this phone stay as they are and are backed up to your account.','يعمل IRON الآن بحساب. تبقى خطتك وسجلاتك وربط WHOOP على هذا الهاتف كما هي، وتُحفظ نسخة منها في حسابك.')}</p>`:`<h1 class="disp lp-title">${LA('Train with your recovery','تمرّن حسب تعافيك')}</h1>
+    <p class="lp-sub">${LA('A training plan built around you, adjusted every day to how recovered you are.','خطة تمرين مبنية حولك، تتعدل كل يوم حسب مستوى تعافيك.')}</p>`}
     <div class="lp-pills"><span>🎯 ${LA('Your goal','هدفك')}</span><span>⌚ WHOOP</span><span>🎥 ${LA('Video for every move','فيديو لكل حركة')}</span></div></div>
-  <div class="lp-actions">${on?`<button class="cta lp-primary" data-a="acctsignup">${LA('Create account','إنشاء حساب')}</button><button class="cta lp-second" data-a="acctsignin">${LA('Sign in','تسجيل الدخول')}</button><button class="lp-link" data-a="obstart">${LA('Continue without an account','المتابعة بدون حساب')}</button>`
+  <div class="lp-actions">${on?`<button class="cta lp-primary" data-a="acctsignup">${LA('Create account','إنشاء حساب')}</button><button class="cta lp-second" data-a="acctsignin">${LA('Sign in','تسجيل الدخول')}</button>`
     :`<button class="cta lp-primary" data-a="obstart">${LA('Get started','ابدأ')}</button>`}
-    <div class="lp-alt"><span>${LA('Other ways in','طرق أخرى')}</span><button data-a="pksignin">${LA('Passkey','مفتاح المرور')}</button><button data-a="oblink">${LA('Sync code','رمز المزامنة')}</button><button data-a="obskip">${LA('Try the sample plan','جرّب الخطة النموذجية')}</button></div>
+    ${gate?'':`<div class="lp-alt"><span>${LA('Other ways in','طرق أخرى')}</span><button data-a="pksignin">${LA('Passkey','مفتاح المرور')}</button><button data-a="oblink">${LA('Sync code','رمز المزامنة')}</button>${on?'':`<button data-a="obskip">${LA('Try the sample plan','جرّب الخطة النموذجية')}</button>`}</div>`}
     ${OB_TERMS()}</div></div>`;
   onb.scrollTop=0;
 }
@@ -80,12 +84,11 @@ function obAuthDraw(v,title,body){
   onb.innerHTML=`<div class="lp lp-auth"><div class="lp-glow" aria-hidden="true"></div>
   <div class="lp-head lp-head-row"><button class="lp-backbtn" data-a="obland" aria-label="${LA('Back','رجوع')}">‹</button><img src="img/logo-white.svg" alt="IRON" class="lp-logo lp-logo-sm"><span></span></div>
   <div class="lp-authhead"><h1 class="disp lp-title lp-title-md">${esc(title)}</h1>${lead?`<p class="lp-sub">${lead}</p>`:''}</div>
-  <div class="auth-card">${tabs?`<div class="auth-seg" role="tablist"><button role="tab" class="${v==='signup'?'on':''}" aria-selected="${v==='signup'}" data-a="acctview" data-v="signup">${LA('Create account','إنشاء حساب')}</button><button role="tab" class="${v==='signin'?'on':''}" aria-selected="${v==='signin'}" data-a="acctview" data-v="signin">${LA('Sign in','تسجيل الدخول')}</button></div>`:''}${body}</div>
-  <button class="lp-link" data-a="obstart">${LA('Continue without an account','المتابعة بدون حساب')}</button></div>`;
+  <div class="auth-card">${tabs?`<div class="auth-seg" role="tablist"><button role="tab" class="${v==='signup'?'on':''}" aria-selected="${v==='signup'}" data-a="acctview" data-v="signup">${LA('Create account','إنشاء حساب')}</button><button role="tab" class="${v==='signin'?'on':''}" aria-selected="${v==='signin'}" data-a="acctview" data-v="signin">${LA('Sign in','تسجيل الدخول')}</button></div>`:''}${body}</div></div>`;
   onb.scrollTop=0;const f=onb.querySelector('.auth-card input');if(f&&!('ontouchstart' in window))f.focus();
 }
 /* signed in or confirmed from the setup screen: carry on to the questions (unless a backup already reloaded the app) */
-function obAuthDone(){if(!UI.ob)return;UI.ob.auth=null;UI.ob.land=false;UI.ob.step=0;drawOb()}
+function obAuthDone(){if(!UI.ob)return;if(UI.ob.gate){closeOnboarding();rerender();return}UI.ob.auth=null;UI.ob.land=false;UI.ob.step=0;drawOb()}
 function obFinish(){
   const a=UI.ob.a,P=buildPlan(a);
   if(!UI.fresh&&!S.planBackup)S.planBackup={map:clone(S.map),start:S.start,end:S.end,moves:clone(S.moves),ext:clone(S.ext),prof:clone(S.prof)};

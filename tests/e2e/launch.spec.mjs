@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, noErrors } from './helpers.mjs';
+import { localPhone, openApp, noErrors } from './helpers.mjs';
 
 test('no personal medical details are baked into the app', async ({ page }) => {
   await openApp(page);
@@ -21,6 +21,7 @@ test('the sample plan starts this week and runs 12 weeks', async ({ page }) => {
 
 test('terms are shown at setup and existing users are asked once', async ({ page }) => {
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await localPhone(page);
   await page.goto('/index.html');
   await expect(page.locator('#onb .obterms')).toContainText('not medical advice');
   await expect(page.locator('#onb .obterms a[href="terms.html"]')).toHaveCount(1);
