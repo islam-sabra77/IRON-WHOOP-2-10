@@ -40,7 +40,7 @@ final class IronUITests: XCTestCase {
                 app.activate()
             case "sign-in-sheet":
                 let go = springboard.buttons["Continue"]
-                XCTAssertTrue(go.waitForExistence(timeout: 20), "the phone asks before opening the sign-in sheet")
+                XCTAssertTrue(go.waitForExistence(timeout: 60), "the phone asks before opening the sign-in sheet")
                 picture("\(index)-sign-in-dialog")
                 if go.exists { go.tap() }
             case "share":

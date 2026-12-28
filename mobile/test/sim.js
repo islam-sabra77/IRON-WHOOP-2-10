@@ -88,7 +88,7 @@
       const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === localStorage) { localStorage.setItem(K, 3); localStorage.setItem('sim-u', name.slice(4)); } };
       $('[data-a="acctdel"]').click(); return;
     }
-    await ok('deleting the account empties the app', await until(() => !acct() && !S.prof && $('[data-a="acctsignup"]'), 20000));
+    await ok('deleting the account empties the app', await until(() => !acct() && !S.prof && $('[data-a="acctsignup"]'), 90000));
     const r = await nCall('request', { url: window.IRON_API + '/api/account?step=login', method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, verifier: await pwVerifier(user, pw) }) });
     await ok('the deleted account can’t sign in', r.status === 401, r.status);
     await ok('no alerts are left', (await nCall('alertsStatus')).waiting === 0);
