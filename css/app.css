@@ -1188,6 +1188,9 @@ html[dir="ltr"] .whyit,html:not([dir="rtl"]) .airsec{border-left-width:3px}
 .mdval b{font-size:32px}
 .stats3 .stat b small,.stat b small{font-size:12px}
 
+.wdays span,.sb span,.wks span,.wkbars b,.wkbars span,.fbar{font-size:12px}
+.whero .hbtn{min-height:40px;padding:0 14px}
+
 /* buttons */
 :where(.wrap,.panel) .cta{min-height:48px;height:auto;margin-top:8px;padding:8px 14px;border-radius:14px;font-size:16px;font-weight:800;line-height:1.15;text-align:center;background:var(--c,var(--upper))}
 .finish{margin-top:16px!important}
@@ -1238,7 +1241,7 @@ html[dir="rtl"] .obopt.tgl.on::after{background:radial-gradient(circle at 14px 5
 :where(.wrap,.panel) .obrow .obopt span{font-size:12px;line-height:1.2}
 .chipsrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px;margin-top:8px}
 .chipsrow:has([data-a^="foodq"]){grid-template-columns:1fr 1fr}
-.chipsrow .mini{min-width:0;padding:0 6px;overflow:hidden;text-overflow:ellipsis}
+.chipsrow .mini{min-width:0;height:auto;padding:4px 6px;white-space:normal;line-height:1.15}
 .mchip{min-height:40px;padding:4px 6px;border-radius:12px;font-size:14px}
 .actgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}
 .actchip{min-height:44px;padding:4px 6px;border-radius:12px;font-size:14px;line-height:1.15;overflow-wrap:anywhere}
