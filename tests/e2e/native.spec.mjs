@@ -71,3 +71,24 @@ test('the barcode button uses the phone’s scanner', async ({ page }) => {
   await expect(page.locator('#panel')).toContainText('Test bar');
   noErrors(page);
 });
+
+test('the two Apple-rules switches: start without an account, and nothing marked Coming soon', async ({ page }) => {
+  await phone(page); await openApp(page);
+  await page.evaluate(() => { const u = JSON.parse(localStorage.getItem('iron-ai-use')); localStorage.setItem('iron-ai-use', JSON.stringify({ ...u, plan: 'free', limit: 0, left: 0 })); });
+  const seen = () => page.evaluate(async () => {
+    const out = [], look = (name) => { if (/coming soon/i.test(document.body.innerText)) out.push(name); };
+    for (const t of ['home', 'train', 'whoop', 'travel', 'plan', 'build', 'progress', 'supps', 'habits', 'more', 'goals', 'food', 'awards']) { UI.tab = t; rerender(); look(t); }
+    UI.nadd = { meal: 's', tab: 'search' }; nAddSheet(); look('add food'); settingsSheet(); look('settings'); privacySheet(); look('privacy'); closeSheet();
+    if (srResults('ask').sets.some((x) => x[2] === 'ask')) out.push('search');
+    return out;
+  });
+  expect((await seen()).length).toBeGreaterThan(0); // as the website is today
+  await page.evaluate(() => { NAPP.hideSoon = true; NAPP.guests = true; });
+  expect(await seen()).toEqual([]);
+  await page.evaluate(() => { ACCT_ON = true; UI.fresh = true; openOnboarding(); });
+  await expect(page.locator('[data-a="acctsignup"]')).toBeVisible();
+  await page.getByText('Continue without an account').click();
+  await expect(page.locator('[data-a="obquick"]')).toBeVisible();
+  expect(await page.evaluate(() => acctGateNeeded())).toBe(false);
+  noErrors(page);
+});

@@ -6,7 +6,7 @@ const SR_SET=[['App tour and tutorial','tour tutorial help guide how to start in
 const srNorm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'');
 function srResults(q){
   q=srNorm(q).trim();if(!q)return null;const words=q.split(/\s+/),hit=s=>{s=srNorm(s);return words.every(w=>s.includes(w))};
-  const pages=SR_PAGES.filter(p=>hit(p[1]+' '+p[2])),sets=SR_SET.filter(x=>hit(x[0]+' '+x[1]));
+  const pages=SR_PAGES.filter(p=>hit(p[1]+' '+p[2])),sets=SR_SET.filter(x=>(x[2]!=='ask'||!aiHidden())&&hit(x[0]+' '+x[1]));
   const H=hist(),ex=Object.keys(E).filter(id=>id!=='rampUp'&&hit(E[id].n+' '+(E[id].m||'')+' '+((META[id]&&META[id].pat)||''))).sort((a,b)=>((H[b]||[]).length-(H[a]||[]).length)||E[a].n.localeCompare(E[b].n)).slice(0,12);
   const sp=(typeof SUPP_DB!=='undefined'?SUPP_DB:[]).filter(e=>hit(e.n+' '+e.a.join(' ')+' '+e.b.join(' '))).slice(0,8);
   const days=[];Object.keys(S.logs).sort().reverse().forEach(d=>{if(days.length>=6)return;const k=tplOf(d),t=k&&T[k];const exs=Object.keys(S.logs[d]).filter(x=>x[0]!=='_'&&S.logs[d][x]&&S.logs[d][x].ex).map(x=>E[S.logs[d][x].ex]?E[S.logs[d][x].ex].n:'');if(!exs.length)return;if(hit(nice(d)+' '+d+' '+(t?t.n+' '+t.f:'')+' '+exs.join(' ')))days.push({d,t,n:exs.length})});

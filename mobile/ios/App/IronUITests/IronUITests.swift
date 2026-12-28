@@ -4,7 +4,7 @@ import XCTest
 /// this side takes a picture at each stop and answers Apple's own dialogs, which only a finger can.
 final class IronUITests: XCTestCase {
     func testIronAsAPersonUsesIt() throws {
-        continueAfterFailure = false
+        continueAfterFailure = true // one missed step doesn't hide the rest
         let env = ProcessInfo.processInfo.environment
         let app = XCUIApplication(), springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         app.launchEnvironment["IRON_API"] = env["IRON_API"] ?? "http://localhost:8790"
@@ -26,18 +26,19 @@ final class IronUITests: XCTestCase {
                 let allow = springboard.buttons["Allow"]
                 XCTAssertTrue(allow.waitForExistence(timeout: 20), "the phone asks about alerts")
                 picture("\(index)-ask-alerts-dialog")
-                allow.tap()
+                if allow.exists { allow.tap() }
             case "alert-arrives":
+                Thread.sleep(forTimeInterval: 2) // the alert is set right after the tap
                 XCUIDevice.shared.press(.home)
-                let banner = springboard.otherElements["NotificationShortLookView"].firstMatch
-                XCTAssertTrue(banner.waitForExistence(timeout: 30), "the alert arrives with IRON in the background")
+                let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'IRON test alert'")).firstMatch
+                XCTAssertTrue(banner.waitForExistence(timeout: 45), "the alert arrives with IRON in the background")
                 picture("\(index)-alert-arrived")
                 app.activate()
             case "sign-in-sheet":
                 let go = springboard.buttons["Continue"]
                 XCTAssertTrue(go.waitForExistence(timeout: 20), "the phone asks before opening the sign-in sheet")
                 picture("\(index)-sign-in-dialog")
-                go.tap()
+                if go.exists { go.tap() }
             case "share":
                 let close = app.buttons["Close"].firstMatch
                 let sheet = app.otherElements["ActivityListView"].firstMatch

@@ -8,7 +8,7 @@
   const until = async (f, ms) => { const end = Date.now() + (ms || 15000); for (;;) { let v = null; try { v = await f(); } catch (e) { /* not yet */ } if (v) return v; if (Date.now() > end) return null; await sleep(150); } };
   const tap = async (q, ms) => { const el = await until(() => { const e = $(q); return e && !e.disabled && e; }, ms); if (!el) { await ok('find ' + q, false); throw new Error('missing ' + q); } el.click(); return el; };
   const pause = (name) => new Promise((go) => { const b = document.createElement('button'); b.textContent = '.'; b.setAttribute('aria-label', 'SIM:' + name); b.style.cssText = 'position:fixed;left:0;top:45%;width:26px;height:60px;z-index:9999;opacity:.02;border:0'; b.onclick = (e) => { e.stopPropagation(); b.remove(); go(); }; document.body.appendChild(b); });
-  const show = async (tab) => { UI.tab = tab; rerender(); scrollTo(0, 0); await sleep(500); };
+  const show = async (tab) => { UI.tab = tab; rerender(); scrollTo(0, 0); await sleep(1500); };
   const step = +(localStorage.getItem(K) || 0), next = (n) => localStorage.setItem(K, n);
   const user = 'sim_' + (localStorage.getItem('sim-u') || Date.now().toString(36)), mail = user + '@example.com', pw = 'a long simulator phrase';
   try {
@@ -52,8 +52,8 @@
       await ok('stopping the timer removes it', await until(async () => (await waiting()) === 0), await waiting());
       S.supps = S.supps && S.supps.length ? S.supps : [{ id: 'x', n: 'Creatine', d: '5 g' }]; remPrefs().supp.on = true; remPrefs().supp.t = '08:00'; remSync(true);
       await ok('reminders for the next days are set', await until(async () => (await waiting()) >= 7), await waiting());
-      await nAlertsSet('test', [{ at: Date.now() + 9000, title: 'IRON test alert', body: 'Set on the phone' }]);
-      await pause('alert-arrives');
+      await pause('alert-arrives'); await nAlertsSet('test', [{ at: Date.now() + 15000, title: 'IRON test alert', body: 'Set on the phone' }]);
+      await ok('the test alert is waiting', (await waiting()) >= 8, await waiting());
 
       /* sign-in sheet, sharing, permission for AI */
       await pause('sign-in-sheet'); const q = await nSignIn('/__test/signin?k=1');
