@@ -25,7 +25,7 @@ async function std(b, name, o, fps, stills = [], video = true) {
   if (video) { await shot(); const last = `${dir}/0000.jpg`; for (let i = 0; i < fps * .7; i++) fs.copyFileSync(last, `${dir}/${String(n++).padStart(4, '0')}.jpg`); }
   await p.evaluate(() => { sessionStorage.setItem('rec', '1'); window.__virt(); }); await btn.click({ noWaitAfter: true });
   const dt = 1000 / fps; for (let t = 0; t < 200; t += dt) { await p.evaluate((d) => __step(d), dt); if (video) await shot(); }
-  await Promise.all([p.waitForNavigation(), p.evaluate(() => __step(60))]); await p.waitForFunction(() => document.fonts.status === 'loaded' && typeof __S === 'function'); await p.evaluate(() => document.fonts.ready);
+  await Promise.all([p.waitForNavigation(), p.evaluate(() => __step(60))]); await p.waitForFunction(() => document.fonts.status === 'loaded' && typeof __S === 'function');
   let i = 0; for (let t = 0; t < (o.reduce ? 1200 : 4300); t += dt) { await p.evaluate((d) => __step(d), dt); if (video) await shot(); if (stills[i] != null && t >= stills[i]) { await shot(`${OUT}/${name}-${stills[i]}.jpg`); i++; } }
   if (video) enc(dir, fps, `${OUT}/${name}.mp4`); console.log('done', name, n); await p.context().close(); }
 async function ai(b, name, o, fps, wait, stills = [], video = true, fail) {
@@ -40,7 +40,7 @@ async function ai(b, name, o, fps, wait, stills = [], video = true, fail) {
 const M = process.env.MODE, S1 = [150, 450, 900, 1300, 1700, 2150, 2700, 3200, 4100], S2 = [900, 3000, 4500, 7000, 9500, 10200, 11000, 12500];
 const cr = await chromium.launch(), wk = await webkit.launch();
 const O = { ar: /ar/.test(M) ? 1 : 0 }, L = O.ar ? 'arabic' : 'english';
-if (/std/.test(M)) await std(cr, 'plan-' + L, O, 60);
+if (/std/.test(M)) await std(wk, 'plan-' + L, O, 60);
 if (/ai/.test(M)) await ai(cr, 'ai-plan-' + L, O, 30, 9500);
 if (0) await Promise.all([std(cr, 'plan-english', {}, 60), std(cr, 'plan-arabic', { ar: 1 }, 60), ai(cr, 'ai-plan-english', {}, 30, 9500), ai(cr, 'ai-plan-arabic', { ar: 1 }, 30, 9500)]);
 if (M === 'stills') await Promise.all([std(wk, 'wk-en', {}, 20, S1, false), std(wk, 'wk-ar-dark', { ar: 1, dark: 1 }, 20, S1, false), ai(wk, 'wk-ai-en', {}, 20, 9500, S2, false), std(wk, 'wk-small', { w: 320, h: 568 }, 20, [1700, 2700], false), std(wk, 'wk-reduce', { reduce: 1 }, 20, [600], false), ai(wk, 'wk-ai-ar', { ar: 1 }, 20, 6500, [5000, 7400], false), ai(wk, 'wk-ai-reduce', { reduce: 1 }, 20, 3000, [2000, 3800], false), ai(wk, 'wk-ai-fail', {}, 20, 3000, [5500], false, true)]);

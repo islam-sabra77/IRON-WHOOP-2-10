@@ -1,1 +1,1 @@
-["stills","std-en","std-ar","ai-en","ai-ar","test-all"]
+["std-en","std-ar"]
