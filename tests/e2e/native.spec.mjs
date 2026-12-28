@@ -51,6 +51,8 @@ test('server calls, sign-in, saving and links use the phone', async ({ page }) =
   await page.evaluate(() => privacySheet()); await page.click('#panel a[href="privacy.html"]');
   expect((await called('open')).at(-1).url).toBe('https://trainiron.com/privacy.html');
   expect(await page.evaluate(() => cmBaseUrl())).toBe('https://trainiron.com/');
+  // the clock is white on the navy first screen, and follows the theme after it
+  const bars = (await called('theme')).map((o) => o.bar); expect(bars).toContain('light'); expect(bars.at(-1)).toBe('auto');
   // no website advice inside the app
   expect(await page.evaluate(() => instNeeded())).toBe(false);
   await page.evaluate(() => settingsSheet());

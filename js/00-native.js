@@ -46,8 +46,11 @@ if(NATIVE)(function(){
     nQuiet('open',{url:/^(https?|mailto|tel):/i.test(h)?h:SITE+'/'+h.replace(/^\.?\//,'')})},true);
   const perm=()=>nQuiet('alertsStatus').then(r=>{if(r&&r.state)N_ALERTS=r.state});
   perm();
-  const theme=()=>nQuiet('theme',{mode:document.documentElement.getAttribute('data-theme')||'auto'});
-  new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});theme();
+  /* the phone's sheets follow IRON's theme; the clock and battery turn white on the navy first screen */
+  let last='';const theme=()=>{const o=document.getElementById('onb'),bar=o&&!o.classList.contains('hide')&&o.classList.contains('onb-dark')?'light':'auto',mode=document.documentElement.getAttribute('data-theme')||'auto';
+    if(last!==mode+bar){last=mode+bar;nQuiet('theme',{mode,bar})}};
+  const look=new MutationObserver(theme);look.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  document.addEventListener('DOMContentLoaded',()=>{look.observe(document.getElementById('onb'),{attributes:true,attributeFilter:['class']});theme()});theme();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){perm();nLink()}});
   window.addEventListener('ironlink',()=>nLink());
 })();

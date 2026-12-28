@@ -13,7 +13,12 @@ concurrency:
   cancel-in-progress: true
 jobs:
   simulator:
-    runs-on: macos-26
+    # GitHub is often short of Macs, so both kinds are asked; one success is enough
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -50,6 +55,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iphone-pictures
+          name: iphone-pictures-${{ matrix.mac }}
           path: /tmp/pictures
           if-no-files-found: ignore
