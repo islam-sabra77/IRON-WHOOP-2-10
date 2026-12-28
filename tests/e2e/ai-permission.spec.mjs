@@ -8,6 +8,9 @@ test('AI asks for permission once, sends nothing without it, and the permission 
   await page.fill('#askin', 'How is my bench going?'); await page.click('[data-a="askgo"]');
   await expect(page.locator('#aiperm')).toContainText('Anthropic');
   await expect(page.locator('#aiperm a')).toHaveAttribute('href', 'privacy.html');
+  // both buttons can be seen: Allow is white text, so it needs its own color
+  const allow = await page.locator('[data-aiperm="1"]').evaluate((e) => getComputedStyle(e).backgroundColor);
+  expect(allow).not.toBe('rgba(0, 0, 0, 0)'); expect(allow).not.toBe('rgb(255, 255, 255)');
   await page.click('[data-aiperm="0"]');
   await expect(page.locator('#aiperm')).toHaveCount(0);
   await expect(page.locator('#panel')).toContainText('Nothing was sent');

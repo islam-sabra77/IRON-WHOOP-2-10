@@ -37,7 +37,9 @@
     if (step === 1) {
       await ok('the plan is built', await until(() => S.prof && !UI.ob));
       await sleep(3000); await pause('tour'); closeSheet(); await sleep(400);
-      await show('home'); await pause('home'); await show('train'); await pause('train'); await show('whoop'); await pause('body'); await show('more'); await pause('more');
+      await show('home'); await pause('home');
+      const go = async (tab, title) => { await tap(`#tabs [data-v="${tab}"]`); await sleep(2500); const h = $('#view h2.pagetitle'); await ok('the ' + title + ' page opens', UI.tab === tab && (tab === 'train' ? $('#view').textContent.includes('Mobility') : h && h.textContent.trim() === title), UI.tab + ' ' + (h && h.textContent)); };
+      await go('whoop', 'Body'); await pause('body'); await go('train', 'Train'); await pause('train'); await go('more', 'More'); await pause('more');
       settingsSheet(); await sleep(500); await pause('settings'); closeSheet();
       await ok('backed up to the account', await until(() => S.sync && S.sync.at && !S.sync.err), S.sync && S.sync.err);
 
