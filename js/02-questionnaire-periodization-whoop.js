@@ -65,8 +65,8 @@ const IRON_TAG={en:'Know when to push.',ar:'أقصى جهد. في الوقت ا�
 const OB_TERMS=()=>`<p class="obterms">${LA('By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> and confirm you are 16 or older. General fitness guidance, not medical advice: check with a doctor before any medical decision.','بالمتابعة فإنك توافق على <a href="terms-ar.html" target="_blank" rel="noopener">شروط الاستخدام</a> و<a href="privacy-ar.html" target="_blank" rel="noopener">سياسة الخصوصية</a> وتؤكد أن عمرك 16 عامًا أو أكثر. إرشادات لياقة عامة وليست نصيحة طبية: استشر طبيبًا قبل أي قرار طبي.')}</p>`;
 function obLanding(){
   const on=typeof acctOn==='function'&&acctOn(),gate=!!(UI.ob&&UI.ob.gate),onb=document.getElementById('onb');onb.classList.add('onb-dark');
-  onb.innerHTML=`<div class="lp"><div class="lp-glow" aria-hidden="true"></div><div class="lp-glow lp-glow2" aria-hidden="true"></div>
-  <div class="lp-head"><img src="img/logo-white.svg" alt="IRON" class="lp-logo"></div>
+  onb.innerHTML=`<div class="lp lp-home">
+  <div class="lp-head"><img src="img/logo-white.svg" alt="IRON" class="lp-logo" width="110" height="42"></div>
   <div class="lp-hero">${gate?`<h1 class="disp lp-title lp-title-xl lp-title-long">${LA('You’re just<br><em>Warming Up.</em>','هذا مجرد<br><em>إحماء.</em>')}</h1>
     <p class="lp-sub">${LA('Your best lifts are still ahead.','أقوى رفعاتك لم تأتِ بعد.')}</p>`:`<h1 class="disp lp-title lp-title-xl">${LA('Know when<br>to <em>push.</em>','أقصى جهد.<br><em>في الوقت الصح.</em>')}</h1>
     <p class="lp-sub">${LA('Your body sets the pace.<br>IRON builds the plan.','جسمك يحدد الإيقاع.<br>وIRON يبني الخطة.')}</p>`}</div>
@@ -81,8 +81,8 @@ function obAuth(view){if(!UI.ob)return;UI.ob.land=false;UI.ob.auth=view;acctShee
 function obAuthDraw(v,title,body){
   const onb=document.getElementById('onb');onb.classList.add('onb-dark');
   const tabs=v==='signup'||v==='signin';
-  onb.innerHTML=`<div class="lp lp-auth"><div class="lp-glow" aria-hidden="true"></div>
-  <div class="lp-head lp-head-row"><button class="lp-backbtn" data-a="obland" aria-label="${LA('Back','رجوع')}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><img src="img/logo-white.svg" alt="IRON" class="lp-logo lp-logo-sm"><span></span></div>
+  onb.innerHTML=`<div class="lp lp-auth">
+  <div class="lp-head lp-head-row"><button class="lp-backbtn" data-a="obland" aria-label="${LA('Back','رجوع')}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><img src="img/logo-white.svg" alt="IRON" class="lp-logo lp-logo-sm" width="73" height="28"><span></span></div>
   <div class="lp-authhead"><h1 class="disp lp-title lp-title-md">${esc(title)}</h1>${v==='signup'&&UI.ob.gate?`<p class="lp-sub">${LA('Everything you’ve logged stays with you.','كل ما سجّلته يبقى معك.')}</p>`:''}</div>
   <div class="auth-card">${tabs?`<div class="auth-seg" role="tablist"><button role="tab" class="${v==='signup'?'on':''}" aria-selected="${v==='signup'}" data-a="acctview" data-v="signup">${LA('Create account','إنشاء حساب')}</button><button role="tab" class="${v==='signin'?'on':''}" aria-selected="${v==='signin'}" data-a="acctview" data-v="signin">${LA('Sign in','تسجيل الدخول')}</button></div>`:''}${body}</div></div>`;
   onb.scrollTop=0;const f=onb.querySelector('.auth-card input');if(f&&!('ontouchstart' in window))f.focus();

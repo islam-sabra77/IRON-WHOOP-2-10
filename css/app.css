@@ -613,7 +613,7 @@ html[dir="rtl"] .backlink svg{transform:scaleX(-1)}
 .intro{position:fixed;inset:0;z-index:100;background:#191A4A;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .4s ease,transform .4s ease;overflow:hidden}
 .intro.out{opacity:0;transform:scale(1.04);pointer-events:none}
 .in-logo{width:min(72vw,300px);height:auto;position:relative;overflow:visible}
-.in-glow{position:absolute;width:340px;height:340px;border-radius:50%;background:#2F5BFF;filter:blur(90px);opacity:.35;animation:inglow 2.6s ease-in-out infinite}
+.in-glow{position:absolute;width:640px;height:640px;border-radius:50%;background:radial-gradient(closest-side,rgba(47,91,255,.9),rgba(47,91,255,.62) 30%,rgba(47,91,255,.22) 65%,rgba(47,91,255,0));opacity:.35;animation:inglow 2.6s ease-in-out infinite}
 .in-l{animation:inleft .55s cubic-bezier(.2,.9,.3,1) .55s both}
 .in-r{animation:inright .55s cubic-bezier(.2,.9,.3,1) .55s both}
 .in-kb{animation:indrop .75s cubic-bezier(.3,0,.3,1) .05s both}
@@ -917,32 +917,36 @@ textarea[data-in="ob"]{width:100%;font:inherit;padding:10px;border-radius:12px;b
 /* =====================================================================
    OPENING SCREENS (Dec 2026): landing, sign-up / sign-in page, welcome
    ===================================================================== */
-.onb.onb-dark{background:radial-gradient(120% 70% at 50% 0%,#23266B 0%,#191A4A 45%,#0E0F2E 100%);color:#fff;color-scheme:dark}
+/* One flat navy with a centered glow, the same navy as Safari's bars, so the edges blend in. The glow is a plain
+   gradient on the page itself: a blurred layer (filter:blur) leaves a darker box in iPhone Safari wherever a part
+   of the screen is redrawn, as when the logo arrives after the first paint. */
+.onb.onb-dark{background:#191A4A radial-gradient(78% 40% at 50% 38%,rgba(47,91,255,.34) 0%,rgba(47,91,255,.24) 30%,rgba(47,91,255,.1) 65%,rgba(47,91,255,0) 100%) no-repeat;color:#fff;color-scheme:dark}
 .onb.onb-dark{overflow-x:clip}
 .lp{position:relative;max-width:480px;margin:0 auto;min-height:calc(100dvh - 38px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}
-.lp-glow{position:absolute;top:8%;left:50%;width:300px;height:300px;margin-left:-150px;border-radius:50%;background:#2F5BFF;filter:blur(90px);opacity:.38;pointer-events:none}
-.lp-glow2{top:auto;bottom:20%;left:10%;width:200px;height:200px;background:#FF6A13;opacity:.16}
-.lp>*{position:relative}.lp>.lp-glow{position:absolute}
-.lp-head{display:flex;justify-content:center;padding:4vh 0 0}
-.lp-logo{height:42px;display:block}.lp-logo-sm{height:28px}
+/* the first screen: logo, headline and buttons on one center line, with the same space above and below the headline.
+   Sizes follow the height too, so it all fits with Safari's bars showing. */
+@media (max-height:600px){.lp-home .cta{height:52px!important}}
+.lp-home{gap:16px}.lp-home .lp-head{margin-top:auto}.lp-home .lp-hero{margin:auto 0}
+.lp-head{display:flex;justify-content:center}
+.lp-logo{height:42px;width:auto;display:block}.lp-logo-sm{height:28px}
 .lp-head-row{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;justify-items:center;padding-top:6px}
 .lp-backbtn{width:44px;height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;padding:0;display:grid;place-items:center}
 html[dir="rtl"] .lp-backbtn{transform:scaleX(-1)}
-.lp-hero{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:5vh 4px 4vh}
+.lp-hero{text-align:center}
 .lp-title{font-size:clamp(46px,14vw,62px);margin:0;color:#fff}
-.lp-title-xl{font-size:clamp(64px,21.5vw,96px);line-height:.9;letter-spacing:-.02em}.lp-title em{font-style:normal;color:#FF6A13}
-.lp-title-long{font-size:clamp(58px,19.5vw,88px)}
+.lp-title-xl{font-size:clamp(56px,min(21.5vw,12.6dvh),96px);line-height:.9;letter-spacing:-.02em}.lp-title em{font-style:normal;color:#FF6A13}
+.lp-title-long{font-size:clamp(54px,min(19.5vw,12.6dvh),88px)}
 html[dir="rtl"] .lp-title-xl{font-size:clamp(38px,12.2vw,60px);line-height:1.25;white-space:nowrap;letter-spacing:0}
 .lp-title-md{font-size:clamp(38px,11.7vw,54px)}
-.lp-sub{text-wrap:balance;margin:20px auto 0;max-width:350px;font-size:20px;font-weight:550;line-height:1.4;color:#D6D9F7}
-.lp-actions{display:flex;flex-direction:column;gap:12px;padding-bottom:6px}
-.lp .cta{margin:0;height:60px;border-radius:18px;font-size:19px}
+.lp-sub{text-wrap:balance;margin:16px auto 0;max-width:350px;font-size:19px;font-weight:550;line-height:1.4;color:#D6D9F7}
+.lp-actions{display:flex;flex-direction:column;gap:12px}
+.lp .cta{margin:0;height:56px;border-radius:18px;font-size:18px}
 .lp-primary{background:#FF6A13!important;color:#fff;box-shadow:0 10px 28px rgba(255,106,19,.35)}
 .lp-second{background:rgba(255,255,255,.1)!important;color:#fff!important;border:1.5px solid rgba(255,255,255,.28)!important}
 .lp-link{border:0;background:none;color:#fff;font-weight:750;font-size:15px;padding:10px;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:4px}
-.lp-alt{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 22px;margin-top:2px}
+.lp-alt{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:12px;margin:-4px 0}
 .lp-alt button{border:0;background:none;color:#E6E8FF;font-weight:700;font-size:16px;min-height:44px;padding:6px 2px}
-.onb-dark .obterms{text-wrap:balance;color:#A5AAD8;font-size:13.5px;margin-top:2px}
+.onb-dark .obterms{text-wrap:balance;color:#A5AAD8;font-size:12.5px;line-height:1.4;margin:0 auto}
 /* the sign-up and sign-in pages. One type scale (title 38, fields and buttons 17, labels 15, notes 15),
    one control height (52) and one inset (24), so every row lines up on the same center line. */
 .lp-authhead{text-align:center;padding:24px 0}
