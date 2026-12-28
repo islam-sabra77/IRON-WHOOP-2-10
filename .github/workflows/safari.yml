@@ -1,0 +1,31 @@
+name: iPhone Safari pictures
+on: { push: { branches: ['claude/logo-box-checks'] } }
+permissions: { contents: read }
+jobs:
+  safari:
+    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-26-intel] } }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: after }
+      - uses: actions/checkout@v4
+        with: { path: before, ref: edb38be44ba0807f79053d4c75a5c04ea73af44a }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: (cd before && npm install) && (cd after && npm install)
+      - name: Open the first screen in Safari
+        run: |
+          node before/tests/dev-server.mjs 8790 & node after/tests/dev-server.mjs 8791 &
+          node after/tests/sim/slow.mjs 8792 8790 5000 & node after/tests/sim/slow.mjs 8793 8791 5000 &
+          SIM=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const l=Object.keys(d).filter(k=>/iOS/.test(k)).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).flatMap(k=>d[k]).filter(x=>/^iPhone \d+$/.test(x.name));console.error(l.at(-1).name);console.log(l.at(-1).udid)')
+          xcrun simctl boot "$SIM" || true; xcrun simctl bootstatus "$SIM" -b
+          xcrun simctl list runtimes; mkdir pics
+          xcrun simctl openurl "$SIM" http://localhost:8790/manifest.webmanifest; sleep 25
+          for x in before:8790 before-slow:8792 after:8791 after-slow:8793 before-slow2:8792 after-slow2:8793; do
+            xcrun simctl openurl "$SIM" "http://localhost:${x#*:}/index.html?$RANDOM"
+            for t in 1 2 3 4 5; do sleep 5; xcrun simctl io "$SIM" screenshot "pics/${x%:*}-$t.png"; done
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "safari-${{ matrix.mac }}", path: pics }
