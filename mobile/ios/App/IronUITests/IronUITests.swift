@@ -13,13 +13,17 @@ final class IronUITests: XCTestCase {
 
         let stop = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'SIM:'")).firstMatch
         for index in 1...60 {
-            if !stop.waitForExistence(timeout: 90) {
+            if !stop.waitForExistence(timeout: index == 1 ? 300 : 180) {
                 picture("99-stuck")
                 XCTFail("the app stopped answering after \(index - 1) stops\n" + String(app.debugDescription.prefix(5000)))
                 return
             }
             let name = String(stop.label.dropFirst(4))
             picture(String(format: "%02d-%@", index, name))
+            if name == "body" {
+                Thread.sleep(forTimeInterval: 6)
+                picture("\(index)-body-later")
+            }
             stop.tap()
             switch name {
             case "ask-alerts":

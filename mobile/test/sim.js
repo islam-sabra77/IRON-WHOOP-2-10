@@ -8,6 +8,8 @@
   const until = async (f, ms) => { const end = Date.now() + (ms || 15000); for (;;) { let v = null; try { v = await f(); } catch (e) { /* not yet */ } if (v) return v; if (Date.now() > end) return null; await sleep(150); } };
   const tap = async (q, ms) => { const el = await until(() => { const e = $(q); return e && !e.disabled && e; }, ms); if (!el) { await ok('find ' + q, false); throw new Error('missing ' + q); } el.click(); return el; };
   const pause = (name) => new Promise((go) => { const b = document.createElement('button'); b.textContent = '.'; b.setAttribute('aria-label', 'SIM:' + name); b.style.cssText = 'position:fixed;left:0;top:45%;width:26px;height:60px;z-index:9999;opacity:.02;border:0'; b.onclick = (e) => { e.stopPropagation(); b.remove(); go(); }; document.body.appendChild(b); });
+  /* how long the phone takes to draw a change: two frames after it */
+  const drawn = async () => { const t = performance.now(); await Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), sleep(20000)]); return Math.round(performance.now() - t); };
   const show = async (tab) => { UI.tab = tab; rerender(); scrollTo(0, 0); await sleep(1500); };
   const step = +(localStorage.getItem(K) || 0), next = (n) => localStorage.setItem(K, n);
   const user = 'sim_' + (localStorage.getItem('sim-u') || Date.now().toString(36)), mail = user + '@example.com', pw = 'a long simulator phrase';
@@ -23,6 +25,7 @@
       await ok('fonts come from inside the app', [...document.fonts].filter((f) => f.status === 'loaded').length >= 2, [...document.fonts].map((f) => f.family + ':' + f.status).join(' '));
       await ok('accounts are on', await until(() => acctOn() && $('[data-a="acctsignup"]')));
       await ok('an account is optional', !!$('.lp-guest'));
+      const ms = await drawn(); await ok('the first screen is drawn', ms < 20000, ms + ' ms');
       await pause('landing');
       await tap('[data-a="acctsignup"]'); await until(() => $('#aupuser'));
       $('#aupuser').value = user; $('#aupemail').value = mail; $('#auppw').value = pw;
@@ -39,7 +42,7 @@
       await ok('the plan is built', await until(() => S.prof && !UI.ob));
       await sleep(3000); await pause('tour'); closeSheet(); await sleep(400);
       await show('home'); await pause('home');
-      const go = async (tab, title) => { await tap(`#tabs [data-v="${tab}"]`); await sleep(2500); const h = $('#view h2.pagetitle'); await ok('the ' + title + ' page opens', UI.tab === tab && (tab === 'train' ? $('#view').textContent.includes('Mobility') : h && h.textContent.trim() === title), UI.tab + ' ' + (h && h.textContent)); };
+      const go = async (tab, title) => { await tap(`#tabs [data-v="${tab}"]`); const ms = await drawn(); await sleep(2500); const h = $('#view h2.pagetitle'); await ok('the ' + title + ' page opens', UI.tab === tab && (tab === 'train' ? $('#view').textContent.includes('Mobility') : h && h.textContent.trim() === title), UI.tab + ' ' + (h && h.textContent) + ', drawn in ' + ms + ' ms'); };
       await go('whoop', 'Body'); await pause('body'); await go('train', 'Train'); await pause('train'); await go('more', 'More'); await pause('more');
       settingsSheet(); await sleep(500); await pause('settings'); closeSheet();
       await ok('backed up to the account', await until(() => S.sync && S.sync.at && !S.sync.err), S.sync && S.sync.err);
