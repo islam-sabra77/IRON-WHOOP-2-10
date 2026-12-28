@@ -128,7 +128,7 @@ function renderTrain(){
     <div class="hero-actions">${blocksFor(d).length?`<button class="hbtn" data-a="focus">${IC.play}<span>${LA('Focus','تركيز')}</span></button>`:''}<button class="hbtn" data-a="colall">${SECS.every(isCol)?IC.plus:IC.more}<span>${SECS.every(isCol)?LA('Expand','توسيع'):LA('Compact','مختصر')}</span></button><button class="hbtn" data-a="move">${IC.swap}<span>${LA('Swap','تبديل')}</span></button>${t.k!=='rest'?`<button class="hbtn" data-a="wshare">${IC.share}<span>Share</span></button>`:''}${(S.hist||[]).length?`<button class="hbtn" data-a="undosched" title="${esc(S.hist[S.hist.length-1].label)}"><b aria-hidden="true">↶</b><span>Undo</span></button>`:''}</div>
   </section>`;
   if(typeof dayTools==='function')h+=dayTools(d);
-  {const wk=S.whoop.connected?wkForDay(d):null;if(wk)h+=`<button class="note wkchip" data-a="wkopen" data-v="${wk.id}"><b>WHOOP ${esc(sportName(wk.sport).toLowerCase())}:</b> strain ${wk.strain!=null?wk.strain.toFixed(1):'–'}, ${wk.ahr||'–'} bpm, ${wkMins(wk)} min ›</button>`}
+  {const wk=S.whoop.connected?wkForDay(d):null;if(wk)h+=`<button class="note wkchip" data-a="wkopen" data-v="${wk.id}"><b>WHOOP ${esc(sportName(wk.sport).toLowerCase())}:</b> strain ${wk.strain!=null?wk.strain.toFixed(1):'–'}, ${wk.ahr||'–'} bpm, ${wkMins(wk)} min ›</button>`}
   if(t.blocks){
     const r=readyOf(d);h+=`<section class="card rdy" aria-label="${LA('Recovery','التعافي')}">${whoopCard(d)}`;
     h+=`<div class="ready">

@@ -1495,3 +1495,7 @@ button.sugg.tap{display:flex;align-items:center;gap:8px;width:100%;min-height:44
 /* goals: remove and fold buttons share one size */
 .goal .ctop .mini{position:relative;flex:0 0 32px;width:32px;height:32px;min-height:32px;padding:0;border-radius:10px}
 .goal .ctop .mini::after{content:"";position:absolute;inset:-6px}
+/* today: a dot centered on the top edge */
+.dchip.today::after{top:-3px;left:50%;right:auto;margin-left:-3px}.dchip.done .bar{width:18px;height:4px}
+/* workout note: arrow stays on the line */
+.wkchip{font-size:14px;text-wrap:balance}

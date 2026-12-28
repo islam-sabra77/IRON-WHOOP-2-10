@@ -87,7 +87,7 @@ function actCards(d){
   h+=L.map(x=>{const wk=actWhoop(d,x),risk=actRisk(d,x);return`<div class="actcard ${x.done?'done':''}">
     <div class="acthead"><div><b>${esc(actName(x.a))}</b><span class="muted">${x.mins} min · ${EFF[x.eff]?EFF[x.eff][0]:'Moderate'} · ${actKcal(x)} kcal${x.rep?' · every '+DN[dow(d)]:''}</span>${x.note?`<span class="muted">${esc(x.note)}</span>`:''}</div>
     <button class="tick ${x.done?'on':''}" data-a="actdone" data-k="${x.id}" aria-label="Mark ${esc(actName(x.a))} done">${IC.check}</button></div>
-    ${wk?`<button class="note wkchip" data-a="wkopen" data-v="${wk.id}"><b>WHOOP:</b> strain ${wk.strain!=null?wk.strain.toFixed(1):'–'}, avg ${wk.ahr||'–'} bpm, ${typeof wkMins==='function'?wkMins(wk):''} min ›</button>`:''}
+    ${wk?`<button class="note wkchip" data-a="wkopen" data-v="${wk.id}"><b>WHOOP:</b> strain ${wk.strain!=null?wk.strain.toFixed(1):'–'}, avg ${wk.ahr||'–'} bpm, ${typeof wkMins==='function'?wkMins(wk):''} min ›</button>`:''}
     ${risk?`<p class="actwarn">Loads your ${esc(risk)}. Go easy, or skip it until it's healed.</p>`:''}
     <div class="tools even"><button class="mini" data-a="actedit" data-k="${x.id}">Edit</button>${x.rep?`<button class="mini" data-a="actskip" data-k="${x.id}">${LA('Skip once','تخطَّ مرة')}</button><button class="mini" data-a="actstop" data-k="${x.id}">${LA('Stop','إيقاف')}</button>`:`<button class="mini" data-a="actdel" data-k="${x.id}">Remove</button>`}</div></div>`}).join('');
   return h}
