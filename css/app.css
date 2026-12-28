@@ -942,7 +942,7 @@ html[dir="rtl"] .lp-title-xl{font-size:clamp(38px,12.2vw,60px);line-height:1.25;
 .lp-link{border:0;background:none;color:#fff;font-weight:750;font-size:15px;padding:10px;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:4px}
 .lp-alt{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 22px;margin-top:2px}
 .lp-alt button{border:0;background:none;color:#E6E8FF;font-weight:700;font-size:16px;min-height:44px;padding:6px 2px}
-.onb-dark .obterms{color:#A5AAD8;font-size:13.5px;margin-top:2px}
+.onb-dark .obterms{text-wrap:balance;color:#A5AAD8;font-size:13.5px;margin-top:2px}
 /* the sign-up and sign-in pages. One type scale (title 38, fields and buttons 17, labels 15, notes 15),
    one control height (52) and one inset (24), so every row lines up on the same center line. */
 .lp-authhead{text-align:center;padding:24px 0}
