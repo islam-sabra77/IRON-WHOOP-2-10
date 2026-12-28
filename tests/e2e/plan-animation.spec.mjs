@@ -85,6 +85,7 @@ test('an AI plan that fails closes the picture and says why, and Back leaves it 
   go();
   await expect(page.locator('#aibuild')).toHaveCount(0, { timeout: 4000 });
   await expect(page.locator('#onb .aiplan')).toContainText('Couldn’t build an AI plan just now');
+  await expect(page.locator('#onb .aiplan .errtxt')).toBeInViewport();
   // again, and leave the picture this time
   hold = new Promise((r) => { go = r; }); ok = true;
   await page.click('#onb [data-a="aiplan"]');
