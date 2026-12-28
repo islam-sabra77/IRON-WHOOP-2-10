@@ -82,9 +82,10 @@ test('the two Apple-rules switches: start without an account, and nothing marked
     if (srResults('ask').sets.some((x) => x[2] === 'ask')) out.push('search');
     return out;
   });
-  expect((await seen()).length).toBeGreaterThan(0); // as the website is today
-  await page.evaluate(() => { NAPP.hideSoon = true; NAPP.guests = true; });
   expect(await seen()).toEqual([]);
+  await page.evaluate(() => { NAPP.hideSoon = false; });
+  expect((await seen()).length).toBeGreaterThan(0); // as on the website
+  await page.evaluate(() => { NAPP.hideSoon = true; });
   await page.evaluate(() => { ACCT_ON = true; UI.fresh = true; openOnboarding(); });
   await expect(page.locator('[data-a="acctsignup"]')).toBeVisible();
   await page.getByText('Continue without an account').click();

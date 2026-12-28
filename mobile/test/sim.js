@@ -22,6 +22,7 @@
       await Promise.all([document.fonts.load('850 20px Archivo'), document.fonts.load('700 20px Cairo', 'تمرين')]);
       await ok('fonts come from inside the app', [...document.fonts].filter((f) => f.status === 'loaded').length >= 2, [...document.fonts].map((f) => f.family + ':' + f.status).join(' '));
       await ok('accounts are on', await until(() => acctOn() && $('[data-a="acctsignup"]')));
+      await ok('an account is optional', !!$('.lp-guest'));
       await pause('landing');
       await tap('[data-a="acctsignup"]'); await until(() => $('#aupuser'));
       $('#aupuser').value = user; $('#aupemail').value = mail; $('#auppw').value = pw;
@@ -64,7 +65,8 @@
       await ok('the share sheet opens and closes', ['done', 'AbortError'].includes(shared), shared);
       const asked = aiFetch('/api/ask', { method: 'POST', body: '{}' }); await sleep(400); await pause('ai-permission'); $('[data-aiperm="0"]').click();
       await ok('nothing goes to AI without permission', (await (await asked).json()).error === 'consent' && !aiAllowed());
-      await show('more'); await tap('[data-a="aisoon"]'); await sleep(400); await pause('ai-coming-soon'); closeSheet();
+      const soon = []; for (const t of ['home', 'train', 'whoop', 'plan', 'progress', 'supps', 'food', 'more']) { UI.tab = t; rerender(); if (/coming soon/i.test(document.body.innerText)) soon.push(t); }
+      await ok('nothing says Coming soon', !soon.length, soon.join(' '));
 
       /* Arabic, dark */
       S.prefs.lang = 'ar'; document.documentElement.setAttribute('data-theme', 'dark'); applyDisplay(); save(); await show('home'); await sleep(800); await pause('home-arabic-dark'); await show('train'); await pause('train-arabic-dark');

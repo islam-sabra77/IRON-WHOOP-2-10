@@ -37,8 +37,8 @@ Passkeys and coach links need `/.well-known/apple-app-site-association` live on 
 
 Read December 28, 2026, in the App Review Guidelines.
 
-- **5.1.1(v), sign-up:** people must be able to use an app without an account unless its main features need one. IRON trains fine without one, so requiring it is a likely rejection. `NAPP.guests` in `js/00-native.js` adds "Continue without an account".
-- **2.1(a), unfinished parts:** submissions must be final, with no placeholder content. "Coming soon" is a likely rejection. `NAPP.hideSoon` leaves it out.
+- **5.1.1(v), sign-up:** people must be able to use an app without an account unless its main features need one. IRON trains fine without one, so requiring it is a likely rejection. `NAPP.guests` in `js/00-native.js` adds "Continue without an account" (on, iPhone app only).
+- **2.1(a), unfinished parts:** submissions must be final, with no placeholder content. "Coming soon" is a likely rejection. `NAPP.hideSoon` leaves it out (on, iPhone app only).
 - **3.1.1 and 3.1.3(b), paid features:** anything unlocked in the app has to be sold through Apple's in-app purchase. Don't mention a paid plan in the app until that exists.
 - **5.1.2(i), AI:** say what goes to a third-party AI and get permission first (`js/40-ai-permission.js`).
 - **5.1.1(v), deletion:** Settings, Account, Delete my account.
