@@ -3,7 +3,7 @@ on: { push: { branches: ['claude/logo-box-checks'] } }
 permissions: { contents: read }
 jobs:
   safari:
-    strategy: { fail-fast: false, matrix: { mac: [macos-26] } }
+    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-26-intel] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
