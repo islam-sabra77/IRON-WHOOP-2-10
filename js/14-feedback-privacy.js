@@ -11,8 +11,8 @@ function privacySheet(){const so=typeof syncOn==='function'&&syncOn();openSheet(
   <li><b>WHOOP</b> ${S.whoop&&S.whoop.connected?'is connected. IRON reads recovery, sleep and workouts only.':'is not connected.'}</li>
   <li><b>InBody photos</b> are read once to fill in your numbers, then discarded.</li>
   <li><b>Reminders and alerts</b> store only the notification text and time until it is sent.</li></ul>
-  <a class="cta ghost" style="text-decoration:none;display:flex;align-items:center;justify-content:center" href="privacy.html" target="_blank" rel="noopener">Read the full privacy policy</a>
-  <a class="cta ghost" style="text-decoration:none;display:flex;align-items:center;justify-content:center" href="terms.html" target="_blank" rel="noopener">Terms of use</a>
+  <a class="cta ghost" style="text-decoration:none;display:flex;align-items:center;justify-content:center" href="${LA('privacy.html','privacy-ar.html')}" target="_blank" rel="noopener">Read the full privacy policy</a>
+  <a class="cta ghost" style="text-decoration:none;display:flex;align-items:center;justify-content:center" href="${LA('terms.html','terms-ar.html')}" target="_blank" rel="noopener">Terms of use</a>
   <button class="cta ghost" data-a="bkfile">Download all my data</button>
   <button class="cta u-c-bad" data-a="wipe1">Delete my data</button>
   <button class="cta ghost" data-a="close">Close</button>`)}
@@ -42,7 +42,7 @@ document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if
   if(['obnext','obquick','obskip','obfinish','pksignin','oblink','obstart','acctsignup','acctsignin'].includes(el.dataset.a)&&!(S.terms&&S.terms.v>=TERMS_V)){S.terms={v:TERMS_V,at:todayS()};save()}});
 function termsCheck(){if(FRESH||(S.terms&&S.terms.v>=TERMS_V))return;
   openSheet(`<h4 class="disp">Before you train</h4><p class="u-fs-15">IRON gives general fitness, recovery and supplement guidance. It is <b>not medical advice</b>. Check with a doctor before a new program or supplement, and stop if you feel chest pain, dizziness or sharp pain.</p>
-  <p class="muted u-fs-14">Please read and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a>. You must be 16 or older.</p>
+  <p class="muted u-fs-14">Please read and agree to the <a href="${LA('terms.html','terms-ar.html')}" target="_blank" rel="noopener">Terms of use</a> and <a href="${LA('privacy.html','privacy-ar.html')}" target="_blank" rel="noopener">Privacy policy</a>. You must be 16 or older.</p>
   <button class="cta u-c-upper" data-a="termsok">I agree</button>`)}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a="termsok"]');if(!el)return;S.terms={v:TERMS_V,at:todayS()};save();closeSheet()});
 /* ---------- DATA SAFETY ----------
