@@ -130,10 +130,10 @@ async function planAiScene(run,map,tpls,built,coach){
     el.querySelector('.pb-back').addEventListener('click',close);document.body.appendChild(el);el.focus({preventScroll:true});at=performance.now();tick=setInterval(say,6000)},200);
   const late=setTimeout(close,90000);
   try{await run()}finally{clearTimeout(open);clearTimeout(late)}
-  const done=built();if(!done||!el){close();return}
+  const done=built(),card=()=>{const c=document.querySelector('#onb:not(.hide) .aiplan');if(c)c.scrollIntoView({block:'start'})};
+  if(!done||!el){if(el)card();close();return}/* the card says what went wrong */
   await new Promise(r=>setTimeout(r,Math.max(0,1900-(performance.now()-at))));if(!el)return;clearInterval(tick);
   /* the kettlebell settles from wherever it was in its swing, the finished week takes the draft's place and lights up */
   const sw=el.querySelector('.pb-sw');sw.style.transform=getComputedStyle(sw).transform;sw.style.animation='none';void sw.offsetWidth;sw.style.transition='transform .35s ease-out';sw.style.transform='none';
   el.querySelector('.pb-week').innerHTML=planWeek(pbDays(map,done),L);el.classList.add('go');
-  const card=document.querySelector('#onb:not(.hide) .aiplan');if(card)card.scrollIntoView({block:'start'});
-  setTimeout(close,1300)}
+  card();setTimeout(close,1300)}
