@@ -104,5 +104,36 @@ function introStart(){const el=document.getElementById('intro');if(!el)return;
   const nm=(S.prof&&S.prof.ans&&S.prof.ans.name)||'',m3=el.querySelector('.in-m3');if(m3)m3.textContent=(isAr()?'جاهز':'Ready')+(nm?', '+nm:'');
   if(isAr()){const tg=el.querySelector('.in-tag');if(tg)tg.textContent=IRON_TAG.ar;const m1=el.querySelector('.in-m1'),m2=el.querySelector('.in-m2');if(m1)m1.textContent='مزامنة تعافي WHOOP…';if(m2)m2.textContent='تجهيز جلسة اليوم…'}
   el.addEventListener('click',introDone);
-  const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,wait=Math.max(0,(reduce?900:3000)-performance.now());
+  const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,wait=Math.max(0,(+el.dataset.t0||0)+(reduce?(el.dataset.t0?1400:900):3000)-performance.now());
   setTimeout(introDone,wait)}
+
+/* ---------- WHILE A PLAN IS BUILT (planScene is in js/00-intro.js) ----------
+   IRON's own plan is ready at once: it is saved first, the app reloads, and the 3-second picture plays while the app starts (a tap skips it).
+   An AI plan takes about half a minute: the picture keeps moving until the answer comes, and Back leaves it running on the plan page. */
+const planAnim=()=>!navigator.webdriver||/[?&]intro=1/.test(location.search);
+const planDays=(map,tpls)=>[0,1,2,3,4,5,6].map(i=>{const k=map[i],t=tpls[k];return k==='long'?-2:k==='rest'||!t?0:Math.min(6,t.blocks.length+(t.core&&t.core.length?1:0))});
+function planReload(map,tpls){let on=false;
+  if(planAnim())try{sessionStorage.setItem('iron-build',JSON.stringify({d:planDays(map,tpls),ar:isAr()?1:0}));on=true}catch(e){}
+  if(!on){location.reload();return}
+  const el=document.createElement('div');el.className='intro pb pb-cover';el.innerHTML='<div class="in-glow"></div>';document.body.appendChild(el);setTimeout(()=>location.reload(),220)}
+/* run = the request, built = () => the finished plan's templates, or null when it didn't work out (the page under the picture then says why) */
+async function planAiScene(run,map,tpls,built,coach){
+  if(!planAnim()){await run();return}
+  const ar=isAr(),L=ar?['ح','ن','ث','ر','خ','ج','س']:['S','M','T','W','T','F','S'];let el=null,at=0,n=0,tick=0;
+  const says=coach?[LA('Reading the answers','نقرأ الإجابات'),LA('Picking the lifts','نختار التمارين'),LA('Shaping the week','نرتّب الأسبوع'),LA('Dialing in the food','نضبط الأكل'),LA('Final checks','اللمسات الأخيرة')]
+    :[LA('Reading your answers','نقرأ إجاباتك'),LA('Picking your lifts','نختار تمارينك'),LA('Shaping your week','نرتّب أسبوعك'),LA('Dialing in your food','نضبط أكلك'),LA('Final checks','اللمسات الأخيرة')];
+  const close=()=>{clearInterval(tick);if(!el)return;const x=el;el=null;x.classList.add('out');setTimeout(()=>x.remove(),450)};
+  const say=()=>{n++;if(n>=says.length||!el){clearInterval(tick);return}const m=el.querySelector('.pb-m');m.classList.remove('in');void m.offsetWidth;m.textContent=says[n];m.classList.add('in')};
+  /* an instant "no" (offline, limit reached) never flashes the picture */
+  const open=setTimeout(()=>{el=document.createElement('div');el.id='aibuild';el.className='intro pb pb-ai';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',LA('Building your AI plan…','جارٍ بناء خطتك بالذكاء الاصطناعي…'));el.tabIndex=-1;
+    el.innerHTML=planScene({d:planDays(map,tpls),ar,m:says[0],h:coach?LA('Plan <em>ready.</em>','الخطة <em>جاهزة.</em>'):LA('Built <em>for you.</em>','مبنية <em>لك.</em>')})+`<button class="pb-back" data-raw>${LA('Back','رجوع')}</button>`;
+    el.querySelector('.pb-back').addEventListener('click',close);document.body.appendChild(el);el.focus({preventScroll:true});at=performance.now();tick=setInterval(say,6000)},200);
+  const late=setTimeout(close,90000);
+  try{await run()}finally{clearTimeout(open);clearTimeout(late)}
+  const done=built();if(!done||!el){close();return}
+  await new Promise(r=>setTimeout(r,Math.max(0,1900-(performance.now()-at))));if(!el)return;clearInterval(tick);
+  /* the kettlebell settles from wherever it was in its swing, the finished week takes the draft's place and lights up */
+  const sw=el.querySelector('.pb-sw');sw.style.transform=getComputedStyle(sw).transform;sw.style.animation='none';void sw.offsetWidth;sw.style.transition='transform .35s ease-out';sw.style.transform='none';
+  el.querySelector('.pb-week').innerHTML=planWeek(planDays(map,done),L);el.classList.add('go');
+  const card=document.querySelector('#onb:not(.hide) .aiplan');if(card)card.scrollIntoView({block:'start'});
+  setTimeout(close,1300)}
