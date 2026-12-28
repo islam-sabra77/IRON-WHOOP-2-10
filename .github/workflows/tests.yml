@@ -3,9 +3,22 @@ on:
   push:
     branches: ['claude/plan-animation-preview']
 jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      modes: ${{ steps.m.outputs.m }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        run: echo "m=$(cat tests/preview/mode.txt)" >> $GITHUB_OUTPUT
   preview:
+    needs: setup
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: ${{ fromJSON(needs.setup.outputs.modes) }}
     defaults:
       run:
         working-directory: tests
@@ -18,15 +31,14 @@ jobs:
         working-directory: .
       - run: npm install
       - run: npx playwright install --with-deps chromium webkit
-      - run: sudo apt-get install -y ffmpeg fonts-noto-core >/dev/null 2>&1; ffmpeg -version | head -1
-      - run: |
-          node dev-server.mjs 8790 > server.log 2>&1 &
-          sleep 4; mkdir -p out; VIDEO=$(grep -c VIDEO preview/mode.txt || true) node preview/record.mjs; rm -rf out/f-*; ls -la out
-      - if: always()
+      - if: ${{ !startsWith(matrix.mode, 'test') }}
         run: |
-          sudo apt-get install -y imagemagick >/dev/null 2>&1
-          cd out && for g in $(ls wk-*.jpg | sed -E 's/-[0-9]+\.jpg$//' | sort -u); do montage $(ls $g-*.jpg | sort -t- -k99 -V) -geometry 300x+6+6 -tile x1 sheet-$g.jpg; done
-          for f in sheet-*.jpg *.mp4; do [ -f "$f" ] && echo "FILE $f $(base64 -w0 $f)"; done
-          true
-      - if: always()
-        run: npm run lint && npm run unit && IRON_WEBKIT=1 npx playwright test plan-animation ai-plan opening coach-mode app
+          sudo apt-get install -y ffmpeg fonts-noto-core imagemagick >/dev/null 2>&1
+          node dev-server.mjs 8790 > server.log 2>&1 &
+          sleep 4; mkdir -p out; MODE=${{ matrix.mode }} node preview/record.mjs; rm -rf out/f-*; ls -la out
+          cd out; for g in $(ls | grep '^wk-' | sed -E 's/-[0-9]+\.jpg$//' | sort -u); do montage $(ls $g-[0-9]*.jpg | sort -V) -geometry 300x+6+6 -tile x1 sheet-$g.jpg; done
+          for f in sheet-*.jpg *.mp4; do [ -f "$f" ] && echo "FILE $f $(base64 -w0 $f)"; done; true
+      - if: ${{ matrix.mode == 'test-new' }}
+        run: npm run lint && npm run unit && IRON_WEBKIT=1 npx playwright test plan-animation
+      - if: ${{ matrix.mode == 'test-all' }}
+        run: IRON_WEBKIT=1 npx playwright test
