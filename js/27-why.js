@@ -82,7 +82,7 @@ function whySheet(d,slot){
 function dayWhy(d){
   const k=tplOf(d),t=k&&T[k];if(!t)return[];
   const out=[],r=readyOf(d),rw=readyWhy(d),ph=phaseOf(d),lift=!!t.blocks,hiit=!!(t.cardio&&t.cardio.z==='int');
-  if(lift&&r==='r')out.push({c:'var(--bad)',t:'Red day: recovery only',fx:'Lifting is off today. Do the mobility, core and an easy 30-minute Zone 2. Come back tomorrow fresh.',why:rw});
+  if(lift&&r==='r')out.push({c:'var(--bad)',t:'Red day: recovery only',fx:'Lifting is off today. Do the mobility, core and an easy 30-minute Zone 2.',why:rw});
   else if(lift&&r==='y')out.push({c:'var(--warn)',t:'Yellow day: lighter session',fx:`One set fewer on accessories and arms, main lifts stop at 2 reps in reserve${hiit?', and intervals become Zone 2':''}.`,why:rw});
   else if(!lift&&hiit&&(r==='r'||r==='y'))out.push({c:r==='r'?'var(--bad)':'var(--warn)',t:`${WHY_LVL[r]} day: easy cardio`,fx:'Intervals become Zone 2 today.',why:rw});
   if(lift&&r!=='r'){const cb=typeof comebackOf==='function'?comebackOf(d):null;if(cb)out.push({c:'var(--warn)',t:LA(`Back after ${cb.off} days off`,`عودة بعد ${arDays(cb.off)} من التوقف`),fx:cbFx(cb),why:cbWhy(cb)})}
@@ -100,8 +100,8 @@ function dayWhy(d){
       const x=S.swapsAll[it.base]||it.base,manual=S.swaps[d]&&S.swaps[d][it.slot],j=!manual&&typeof injHit==='function'?injHit(x,injOn(d)):null;
       if(j&&x!==it.ex)(inj[j]=inj[j]||[]).push(`${E[x].n} → ${E[it.ex].n}`);
       else if(it.orig&&it.orig!==it.base&&it.ex===it.base)rot.push(`${E[it.orig].n} → ${E[it.base].n}`)});
-    Object.keys(inj).forEach(j=>out.push({c:'var(--warn)',t:`Protecting your ${INJ_SHORT[j]}`,fx:inj[j].join(', ')+'.',why:`Your ${INJ_SHORT[j]} injury is active, so moves that load it are swapped for the closest safe ones. Mark it healed in Settings and they come back.`}));
-    if(rot.length)out.push({c:'var(--upper)',t:`Cycle ${ph.c+1} rotation`,fx:rot.join(', ')+'.',why:'Every other cycle, accessories and arm moves switch to a sister exercise for a fresh stimulus. Main lifts stay, so strength keeps building.'});
+    Object.keys(inj).forEach(j=>out.push({c:'var(--warn)',t:`Protecting your ${INJ_SHORT[j]}`,fx:inj[j].join(', ')+'.',why:`Your ${INJ_SHORT[j]} injury is active, so moves that load it are swapped for the closest safe ones.`}));
+    if(rot.length)out.push({c:'var(--upper)',t:`Cycle ${ph.c+1} rotation`,fx:rot.join(', ')+'.',why:'Accessories and arm moves change every other cycle. Main lifts stay.'});
     if(typeof coachDayWhy==='function')coachDayWhy(d,items).forEach(x=>out.push(x));
   }
   return out}

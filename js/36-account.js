@@ -73,7 +73,6 @@ function acctSheet(view) {
   let h = '';
   if (v === 'me') {
     h = `<div class="note u-c-ok"><b>${esc(LA('Signed in as', 'مسجّل باسم'))} ${esc(a.username)}</b><br>${esc(a.email || '')}</div>
-    <p class="muted u-fs-13 u-m-4-0-0">${esc(LA('On a new phone, open IRON and sign in with your username and password. Your logs, plan and WHOOP connection come with you.', 'على هاتف جديد، افتح IRON وسجّل الدخول باسم المستخدم وكلمة المرور. تنتقل معك سجلاتك وخطتك وربط WHOOP.'))}</p>
     <button class="cta ghost" data-a="acctview" data-v="pw">${esc(LA('Change password', 'تغيير كلمة المرور'))}</button>
     <button class="cta ghost" data-a="acctout">${esc(LA('Sign out on this phone', 'تسجيل الخروج من هذا الهاتف'))}</button>
     <button class="cta ghost u-tc-bad" data-a="acctview" data-v="del">${esc(LA('Delete my account', 'حذف حسابي'))}</button>`;

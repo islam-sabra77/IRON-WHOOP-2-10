@@ -115,14 +115,14 @@ function missedCard(){
   let title,body,go,no;
   if(st.long){const ph=phaseOf(st.base<S.start?S.start:st.base),w=st.pause.w;
     title=LA(`Welcome back: ${st.off} days since your last session`,`أهلًا بعودتك: ${arDays(st.off)} منذ آخر جلسة`);
-    body=LA(`Pick up where you left off with ${msName(k)} ${when}. Your plan pauses for the ${w>1?w+' weeks':'week'} you were away, so you stay in cycle ${ph.c+1}, week ${ph.cw} instead of jumping ahead, and it ends ${w*7} days later. Your first 2 sessions back use lighter weights.`,
-      `تابع من حيث توقفت مع ${msName(k)} ${when}. تتوقف خطتك مؤقتًا ${w>1?w+' أسابيع':'أسبوعًا'} بقدر غيابك، فتبقى في الدورة ${ph.c+1}، الأسبوع ${ph.cw} بدل القفز إلى الأمام، وتنتهي بعد ${arDays(w*7)} من موعدها. أول جلستين بعد العودة بأوزان أخف.`)+red;
+    body=LA(`Pick up where you left off with ${msName(k)} ${when}. You stay in cycle ${ph.c+1}, week ${ph.cw}, and your plan ends ${w*7} days later. The first 2 sessions are lighter.`,
+      `تابع من حيث توقفت مع ${msName(k)} ${when}. تبقى في الدورة ${ph.c+1}، الأسبوع ${ph.cw}، وتنتهي خطتك بعد ${arDays(w*7)} من موعدها. أول جلستين أخف.`)+red;
     go=LA('Pick up where I left off','تابع من حيث توقفت');no=LA('Not now','ليس الآن')}
   else{
     title=n===1?LA(`You missed ${msName(tplOf(st.miss[0]))} on ${msDay(st.miss[0])}`,`فاتتك ${msName(tplOf(st.miss[0]))} يوم ${msDay(st.miss[0])}`)
       :LA(`You missed ${n} sessions: ${st.miss.map(d=>msName(tplOf(d))+' ('+DS[dow(d)]+')').join(', ')}`,`فاتتك ${n} جلسات: ${st.miss.map(d=>msName(tplOf(d))+' ('+msDay(d)+')').join('، ')}`);
-    body=(n===1?LA(`Do it ${when}. The sessions after it slide one day each and your next rest day takes up the slack.`,`أدّها ${when}. تتأخر الجلسات التي بعدها يومًا واحدًا ويستوعب يوم الراحة التالي الفرق.`)
-      :LA(`Pick up with ${msName(k)} ${when}. Every session after it slides forward in order, and your rest days take up the slack.`,`تابع مع ${msName(k)} ${when}. تتقدّم كل الجلسات التالية بالترتيب، وتستوعب أيام الراحة الفرق.`))+red;
+    body=(n===1?LA(`Do it ${when}. The sessions after it move by one day.`,`أدّها ${when}. تتأخر الجلسات التي بعدها يومًا واحدًا.`)
+      :LA(`Pick up with ${msName(k)} ${when}. The sessions after it follow in order.`,`تابع مع ${msName(k)} ${when}. تليها بقية الجلسات بالترتيب.`))+red;
     go=msTo(pv.d,st.t,n>1);no=LA('Skip it','تخطَّها')}
   /* choose which missed session to restart from */
   let list='';
@@ -133,7 +133,7 @@ function missedCard(){
       +(st.skip?`<p class="mshint">${esc(LA(`${st.skip.length} session${st.skip.length>1?'s':''} before it ${st.skip.length>1?'are':'is'} skipped.`,`تُتخطّى ${st.skip.length>1?st.skip.length+' جلسات':'جلسة واحدة'} قبلها.`))}</p>`:'')}
   return`<section class="card mscard" aria-label="${esc(LA('Missed workouts','التمارين الفائتة'))}"><h3 class="disp">${esc(title)}</h3><p>${esc(body)}</p>${list}
   <div class="grid2"><button class="cta u-m-0" data-a="msgo">${esc(go)}</button><button class="cta ghost u-m-0" data-a="msskip">${esc(no)}</button></div>
-  <button class="obopt ${prefs().mauto?'on':''}" data-a="msauto"><b>${prefs().mauto?'✓ ':''}${esc(LA('Always do this automatically','نفّذ ذلك تلقائيًا دائمًا'))}</b><span>${esc(LA('Change it any time in Settings, Workouts','غيّره في أي وقت من الإعدادات، التمارين'))}</span></button></section>`}
+  ${tgl(esc(LA('Always do this','نفّذ ذلك دائمًا')),prefs().mauto,'data-a="msauto"')}</section>`}
 
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;
   if(a==='msfrom'){UI.msFrom=el.dataset.d;rerender()}

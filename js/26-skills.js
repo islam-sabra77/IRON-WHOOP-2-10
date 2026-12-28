@@ -53,7 +53,7 @@ const SKF = {
   carry: { n: 'Loaded carries', e: '🏋️', fit: ['lower', 'full', 'upper'], d: 'Real-world strength: carry heavy things well', m: [['farmer', 1, 3, 40], ['suitcase', 1, 3, 30], ['kbRack', 1, 3, 30], ['ohCarry', 2, 3, 20], ['sledPush', 2, 4, 20], ['tgu', 2, 2, 2]] },
 };
 const SK_OF = {}; Object.keys(SKF).forEach((f) => SKF[f].m.forEach(([id]) => { (SK_OF[id] = SK_OF[id] || []).push(f); }));
-const SK_MODES = [['section', 'Own section', 'A Skills part after strength, like mobility and stretching'], ['blend', 'Inside strength', 'Skill moves added at the end of your strength work'], ['off', 'Off', 'Keep the focus areas but no skill work for now']];
+const SK_MODES = [['section', 'Own section', LA('After strength', 'بعد تمارين القوة')], ['blend', 'Inside strength', LA('At the end', 'في نهايتها')], ['off', 'Off', LA('For now', 'مؤقتًا')]];
 
 function skillCfg() { const a = (S.prof && S.prof.ans) || {}, s = S.skills || {};
   return { focus: (s.focus || a.skills || []).filter((f) => SKF[f]), mode: s.mode || a.skillMode || 'section', mins: +(s.mins || a.skillMins || 10) }; }
@@ -95,15 +95,14 @@ function skillHTML(d, u, est) {
 function skillCard() {
   const cfg = skillCfg();
   return `<div class="card" id="skillcard"><h4 class="disp u-fs-22 u-m-0-0-4">Skills to improve</h4>
-  <p class="muted u-fs-14 u-m-0-0-8">Pick what you want to get better at. Training days get a few progression moves for it, matched to your level, equipment and injuries.</p>
-  <div class="skgrid">${Object.keys(SKF).map((f) => `<button class="skopt ${cfg.focus.includes(f) ? 'on' : ''}" data-a="sktog" data-v="${f}" aria-pressed="${cfg.focus.includes(f)}"><span>${SKF[f].e}</span><b>${SKF[f].n}</b><small>${SKF[f].d}</small></button>`).join('')}</div>
+  <div class="skgrid">${Object.keys(SKF).map((f) => `<button class="skopt ${cfg.focus.includes(f) ? 'on' : ''}" data-a="sktog" data-v="${f}" aria-pressed="${cfg.focus.includes(f)}"><span>${SKF[f].e}</span><b>${SKF[f].n}</b></button>`).join('')}</div>
   <label class="fl2">How to fit it in</label><div class="obrow wrap">${SK_MODES.map(([k, l, s]) => `<button class="obopt ${cfg.mode === k ? 'on' : ''}" data-a="skmode" data-v="${k}"><b>${l}</b><span>${s}</span></button>`).join('')}</div>
   <label class="fl2">Time per session</label><div class="chipsrow">${[5, 10, 15, 20].map((m) => `<button class="mini ${cfg.mins === m ? 'on' : ''}" data-a="skmins" data-v="${m}">${m} min</button>`).join('')}</div></div>`;
 }
 function skillObHTML(head, ch) {
   const a = UI.ob.a; a.skillMode = a.skillMode || 'section'; a.skillMins = a.skillMins || 10;
-  return head('Skills to improve', 'Optional. Pick anything you want to get better at, like grip or your first pull-up. You can change this any time in the Plan tab.')
-    + `<div class="obrow wrap">${Object.keys(SKF).map((f) => ch('skills', f, SKF[f].e + ' ' + SKF[f].n, SKF[f].d, true)).join('')}</div>`
+  return head('Skills to improve', LA('Optional','اختياري'))
+    + `<div class="obrow wrap">${Object.keys(SKF).map((f) => ch('skills', f, SKF[f].e + ' ' + SKF[f].n, '', true)).join('')}</div>`
     + ((a.skills || []).length ? `<label class="fl2">How to fit it in</label>${SK_MODES.slice(0, 2).map(([k, l, s]) => ch('skillMode', k, l, s)).join('')}<label class="fl2">Time per session</label><div class="obrow">${[5, 10, 15].map((m) => ch('skillMins', m, m + ' min')).join('')}</div>` : '');
 }
 /* swaps: other moves from the same focus areas */

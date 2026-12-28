@@ -16,26 +16,26 @@ function goalSeries(g){
 function linreg(pts){const n=pts.length;if(n<2)return null;const x0=pd(pts[0].d).getTime();const xs=pts.map(p=>(pd(p.d).getTime()-x0)/864e5),ys=pts.map(p=>p.v);
   const mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n;let sxy=0,sxx=0;xs.forEach((x,i)=>{sxy+=(x-mx)*(ys[i]-my);sxx+=(x-mx)*(x-mx)});if(!sxx)return null;const slope=sxy/sxx;return{slope,at:d=>my+slope*((pd(d).getTime()-x0)/864e5-mx)}}
 function goalStatus(g){
-  const pts=goalSeries(g),t=todayS();if(!pts.length)return{cur:null,pct:0,msg:'No data yet. Log it and the projection appears.'};
+  const pts=goalSeries(g),t=todayS();if(!pts.length)return{cur:null,pct:0,msg:LA('No data yet','لا توجد بيانات بعد')};
   const cur=g.type==='lift'?Math.max(...pts.filter(p=>p.d>=addD(t,-35)).map(p=>p.v).concat([pts[pts.length-1].v])):pts[pts.length-1].v;
   const start=g.start!=null?g.start:pts[0].v,span=g.target-start,pct=span?Math.max(0,Math.min(1,(cur-start)/span)):1;
   if(span>0?cur>=g.target:cur<=g.target)return{cur,pct:1,done:true,msg:'Reached. Set a new target.'};
   const recent=pts.filter(p=>p.d>=addD(t,-56));const lr=recent.length>=3&&diffD(recent[0].d,recent[recent.length-1].d)>=14?linreg(recent):null;
-  if(!lr)return{cur,pct,msg:'Needs 3 entries over at least 2 weeks to project a date.'};
-  const toward=(g.target-cur)*lr.slope>0;if(!toward||Math.abs(lr.slope)<1e-4)return{cur,pct,slope:lr.slope,msg:'Not moving toward the target yet. Keep going and check the plan.'};
+  if(!lr)return{cur,pct,msg:LA('Needs 3 entries over 2 weeks to project a date','يحتاج 3 قياسات خلال أسبوعين لتوقع الموعد')};
+  const toward=(g.target-cur)*lr.slope>0;if(!toward||Math.abs(lr.slope)<1e-4)return{cur,pct,slope:lr.slope,msg:LA('Not moving toward the target yet','لا يتحرك نحو الهدف بعد')};
   const days=Math.round((g.target-cur)/lr.slope),eta=addD(t,days);
-  return{cur,pct,slope:lr.slope,eta,days,msg:`At your current rate (${lr.slope>0?'+':''}${(lr.slope*7).toFixed(2)} ${GOAL_TYPES[g.type].u}/week) you reach it around ${nice(eta)}${g.by?(eta<=g.by?', before your date':`, ${Math.round(diffD(g.by,eta)/7)} weeks after your date`):''}.`};
+  return{cur,pct,slope:lr.slope,eta,days,msg:`${lr.slope>0?'+':''}${(lr.slope*7).toFixed(2)} ${GOAL_TYPES[g.type].u}/week${g.by?(eta<=g.by?', before your date':`, ${Math.round(diffD(g.by,eta)/7)} weeks after your date`):''}`};
 }
 const goalName=g=>g.type==='lift'?(E[g.ex]?E[g.ex].n:'Lift'):GOAL_TYPES[g.type].l;
 function goalFmt(g,v){if(v==null)return'–';const u=GOAL_TYPES[g.type].u;return(u==='%'?(+v).toFixed(1):Math.round(v*10)/10)+' '+u}
 function renderGoals(){
-  const gs=goalList();let h=`<div class="phead"><h2 class="pagetitle disp">Goals</h2><button class="addbtn u-c-upper" data-a="goaladd">${IC.plus}Add</button></div><p class="sub">Each goal shows your progress and when you'll get there at your current rate.</p>`;
-  if(!gs.length)h+=`<div class="card"><p class="u-m-0-0-8">No goals yet. Try a lift target like a 100 kg bench, or a body target like 15% body fat.</p><button class="cta u-c-upper" data-a="goaladd">Set a goal</button></div>`;
+  const gs=goalList();let h=`<div class="phead"><h2 class="pagetitle disp">Goals</h2><button class="addbtn u-c-upper" data-a="goaladd">${IC.plus}Add</button></div>`;
+  if(!gs.length)h+=`<div class="card"><p class="u-m-0-0-8">${LA('No goals yet.','لا توجد أهداف بعد.')}</p><button class="cta u-c-upper" data-a="goaladd">Set a goal</button></div>`;
   gs.forEach(g=>{const st=goalStatus(g),pts=goalSeries(g);const c=st.done?'var(--ok)':'var(--upper)';
-    h+=`<div class="card goal" style="--c:${c}"><div class="ctop"><div><span class="hlab">${GOAL_TYPES[g.type].l}</span><h4 class="disp u-m-2-0-0">${esc(goalName(g))}</h4></div><button class="mini" data-a="goaldel" data-v="${g.id}" aria-label="Remove goal">✕</button></div>
+    h+=`<div class="card goal" style="--c:${c}"><div class="ctop"><h4 class="disp u-m-0">${esc(goalName(g))}</h4><button class="mini" data-a="goaldel" data-v="${g.id}" aria-label="Remove goal">✕</button></div>
     <div class="gnums num"><b class="disp">${goalFmt(g,st.cur)}</b><span>→ ${goalFmt(g,g.target)}${g.by?' by '+short(g.by):''}</span></div>
     <div class="hbar" style="height:10px"><i style="width:${Math.round(st.pct*100)}%"></i></div>
-    <p class="u-fs-14 u-m-8-0-0">${st.eta?`<b>Projected: ${nice(st.eta)}</b><br>`:''}${esc(st.msg)}</p>${pts.length>1?bigChart(pts.slice(-20).map(p=>p.v),c,GOAL_TYPES[g.type].u,pts.slice(-20).map(p=>p.d)):''}</div>`});
+    <p class="u-fs-14 u-m-8-0-0">${st.eta?`<b>Projected: ${nice(st.eta)}</b> · `:''}${esc(st.msg)}</p>${pts.length>1?bigChart(pts.slice(-20).map(p=>p.v),c,GOAL_TYPES[g.type].u,pts.slice(-20).map(p=>p.d)):''}</div>`});
   document.getElementById('view').innerHTML=h;
 }
 function goalSheet(){
@@ -44,8 +44,8 @@ function goalSheet(){
   const ib=typeof ibLatest==='function'?ibLatest():null;
   const hint=q.type==='weight'&&ib&&ib.r.target_weight_kg!=null?`<button class="mini" data-a="goalfill" data-v="${ib.r.target_weight_kg}">Use InBody target ${ib.r.target_weight_kg} kg</button>`:q.type==='bfm'&&ib&&ib.r.fat_control_kg!=null&&ib.r.body_fat_mass_kg!=null?`<button class="mini" data-a="goalfill" data-v="${Math.round((ib.r.body_fat_mass_kg+ib.r.fat_control_kg)*10)/10}">Use InBody target ${Math.round((ib.r.body_fat_mass_kg+ib.r.fat_control_kg)*10)/10} kg</button>`:'';
   openSheet(`<h4 class="disp">New goal</h4><div class="obrow wrap">${Object.keys(GOAL_TYPES).map(k=>`<button class="obopt ${q.type===k?'on':''}" data-a="goaltype" data-v="${k}"><b>${GOAL_TYPES[k].l}</b></button>`).join('')}</div>
-  ${q.type==='lift'?`<label class="fl2">Exercise</label><select id="gex">${(lifts.length?lifts:Object.keys(META).filter(k=>META[k].main)).map(e=>`<option value="${e}" ${q.ex===e?'selected':''}>${esc(E[e].n)}</option>`).join('')}</select><p class="muted u-fs-13 u-m-4-0-0">Target is an estimated one-rep max, worked out from your sets.</p>`:''}
-  <label class="fl2">Target</label><div class="fld" style="height:52px"><input id="gtarget" inputmode="decimal" value="${q.target}" placeholder="e.g. ${q.type==='lift'?100:q.type==='fat'?15:q.type==='weight'?75:q.type==='smm'?37:12}"><em>${GOAL_TYPES[q.type].u==='kg'?uW():GOAL_TYPES[q.type].u}</em></div>${hint}
+  ${q.type==='lift'?`<label class="fl2">Exercise</label><select id="gex">${(lifts.length?lifts:Object.keys(META).filter(k=>META[k].main)).map(e=>`<option value="${e}" ${q.ex===e?'selected':''}>${esc(E[e].n)}</option>`).join('')}</select>`:''}
+  <label class="fl2">${q.type==='lift'?LA('Target one-rep max','الحد الأقصى المستهدف لتكرار واحد'):'Target'}</label><div class="fld" style="height:52px"><input id="gtarget" inputmode="decimal" value="${q.target}" placeholder="e.g. ${q.type==='lift'?100:q.type==='fat'?15:q.type==='weight'?75:q.type==='smm'?37:12}"><em>${GOAL_TYPES[q.type].u==='kg'?uW():GOAL_TYPES[q.type].u}</em></div>${hint}
   <label class="fl2">By (optional)</label><input type="date" id="gby" value="${q.by}" min="${todayS()}">
   <button class="cta u-c-upper" data-a="goalsave">Save goal</button><button class="cta ghost" data-a="close">Cancel</button>`);
 }

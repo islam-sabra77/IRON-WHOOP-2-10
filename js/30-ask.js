@@ -28,9 +28,9 @@ function askLogHtml(){
   return h}
 function askOpen(){
   openSheet(`<h4 class="disp">Ask about my training</h4>
-  <p class="muted u-fs-14 u-m-0-0-8">Answers come from your own sessions, lifts and recovery. A guide, not medical advice.</p>
+  <p class="muted u-fs-14 u-m-0-0-8">A guide, not medical advice.</p>
   <div id="asklog" class="asklog">${askLogHtml()}</div>
-  <label class="fl2" for="askin">Your question</label><textarea id="askin" maxlength="500" rows="2" placeholder="For example: why did my squat stall?"></textarea>
+  <textarea id="askin" aria-label="Your question" maxlength="500" rows="2" placeholder="Why did my squat stall?"></textarea>
   ${aiuHintHTML()}
   <button class="cta u-c-upper" data-a="askgo">${S.askOk?'Ask':'Agree and ask'}</button>
   <p class="muted airfoot">Sends your question, this chat’s last three questions and answers, and your training numbers (sessions, lifts, recovery, sleep, weight, nutrition totals and active injury areas) to Anthropic’s Claude. Your name, notes and photos are never sent, and IRON’s server stores nothing. The chat stays on this phone.</p>
