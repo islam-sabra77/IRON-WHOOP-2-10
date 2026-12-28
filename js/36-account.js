@@ -88,24 +88,23 @@ function acctSheet(view) {
     <button class="cta u-c-bad" data-a="acctdel" data-acct-go>${esc(LA('Delete my account', 'حذف حسابي'))}</button>`;
   } else if (v === 'verify') {
     const p = UI.apend || {};
-    h = `<p class="u-fs-15">${esc(LA('We sent a 6-digit code to', 'أرسلنا رمزًا من 6 أرقام إلى'))} <b>${esc(p.email || LA('your email', 'بريدك'))}</b>. ${esc(LA('Enter it to confirm your email and finish your account.', 'أدخله لتأكيد بريدك وإكمال حسابك.'))}</p>
+    h = `<p class="u-fs-15">${esc(LA('We sent a 6-digit code to', 'أرسلنا رمزًا من 6 أرقام إلى'))} <b>${esc(p.email || LA('your email', 'بريدك'))}</b></p>
     ${field('acode', LA('Code', 'الرمز'), 'text', 'one-time-code', 'inputmode="numeric" maxlength="6" class="num"')}${msg}
     <button class="cta u-c-upper" data-a="acctverify" data-acct-go>${esc(LA('Confirm', 'تأكيد'))}</button>
     <button class="cta ghost" data-a="acctresend" data-acct-go>${esc(LA('Send a new code', 'أرسل رمزًا جديدًا'))}</button>
-    <p class="muted u-fs-12 u-m-4-0-0">${esc(LA('No email? Check spam. The code works for 30 minutes.', 'لم يصلك؟ تحقق من البريد العشوائي. يعمل الرمز لمدة 30 دقيقة.'))}</p>`;
+    <p class="muted u-fs-12 u-m-4-0-0">${esc(LA('Not there? Check spam.', 'لم يصلك؟ تحقق من البريد العشوائي.'))}</p>`;
   } else if (v === 'signin') {
     h = `${field('ainuser', LA('Username', 'اسم المستخدم'), 'text', 'username')}${field('ainpw', LA('Password', 'كلمة المرور'), 'password', 'current-password')}${msg}
     <button class="cta u-c-upper" data-a="acctin" data-acct-go>${esc(LA('Sign in', 'تسجيل الدخول'))}</button>
     <button class="linkbtn" style="display:block;margin:8px auto" data-a="acctview" data-v="forgot">${esc(LA('Forgot password?', 'نسيت كلمة المرور؟'))}</button>
     ${pg ? '' : `<button class="linkbtn" style="display:block;margin:4px auto" data-a="acctview" data-v="signup">${esc(LA('New here? Create an account', 'جديد هنا؟ أنشئ حسابًا'))}</button>`}`;
   } else if (v === 'forgot') {
-    h = `<p class="u-fs-14">${esc(LA('Enter your username or email. If there’s an account, we’ll email a code to reset the password.', 'أدخل اسم المستخدم أو البريد. إن وُجد حساب فسنرسل رمزًا لإعادة تعيين كلمة المرور.'))}</p>
-    ${field('afid', LA('Username or email', 'اسم المستخدم أو البريد'), 'text', 'username')}${msg}
+    h = `${field('afid', LA('Username or email', 'اسم المستخدم أو البريد'), 'text', 'username')}${msg}
     <button class="cta u-c-upper" data-a="acctforgot" data-acct-go>${esc(LA('Email me a code', 'أرسل لي رمزًا'))}</button>
     <button class="linkbtn" style="display:block;margin:8px auto" data-a="acctview" data-v="signin">${esc(LA('Back to sign in', 'العودة لتسجيل الدخول'))}</button>`;
   } else if (v === 'reset') {
-    h = `<p class="u-fs-14">${esc(LA('If there’s an account for', 'إن وُجد حساب لـ'))} <b>${esc((UI.areset || {}).id || '')}</b>, ${esc(LA('a code is on its way. Enter it with a new password.', 'فالرمز في الطريق. أدخله مع كلمة مرور جديدة.'))}</p>
-    ${field('arcode', LA('Code', 'الرمز'), 'text', 'one-time-code', 'inputmode="numeric" maxlength="6" class="num"')}${field('arpw', LA('New password', 'كلمة المرور الجديدة'), 'password', 'new-password', 'minlength="10"')}${msg}
+    h = `<p class="u-fs-14">${esc(LA('If there’s an account for', 'إن وُجد حساب لـ'))} <b>${esc((UI.areset || {}).id || '')}</b>, ${esc(LA('a code is on its way.', 'فالرمز في الطريق.'))}</p>
+    ${field('arcode', LA('Code', 'الرمز'), 'text', 'one-time-code', 'inputmode="numeric" maxlength="6" class="num"')}${field('arpw', LA('New password', 'كلمة المرور الجديدة'), 'password', 'new-password', `minlength="10" placeholder="${esc(LA('At least 10 characters', '10 أحرف على الأقل'))}"`)}${msg}
     <button class="cta u-c-upper" data-a="acctreset" data-acct-go>${esc(LA('Reset and sign in', 'إعادة التعيين وتسجيل الدخول'))}</button>
     <button class="linkbtn" style="display:block;margin:8px auto" data-a="acctforgot" data-acct-go>${esc(LA('Send a new code', 'أرسل رمزًا جديدًا'))}</button>`;
   } else {
@@ -113,7 +112,7 @@ function acctSheet(view) {
     ${field('aupuser', LA('Username', 'اسم المستخدم'), 'text', 'username', 'maxlength="20"')}${field('aupemail', pg ? LA('Email', 'البريد الإلكتروني') : LA('Email (for your code and password resets)', 'البريد (للرمز وإعادة تعيين كلمة المرور)'), 'email', 'email', 'maxlength="254"')}
     ${field('auppw', pg ? LA('Password', 'كلمة المرور') : LA('Password (at least 10 characters)', 'كلمة المرور (10 أحرف على الأقل)'), 'password', 'new-password', 'minlength="10"' + (pg ? ` placeholder="${esc(LA('At least 10 characters', '10 أحرف على الأقل'))}"` : ''))}${msg}
     <button class="cta u-c-upper" data-a="acctup" data-acct-go>${esc(LA('Create account', 'إنشاء حساب'))}</button>
-    <p class="muted u-fs-12 u-m-4-0-0">${esc(LA('We’ll email you a code to confirm. Your training is backed up to your account.', 'سنرسل لك رمزًا للتأكيد. وتُحفظ نسخة من تمارينك في حسابك.'))}</p>
+    ${pg ? '' : `<p class="muted u-fs-12 u-m-4-0-0">${esc(LA('We’ll email you a code to confirm. Your training is backed up to your account.', 'سنرسل لك رمزًا للتأكيد. وتُحفظ نسخة من تمارينك في حسابك.'))}</p>`}
     ${pg ? '' : `<button class="linkbtn" style="display:block;margin:8px auto" data-a="acctview" data-v="signin">${esc(LA('Already have an account? Sign in', 'لديك حساب؟ سجّل الدخول'))}</button>`}`;
   }
   const title = { me: ['Your account', 'حسابك'], pw: ['Change password', 'تغيير كلمة المرور'], del: ['Delete your account?', 'حذف حسابك؟'], verify: ['Check your email', 'تحقق من بريدك'], signin: ['Sign in', 'تسجيل الدخول'], forgot: ['Reset your password', 'إعادة تعيين كلمة المرور'], reset: ['Reset your password', 'إعادة تعيين كلمة المرور'], signup: ['Create your account', 'أنشئ حسابك'] }[v];
