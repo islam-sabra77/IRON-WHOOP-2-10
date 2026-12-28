@@ -43,7 +43,7 @@ workflows:
       - name: Sign with IRON's profile
         script: xcode-project use-profiles --project mobile/ios/App/App.xcodeproj
       - name: Give this build its own number
-        script: cd mobile/ios/App && agvtool new-version -all "$PROJECT_BUILD_NUMBER"
+        script: sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $PROJECT_BUILD_NUMBER;/" mobile/ios/App/App.xcodeproj/project.pbxproj
       - name: Build
         script: xcode-project build-ipa --project mobile/ios/App/App.xcodeproj --scheme App
     artifacts:

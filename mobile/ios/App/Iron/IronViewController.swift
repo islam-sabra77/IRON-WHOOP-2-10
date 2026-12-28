@@ -8,28 +8,24 @@ class IronViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(IronPlugin())
         webView?.allowsBackForwardNavigationGestures = false
         webView?.scrollView.bounces = true
-    }
-
-    override func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
-        let configuration = super.webViewConfiguration(for: instanceConfiguration)
         #if DEBUG
-        // Test builds can talk to a test server on this Mac, and can run a test script inside the app.
-        let env = ProcessInfo.processInfo.environment
-        var source = ""
-        if let api = env["IRON_API"] { source += "window.IRON_API=\(Self.quoted(api));" }
-        if let path = env["IRON_TEST_SCRIPT"], let script = try? String(contentsOfFile: path, encoding: .utf8) {
-            configuration.userContentController.addUserScript(
-                WKUserScript(source: script, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
-        }
-        if !source.isEmpty {
-            configuration.userContentController.addUserScript(
-                WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        }
+        addTestScripts()
         #endif
-        return configuration
     }
 
     #if DEBUG
+    /// Test builds can talk to a test server on this Mac, and can run a test script inside the app.
+    private func addTestScripts() {
+        let env = ProcessInfo.processInfo.environment
+        guard let scripts = webView?.configuration.userContentController else { return }
+        if let api = env["IRON_API"] {
+            scripts.addUserScript(WKUserScript(source: "window.IRON_API=\(Self.quoted(api));", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        if let path = env["IRON_TEST_SCRIPT"], let script = try? String(contentsOfFile: path, encoding: .utf8) {
+            scripts.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        }
+    }
+
     private static func quoted(_ text: String) -> String {
         let data = (try? JSONEncoder().encode(text)) ?? Data("\"\"".utf8)
         return String(decoding: data, as: UTF8.self)

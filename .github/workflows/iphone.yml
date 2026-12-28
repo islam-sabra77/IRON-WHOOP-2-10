@@ -32,6 +32,8 @@ jobs:
         working-directory: mobile/ios/App
         run: |
           set -o pipefail
+          # only this test copy may use the test server on the same machine
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" App/Info.plist
           xcodebuild -version; xcrun simctl list devices available | grep iPhone | head -5
           xcodebuild build-for-testing -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO ARCHS=$(uname -m) 2>&1 | tee /tmp/build.log | grep -E "error:|warning: .*Iron|BUILD|TEST BUILD" || true
@@ -50,8 +52,12 @@ jobs:
           cat /tmp/server.log
           curl -s http://localhost:8790/__test/report > /tmp/report.json
           mkdir -p /tmp/pictures && xcrun xcresulttool export attachments --path /tmp/iphone.xcresult --output-path /tmp/pictures || true
+          # small copies of the pictures go in the log too
+          node -e 'const m=JSON.parse(require("fs").readFileSync("/tmp/pictures/manifest.json"));for(const t of m)for(const a of t.attachments){const n=(a.suggestedHumanReadableName||"").split("_")[0];if(/^\d\d?-/.test(n))console.log(a.exportedFileName+" "+n)}' | while read -r f n; do
+            sips -s format jpeg -s formatOptions 55 -Z 1100 "/tmp/pictures/$f" --out /tmp/p.jpg > /dev/null 2>&1 && base64 -i /tmp/p.jpg | fold -w 4000 | sed "s/^/PIC $n /"
+          done || true
           node -e 'const r=JSON.parse(require("fs").readFileSync("/tmp/report.json"));const bad=r.filter(x=>!x.ok);console.log(r.length+" checks, "+bad.length+" failed");if(bad.length||r.length<18){console.log(JSON.stringify(bad,null,1));process.exit(1)}'
-          grep -q "TEST EXECUTE SUCCEEDED" /tmp/ui.log || { tail -40 /tmp/ui.log; exit 1; }
+          grep -q "TEST EXECUTE SUCCEEDED" /tmp/ui.log || { grep -m1 -A60 "stopped answering" /tmp/ui.log; tail -40 /tmp/ui.log; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
