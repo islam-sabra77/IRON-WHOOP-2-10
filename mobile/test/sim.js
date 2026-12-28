@@ -9,7 +9,7 @@
   const tap = async (q, ms) => { const el = await until(() => { const e = $(q); return e && !e.disabled && e; }, ms); if (!el) { await ok('find ' + q, false); throw new Error('missing ' + q); } el.click(); return el; };
   const pause = (name) => new Promise((go) => { const b = document.createElement('button'); b.textContent = '.'; b.setAttribute('aria-label', 'SIM:' + name); b.style.cssText = 'position:fixed;left:0;top:45%;width:26px;height:60px;z-index:9999;opacity:.02;border:0'; b.onclick = (e) => { e.stopPropagation(); b.remove(); go(); }; document.body.appendChild(b); });
   const show = async (tab) => { UI.tab = tab; rerender(); scrollTo(0, 0); await sleep(500); };
-  const step = +(sessionStorage.getItem(K) || localStorage.getItem(K) || 0), next = (n) => localStorage.setItem(K, n);
+  const step = +(localStorage.getItem(K) || 0), next = (n) => localStorage.setItem(K, n);
   const user = 'sim_' + (localStorage.getItem('sim-u') || Date.now().toString(36)), mail = user + '@example.com', pw = 'a long simulator phrase';
   try {
     if (step === 0) {
@@ -31,9 +31,12 @@
       $('#acode').value = m.code; await tap('[data-a="acctverify"]');
       await ok('sign up with an emailed code', await until(() => acct() && acct().username === user));
       await until(() => $('[data-a="obquick"]')); await pause('questions'); await tap('[data-a="obquick"]');
-      for (let i = 0; i < 14 && UI.ob; i++) { const f = $('#onb [data-a="obfinish"]') || $('#onb [data-a="obnext"]'); if (!f) break; if (f.dataset.a === 'obfinish') await pause('plan-ready'); f.click(); await sleep(400); }
+      for (let i = 0; i < 14 && UI.ob; i++) { const f = $('#onb [data-a="obfinish"]') || $('#onb [data-a="obnext"]'); if (!f) break; if (f.dataset.a === 'obfinish') { await pause('plan-ready'); next(1); } f.click(); await sleep(400); }
+      return; // building the plan restarts the page
+    }
+    if (step === 1) {
       await ok('the plan is built', await until(() => S.prof && !UI.ob));
-      closeSheet(); await sleep(400);
+      await sleep(3000); await pause('tour'); closeSheet(); await sleep(400);
       await show('home'); await pause('home'); await show('train'); await pause('train'); await show('whoop'); await pause('body'); await show('more'); await pause('more');
       settingsSheet(); await sleep(500); await pause('settings'); closeSheet();
       await ok('backed up to the account', await until(() => S.sync && S.sync.at && !S.sync.err), S.sync && S.sync.err);
@@ -45,7 +48,7 @@
       startTimer('Rest', [{ l: 'Rest', s: 90 }]);
       await ok('a rest timer sets an alert', await until(async () => (await waiting()) === 1), await waiting());
       await sleep(500); await pause('timer');
-      TM = null; timerChanged(); drawTimer();
+      await tap('#timer [data-a="tstop"]');
       await ok('stopping the timer removes it', await until(async () => (await waiting()) === 0), await waiting());
       S.supps = S.supps && S.supps.length ? S.supps : [{ id: 'x', n: 'Creatine', d: '5 g' }]; remPrefs().supp.on = true; remPrefs().supp.t = '08:00'; remSync(true);
       await ok('reminders for the next days are set', await until(async () => (await waiting()) >= 7), await waiting());
@@ -64,15 +67,14 @@
       /* Arabic, dark */
       S.prefs.lang = 'ar'; document.documentElement.setAttribute('data-theme', 'dark'); applyDisplay(); save(); await show('home'); await sleep(800); await pause('home-arabic-dark'); await show('train'); await pause('train-arabic-dark');
       S.prefs.lang = 'en'; document.documentElement.removeAttribute('data-theme'); applyDisplay(); save();
-      next(1); location.reload(); return;
+      next(2); location.reload(); return;
     }
-    if (step === 1) {
+    if (step === 2) {
       await ok('everything is still there after a restart', S.prof && acct() && acct().username === user && syncOn());
       await sleep(3500); closeSheet();
       acctSheet('me'); await sleep(400); await pause('account'); await tap('[data-a="acctview"][data-v="del"]'); await until(() => $('#adelpw')); await pause('delete-account');
-      next(2); $('#adelpw').value = pw; const name = acct().username; sessionStorage.setItem('sim-name', name); localStorage.setItem(K, 2);
-      sessionStorage.setItem(K + '-del', '1');
-      const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === localStorage) { localStorage.setItem(K, 2); localStorage.setItem('sim-u', name.slice(4)); } };
+      $('#adelpw').value = pw; const name = acct().username; next(3);
+      const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === localStorage) { localStorage.setItem(K, 3); localStorage.setItem('sim-u', name.slice(4)); } };
       $('[data-a="acctdel"]').click(); return;
     }
     await ok('deleting the account empties the app', await until(() => !acct() && !S.prof && $('[data-a="acctsignup"]'), 20000));

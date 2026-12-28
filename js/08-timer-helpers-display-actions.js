@@ -291,7 +291,7 @@ document.addEventListener('click',ev=>{
   case'close':closeSheet();break;
   case'tadj':if(TM){const dv=+el.dataset.v;if(TM.paused)TM.left=Math.max(1,TM.left+dv);else TM.end=Math.max(Date.now()+1000,TM.end+dv*1000);drawTimer();timerChanged()}break;
   case'tpause':if(TM){if(TM.paused){TM.end=Date.now()+TM.left*1000;TM.paused=false}else{TM.left=(TM.end-Date.now())/1000;TM.paused=true}drawTimer();timerChanged()}break;
-  case'tstop':{const old=TM;TM=null;drawTimer();if(old&&old.pushId){TM=old;timerChanged();TM=null}}break;
+  case'tstop':{const old=TM;TM=null;drawTimer();if(old&&(old.pushId||NATIVE)){TM=old;timerChanged();TM=null}}break;
   case'prefset':{prefs()[el.dataset.f]=el.dataset.v;save();applyDisplay();rerender();settingsSheet();break}
   case'preftog':{const p2=prefs(),f2=el.dataset.f;p2[f2]=!p2[f2];if(f2==='alerts'&&p2.alerts)askAlerts();if(f2==='wake'&&!p2.wake)wakeOff();save();settingsSheet();break}
   case'plates':plateSheet(el.dataset.e,el.dataset.w);break;

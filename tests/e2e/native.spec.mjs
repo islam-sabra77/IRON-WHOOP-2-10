@@ -24,6 +24,10 @@ test('rest timers and reminders are set on the phone, never on the server', asyn
   await expect.poll(() => page.evaluate(() => (__groups.timer || []).map((x) => x.title))).toEqual(['Rest done', 'Rest is over']);
   await page.click('[data-a="tpause"]');
   await expect.poll(() => page.evaluate(() => __groups.timer.length)).toBe(0);
+  await page.click('[data-a="tpause"]');
+  await expect.poll(() => page.evaluate(() => __groups.timer.length)).toBe(2);
+  await page.click('[data-a="tstop"]');
+  await expect.poll(() => page.evaluate(() => __groups.timer.length)).toBe(0);
   await page.evaluate(() => { S.supps = [{ id: 'c', n: 'Creatine', d: '5 g' }]; remPrefs().supp.on = true; remSync(true); });
   await expect.poll(() => page.evaluate(() => (__groups.rem || []).length)).toBeGreaterThanOrEqual(7);
   expect(await page.evaluate(() => pushStatus())).toContain('Alerts are on');
