@@ -127,7 +127,7 @@ test('someone already using IRON without an account gets the account screen, and
   await page.click('[data-a="obskip"]');
   await page.evaluate(() => { S.logs['2026-12-02'] = { 's0-0': { ex: 'incDB', sets: [{ w: '30', r: '8', d: 1 }] } }; save(); localStorage.removeItem('iron-acct-on'); });
   await page.reload(); // accounts are on for this site now
-  await expect(page.locator('#onb')).toContainText('Create your IRON account', { timeout: 10_000 });
+  await expect(page.locator('#onb')).toContainText('You did the work.', { timeout: 10_000 });
   await expect(page.locator('#onb')).toContainText('stay as they are');
   await expect(page.locator('#onb [data-a="obstart"], #onb [data-a="obskip"], #onb [data-a="obclose"]')).toHaveCount(0);
   await page.click('#onb [data-a="acctsignup"]');

@@ -60,7 +60,7 @@ test('forgot password: reset by email code, old password stops working, then del
   await expect(page.locator('#panel')).toContainText('Signed in as');
   await page.click('[data-a="acctout"]');
   // no guests: signing out brings back the account screen, with the training kept on the phone
-  await expect(page.locator('#onb')).toContainText('Create your IRON account');
+  await expect(page.locator('#onb')).toContainText('You did the work.');
   await expect(page.locator('#onb [data-a="obstart"], #onb [data-a="obskip"]')).toHaveCount(0);
   await page.click('#onb [data-a="acctsignin"]');
   await page.click('[data-a="acctview"][data-v="forgot"]');
