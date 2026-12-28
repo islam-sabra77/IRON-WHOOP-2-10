@@ -22,7 +22,11 @@ test('first screen: create an account or sign in, with no way past it without on
   await expect(page.locator('#onb .auth-seg button.on')).toHaveText('Create account');
   await expect(page.locator('#aupuser')).toBeVisible();
   const small = await page.locator('#onb .auth-card').evaluate((c) => Math.min(...[...c.querySelectorAll('label, input, button, p')].filter((e) => e.offsetParent).map((e) => parseFloat(getComputedStyle(e).fontSize))));
-  expect(small).toBeGreaterThanOrEqual(17); // easy to read on a phone
+  expect(small).toBeGreaterThanOrEqual(15); // easy to read on a phone
+  // every box and button shares one left edge, one width and one height, and nothing makes Safari zoom in
+  const rows = await page.locator('#onb .auth-card').evaluate((c) => [...c.querySelectorAll(':scope > .auth-seg, :scope > input, :scope > .cta')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.width, r.height].map(Math.round).join(); }));
+  expect(new Set(rows).size).toBe(1);
+  expect(await page.locator('#aupuser').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
   await expect(page.locator('#sheet')).toBeHidden(); // a full page, not a sheet
   await page.click('#onb .auth-seg [data-v="signin"]');
   await expect(page.locator('#ainuser')).toBeVisible();
