@@ -50,3 +50,18 @@ test('the security policy lets the offline cache fetch every outside host it cac
   const connect = (csp.match(/connect-src ([^;]+)/) || [])[1] || '';
   for (const h of ext) assert.ok(connect.includes('https://' + h), 'connect-src must allow ' + h + ' (the service worker fetches it)');
 });
+
+test('the legal pages name who runs IRON, in both languages, with no placeholders left', () => {
+  const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+  const h2 = (s) => (s.match(/<h2/g) || []).length;
+  for (const [en, ar] of [['privacy.html', 'privacy-ar.html'], ['terms.html', 'terms-ar.html']]) {
+    for (const f of [en, ar]) {
+      const s = read(f);
+      assert.ok(!/\[(Owner|Country|contact)/i.test(s), f + ' still has a placeholder');
+      assert.match(s, /mailto:[^"]+@/, f + ' has a contact email');
+    }
+    assert.equal(h2(read(ar)), h2(read(en)), ar + ' has the same sections as ' + en);
+    assert.match(read(en), new RegExp('href="' + ar + '"'));
+    assert.match(read(ar), new RegExp('href="' + en + '"'));
+  }
+});
