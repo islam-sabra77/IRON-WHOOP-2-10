@@ -53,7 +53,7 @@ const SKF = {
   carry: { n: 'Loaded carries', e: '🏋️', fit: ['lower', 'full', 'upper'], d: 'Real-world strength: carry heavy things well', m: [['farmer', 1, 3, 40], ['suitcase', 1, 3, 30], ['kbRack', 1, 3, 30], ['ohCarry', 2, 3, 20], ['sledPush', 2, 4, 20], ['tgu', 2, 2, 2]] },
 };
 const SK_OF = {}; Object.keys(SKF).forEach((f) => SKF[f].m.forEach(([id]) => { (SK_OF[id] = SK_OF[id] || []).push(f); }));
-const SK_MODES = [['section', 'Own section', LA('After strength', 'بعد تمارين القوة')], ['blend', 'Inside strength', LA('At the end', 'في نهايتها')], ['off', 'Off', LA('For now', 'مؤقتًا')]];
+const SK_MODES = [['section', 'Own section', 'After strength'], ['blend', 'Inside strength', 'At the end'], ['off', 'Off', 'For now']];
 
 function skillCfg() { const a = (S.prof && S.prof.ans) || {}, s = S.skills || {};
   return { focus: (s.focus || a.skills || []).filter((f) => SKF[f]), mode: s.mode || a.skillMode || 'section', mins: +(s.mins || a.skillMins || 10) }; }
