@@ -47,8 +47,14 @@ jobs:
           node ${{ github.workspace }}/tests/dev-server.mjs 8790 > /tmp/server.log 2>&1 &
           SIM=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const l=Object.keys(d).filter(k=>/iOS/.test(k)).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).flatMap(k=>d[k]).filter(x=>/^iPhone \d+$/.test(x.name));console.log(l.at(-1).udid)')
           xcrun simctl boot "$SIM" || true; xcrun simctl bootstatus "$SIM" -b
-          xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$SIM" -derivedDataPath build \
-            -resultBundlePath /tmp/iphone.xcresult 2>&1 | tee /tmp/ui.log | grep -E "error:|Test Case|passed|failed" || true
+          # a slow Mac sometimes can't start the test tool at all; only then, before any check ran, try again
+          for try in 1 2 3; do
+            rm -rf /tmp/iphone.xcresult
+            xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$SIM" -derivedDataPath build \
+              -resultBundlePath /tmp/iphone.xcresult 2>&1 | tee /tmp/ui.log | grep -E "error:|Test Case|passed|failed" || true
+            grep -q "failed to initialize for UI testing" /tmp/ui.log || break
+            echo "The test tool didn't start (try $try)"
+          done
           cat /tmp/server.log
           curl -s http://localhost:8790/__test/report > /tmp/report.json
           mkdir -p /tmp/pictures && xcrun xcresulttool export attachments --path /tmp/iphone.xcresult --output-path /tmp/pictures || true
