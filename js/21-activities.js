@@ -44,7 +44,7 @@ const ACTS={
   hiking:{n:'Hiking',g:'outdoor',met:6,j:['kn','an','ac'],w:['hik']},
   golf:{n:'Golf (walking)',g:'outdoor',met:4.3,j:['lb','el','wr','sh'],w:['golf']},
   skiing:{n:'Skiing or snowboarding',g:'outdoor',met:6,j:['kn','an','hp'],w:['ski','snowboard']},
-  surfing:{n:'Surfing or paddleboarding',g:'outdoor',met:4,j:['sh','lb'],w:['surf','paddle']},
+  surfing:{n:'Surf or paddle',g:'outdoor',met:4,j:['sh','lb'],w:['surf','paddle']},
   skating:{n:'Skating',g:'outdoor',met:6,j:['kn','an'],w:['skat']}};
 const EFF={easy:['Easy',0.75],mod:['Moderate',1],hard:['Hard',1.3]};
 const CARDIO_Z={z2:'Easy, Zone 2',int:'Intervals',free:'At my own pace'};

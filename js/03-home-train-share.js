@@ -128,7 +128,7 @@ function renderTrain(){
     <div class="hero-actions">${blocksFor(d).length?`<button class="hbtn" data-a="focus">${IC.play}<span>${LA('Focus','تركيز')}</span></button>`:''}<button class="hbtn" data-a="colall">${SECS.every(isCol)?IC.plus:IC.more}<span>${SECS.every(isCol)?LA('Expand','توسيع'):LA('Compact','مختصر')}</span></button><button class="hbtn" data-a="move">${IC.swap}<span>${LA('Swap','تبديل')}</span></button>${t.k!=='rest'?`<button class="hbtn" data-a="wshare">${IC.share}<span>Share</span></button>`:''}${(S.hist||[]).length?`<button class="hbtn" data-a="undosched" title="${esc(S.hist[S.hist.length-1].label)}"><b aria-hidden="true">↶</b><span>Undo</span></button>`:''}</div>
   </section>`;
   if(typeof dayTools==='function')h+=dayTools(d);
-  {const wk=S.whoop.connected?wkForDay(d):null;if(wk)h+=`<button class="note wkchip" data-a="wkopen" data-v="${wk.id}"><b>WHOOP ${esc(sportName(wk.sport).toLowerCase())}:</b> strain ${wk.strain!=null?wk.strain.toFixed(1):'–'}, avg ${wk.ahr||'–'} bpm, ${wkMins(wk)} min ›</button>`}
+  {const wk=S.whoop.connected?wkForDay(d):null;if(wk)h+=`<button class="note wkchip" data-a="wkopen" data-v="${wk.id}"><b>WHOOP ${esc(sportName(wk.sport).toLowerCase())}:</b> strain ${wk.strain!=null?wk.strain.toFixed(1):'–'}, ${wk.ahr||'–'} bpm, ${wkMins(wk)} min ›</button>`}
   if(t.blocks){
     const r=readyOf(d);h+=`<section class="card rdy" aria-label="${LA('Recovery','التعافي')}">${whoopCard(d)}`;
     h+=`<div class="ready">
@@ -187,7 +187,11 @@ function renderTrain(){
 }
 const SECS=['mob','wu','str','core','cardio','st','sk'];
 const CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
-const isCol=k=>!!(S.col&&S.col[k]);
+/* sections that start closed until you open them: the weekly schedule, months other than this one and the next, and the builder's fine-tuning */
+function colDef(k){if(['psched','bcyc','bwhoop','bmob'].includes(k))return true;
+  if(k.startsWith('pm-')){const[,y,m]=k.split('-').map(Number),n=new Date(),i=(y-n.getFullYear())*12+m-n.getMonth(),s=pd(S.start),j=(y-s.getFullYear())*12+m-s.getMonth();return n<s?j>1:i<0||i>1}
+  return false}
+const isCol=k=>S.col&&k in S.col?!!S.col[k]:colDef(k);
 function secHead(letter,name,c,u,time,extra,key){return`<div class="sec ${isCol(key)?'closed':''}"><button class="sechead" style="--c:${c}" data-a="col" data-v="${key}" aria-expanded="${!isCol(key)}"><span class="sq">${letter}</span><h3 class="disp">${name}</h3><span class="cnt num">${u[0]}/${u[1]}${extra?' · '+extra:''} · ${time}</span><span class="chev">${CHEV}</span></button></div>`}
 function csum(rows,c,key){return`<div class="csum" style="--c:${c}" data-a="col" data-v="${key}" role="button" aria-label="Expand section">${rows.map(r=>`<div class="crow ${r.a>=r.b?'full':''}"><span class="l2">${r.l}</span><span>${esc(r.n)}</span><b>${r.b>1?r.a+'/'+r.b:(r.a?'Done':'To do')}</b></div>`).join('')}</div>`}
 function setsDone(d,it){const l=S.logs[d]&&S.logs[d][it.slot];return l&&l.ex===it.ex?l.sets.slice(0,it.rx.sets).filter(s=>s.d).length:0}

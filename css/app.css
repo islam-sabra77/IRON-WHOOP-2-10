@@ -1206,13 +1206,14 @@ html[dir="ltr"] .whyit,html:not([dir="rtl"]) .airsec{border-left-width:3px}
 .tools.quick .mini{height:36px;font-size:14px}
 .pctl button,.pctl label{height:48px;border-radius:14px}
 .linkrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
-.lnk{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:6px 10px;border:1px solid var(--ln);border-radius:14px;background:var(--sf);color:var(--ink);font:inherit;font-size:14px;line-height:1.15;cursor:pointer}
+.lnk{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:6px;border:1px solid var(--ln);border-radius:14px;background:var(--sf);color:var(--ink);font:inherit;font-size:14px;line-height:1.15;cursor:pointer}
 .lnk svg{flex:none;width:18px;height:18px;color:var(--upper)}
 .lnk b{font-weight:800}
 
 /* switches: label on one side, switch on the other */
 :where(.wrap,.panel) .obopt.tgl{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center;min-height:48px;margin:0;padding:8px 0;border:0;border-top:1px solid var(--ln);border-radius:0;background:none;box-shadow:none;text-align:start}
-.card>h4+.obopt.tgl,.foldh+.obopt.tgl{border-top:0}
+.card>h4+.obopt.tgl,.foldh+.obopt.tgl,.chead+.obopt.tgl,.chead+.bdday{border-top:0}
+.obopt.tgl:not(:has(>span)) b{grid-row:1/span 2}
 .obopt.tgl b{grid-column:1;font-size:16px;font-weight:650;line-height:1.25}
 .obopt.tgl span{grid-column:1;font-size:14px;line-height:1.35}
 .obopt.tgl::after{content:"";grid-column:2;grid-row:1/span 2;width:48px;height:28px;border-radius:14px;background:radial-gradient(circle at 14px 50%,#fff 0 10.5px,transparent 11px),color-mix(in srgb,var(--mu) 45%,var(--sf2));transition:background .15s}
@@ -1222,7 +1223,7 @@ html[dir="rtl"] .obopt.tgl.on::after{background:radial-gradient(circle at 14px 5
 .remrow{gap:12px;margin:0;border-top:1px solid var(--ln)}
 .remrow:first-of-type{border-top:0}
 .remrow .obopt.tgl{border-top:0}
-.remrow input[type=time]{width:104px;height:40px;min-height:40px;padding:0 8px;font-size:16px}
+.remrow input[type=time]{width:124px;height:40px;min-height:40px;padding:0 8px;font-size:16px}
 
 /* choices: always an even grid */
 :where(.wrap,.panel) .obopt{border-radius:14px;padding:10px 14px;margin:8px 0;min-height:48px}
@@ -1244,6 +1245,10 @@ html[dir="rtl"] .obopt.tgl.on::after{background:radial-gradient(circle at 14px 5
 .srh{font-size:14px;letter-spacing:0;text-transform:none;margin:12px 0 6px}
 .emopick,.swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:8px 0}
 .emopick button{width:100%;height:auto;aspect-ratio:1;min-width:0}
+.chipsrow:has(>.mchip:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr}
+.chipsrow:has(>.mchip:nth-child(6))>:last-child:nth-child(3n+1){grid-column:1/-1}
+.chipsrow:has(>:nth-child(5):last-child),.chipsrow:has(>:nth-child(10):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}
+.chipsrow+.card{margin-top:12px}
 .sw{width:100%;max-width:38px;height:auto;aspect-ratio:1;justify-self:center}
 .skgrid{margin:0 0 4px}
 .skopt{flex-direction:row;align-items:center;gap:8px;min-height:48px;padding:6px 10px}
@@ -1261,9 +1266,16 @@ textarea{border-radius:14px;padding:12px;font:inherit;font-size:16px}
 .srow{grid-template-columns:1fr 1fr;gap:12px;padding:6px 0}
 .srow>b{font-weight:650}
 .ngin{width:72px!important;padding:0 6px!important}
-.nstep{gap:8px}.nstep .mini{height:48px;min-width:56px}
+.nstep{gap:8px}.nstep .mcsl{flex:1}.nstep .mini{height:48px;min-width:56px}
 .pcrow{justify-content:space-between}
 .pcrow .fld{height:48px}
+
+/* a list of choices that opens on tap */
+.addmore{margin-top:12px}
+.addmore summary{display:flex;width:100%;min-height:48px;border-radius:14px;list-style:none;cursor:pointer}
+.addmore summary::-webkit-details-marker{display:none}
+.addmore[open] summary{margin-bottom:8px}
+.card.fold:not(.folded)>.foldh{margin:0 0 10px!important}
 
 /* a helpful line that opens on tap */
 .itap{margin:4px 0 0}
@@ -1302,6 +1314,7 @@ textarea{border-radius:14px;padding:12px;font:inherit;font-size:16px}
 .hg-prot{border-radius:14px;margin-top:8px}
 .hg-seg{gap:4px}
 .hg-seg button{white-space:normal;font-size:12px;line-height:1.15;padding:4px;min-width:0;min-height:44px}
+.hg-seg button span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .hg-lrow{padding:12px 0 0}.hg-lrow b{font-size:24px}.hg-lrow small{font-size:14px}
 .hg-streak{font-size:14px}
 .hg-sec{font-size:20px;margin:16px 0 8px}
@@ -1316,7 +1329,8 @@ textarea{border-radius:14px;padding:12px;font:inherit;font-size:16px}
 .hero{border-radius:20px;padding:16px;margin:8px 0 12px}
 .hero h2{font-size:40px;margin:4px 0 0}
 .hero .focus{font-size:14px}
-.big-pct{right:16px;top:16px;font-size:24px}
+.big-pct{right:auto;inset-inline-end:16px;top:16px;font-size:24px;text-align:end}
+.seglab>span{text-align:center}
 .tags{gap:6px;margin-top:10px}.tag{font-size:12px;padding:4px 10px}
 .seg{margin-top:12px}.seg>div{height:8px}
 .hero-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-top:12px}
@@ -1353,6 +1367,8 @@ button.sugg.tap{display:flex;align-items:center;gap:8px;width:100%;min-height:44
 .set.t,.set.bw{grid-template-columns:24px 1fr 44px}
 .swipehint{margin:8px 0 0;text-align:center;font-size:12px;color:var(--mu)}
 .cardio .big{font-size:32px}
+.cardio .btnrow,.cardio .grid2{margin-top:12px}
+.chipinj{font-size:12px}.injsw{border-radius:10px;padding:4px 8px}
 .cardio .zbar{display:grid;background:none;border-radius:0;overflow:visible;margin:10px 0}
 .crow b{font-size:14px}
 .fxdone{height:64px;border-radius:16px;font-size:20px}.fxname{font-size:24px}
@@ -1386,8 +1402,9 @@ button.sugg.tap{display:flex;align-items:center;gap:8px;width:100%;min-height:44
 .emo{flex-basis:40px;height:40px;border-radius:12px;font-size:20px}
 .habh .mi b{font-size:16px}
 .hstat{gap:12px;font-size:12px}
-.hcal .hday{aspect-ratio:1.25}
+.hcal .hday{display:grid;place-items:center;aspect-ratio:1.25}
 .sirow{grid-template-columns:96px 1fr}
+.awstats{margin-bottom:12px}
 .goal .gnums{margin:6px 0}.goal .gnums span{font-size:14px}
 .nquick{margin:0 0 12px}.nquick button{border-radius:14px;padding:8px 4px}
 .nmeal{padding:8px 16px!important}.nmh{min-height:40px;margin:0}
@@ -1401,6 +1418,9 @@ button.sugg.tap{display:flex;align-items:center;gap:8px;width:100%;min-height:44
 .mitem .mtx{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
 .mitem .mtx b{font-weight:650}.mitem .mtx small{flex:none;font-size:14px}
 
+/* short messages at the top use the full width instead of three narrow lines */
+.toast{width:max-content;max-width:calc(100vw - 32px)}
+
 /* sheets */
 .panel{border-radius:24px 24px 0 0;padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px))}
 .panel>h4,.panel h4{font-size:24px;line-height:1.1;margin:0 0 12px}
@@ -1409,6 +1429,7 @@ button.sugg.tap{display:flex;align-items:center;gap:8px;width:100%;min-height:44
 .opt{border-radius:14px}
 .opt .row2{display:grid;grid-template-columns:48px 1fr 1fr;gap:8px;margin-top:8px}
 .opt .row2 button{width:100%;font-size:14px}
+.opt .row2 button.demo{background:var(--c);color:#fff}
 .celebrate .disp{font-size:32px}.celebrate .stat b{font-size:24px;color:var(--ink)}
 .fwg .fwi{min-height:44px;padding:6px 0}
 .mscard .obopt{margin-top:8px}
@@ -1449,3 +1470,6 @@ button.sugg.tap{display:flex;align-items:center;gap:8px;width:100%;min-height:44
 #onb .obtest>b{font-size:16px}#onb .obtest>span{font-size:14px;margin:2px 0 8px}
 #onb .card{padding:16px}
 #onb .obnav{gap:8px;margin-top:12px}#onb .obnav .cta{height:48px;font-size:16px;border-radius:14px}
+#onb .obwrap .obin input{padding:0}
+#onb .obrow .obopt.on span:not(.obtx){color:rgba(255,255,255,.85)}
+#onb .aiplan{border-inline-start:1px solid var(--ln)}#onb .card .cta:not(.ghost){background:var(--upper)}

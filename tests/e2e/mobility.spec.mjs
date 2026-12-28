@@ -43,6 +43,7 @@ test('anterior pelvic tilt is an injury option and brings corrective drills', as
   await openApp(page);
   const D = await days(page);
   await page.evaluate(() => { UI.tab = 'plan'; rerender(); });
+  await page.click('#injcard .addmore summary');
   await page.click('#injcard [data-a="injadd"][data-v="apt"]');
   await expect(page.locator('#injcard .injrow')).toContainText('Anterior pelvic tilt');
   const r = await page.evaluate((d) => ({ w: warmFor(d).filter((m) => m.why === 'apt').length, m: mobFor(d).filter((m) => m.why === 'apt').length, s: stretchFor(d).filter((m) => m.why === 'apt').length,

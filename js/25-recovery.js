@@ -62,14 +62,14 @@ async function ouraSync(force) {
 /* ---------- Settings: where recovery comes from ---------- */
 function recSourceCard() {
   const o = S.oura || {}, src = recName();
-  const soon = (n, why) => `<div class="srcrow off"><span><b>${n}</b><small>${why}</small></span><em>Coming</em></div>`;
+  const soon = (n) => `<div class="srcrow off"><span><b>${n}</b></span><em>Coming</em></div>`;
   return `<div class="card u-mt-12" id="set-rec"><h4 class="disp u-fs-22">Recovery source</h4>
   <p class="muted u-fs-14 u-m-0-0-8">${LA('Now using:', 'المستخدم الآن:')} <b>${src === 'Check-in' ? 'morning check-in (no wearable)' : src}</b></p>
   <div class="srcrow ${S.whoop && S.whoop.connected ? 'on' : ''}"><span><b>WHOOP</b><small>${S.whoop && S.whoop.connected ? 'Connected' : LA('Not connected', 'غير متصل')}</small></span></div>
   <div class="srcrow ${o.connected ? 'on' : ''}"><span><b>Oura</b><small>${!WH_ON ? 'Works once IRON is online' : o.connected ? 'Connected · last sync ' + (o.last ? new Date(o.last).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : 'never') : o.pending ? 'Waiting for Oura approval' : LA('Not connected', 'غير متصل')}</small></span>
   ${!WH_ON ? '' : o.connected ? `<button class="mini" data-a="osync">Sync</button><button class="mini u-tc-bad" data-a="odisconnect">Disconnect</button>` : `<button class="mini p" data-a="oconnect">${o.pending ? 'Check' : 'Connect'}</button>`}</div>
   <div class="srcrow ${!recLive() ? 'on' : ''}"><span><b>Morning check-in</b><small>${LA('No wearable', 'بدون جهاز')}</small></span><button class="mini" data-a="rcopen">Check in</button></div>
-  ${soon('Apple Health', LA('With the App Store app', 'مع تطبيق App Store'))}${soon('Health Connect', LA('With the Play Store app', 'مع تطبيق Play Store'))}${soon('Garmin', LA('Needs Garmin approval', 'بانتظار موافقة Garmin'))}</div>`;
+  ${soon('Apple Health, Health Connect, Garmin')}</div>`;
 }
 
 document.addEventListener('click', (ev) => { const el = ev.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a;

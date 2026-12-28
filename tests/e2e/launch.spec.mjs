@@ -55,6 +55,7 @@ test('new injury areas swap the moves that load them', async ({ page }) => {
     expect(v.fixed / v.hit, j + ' has safe swaps for most moves').toBeGreaterThan(0.7);
   }
   await page.evaluate(() => { UI.tab = 'plan'; rerender(); });
+  await page.click('#injcard .addmore summary');
   await page.click('#injcard [data-a="injadd"][data-v="nk"]');
   await expect(page.locator('#injcard .injrow')).toContainText('Neck');
   await expect(page.locator('#injcard')).toContainText('not medical advice');

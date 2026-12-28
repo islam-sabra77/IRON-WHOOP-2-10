@@ -175,7 +175,7 @@ document.addEventListener('click',ev=>{
   switch(a){
   case'tab':UI.tab=el.dataset.v;closeSheet();rerender();window.scrollTo(0,0);if(UI.tab==='progress'&&el.closest('.card')){setTimeout(()=>{const x=document.getElementById('extend');x&&x.scrollIntoView({behavior:'smooth'})},50)}break;
   case'day':UI.date=el.dataset.d;UI.exc={};UI.exo={};rerender();break;
-  case'col':S.col=S.col||{};S.col[el.dataset.v]=!S.col[el.dataset.v];if(!S.col[el.dataset.v])delete S.col[el.dataset.v];save();rerender();break;
+  case'col':{const cv=el.dataset.v,was=isCol(cv);S.col=S.col||{};S.col[cv]=was?0:1}save();rerender();break;
   case'colall':{const keys=SECS;const all=keys.every(isCol);S.col=S.col||{};keys.forEach(x=>{if(all)delete S.col[x];else S.col[x]=1});UI.exc={};UI.exo={};save();rerender();break}
   case'excol':if(el.dataset.s==='1'){UI.exo[k]=true;delete UI.exc[k]}else{UI.exc[k]=true;delete UI.exo[k]}rerender();break;
   case'addtrip':{const f=document.getElementById('tripFrom').value,to=document.getElementById('tripTo').value;if(!f||!to||to<f){toast('Check the trip dates');break}S.trips=S.trips||[];S.trips.push({from:f,to});save();rerender();toast('Trip added: '+short(f)+' to '+short(to));break}

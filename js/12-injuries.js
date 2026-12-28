@@ -80,7 +80,7 @@ function injCard(){
   ${infoTap(LA('How it works','كيف يعمل'),LA('While an injury is active, moves that load it are swapped for safe ones and mobility is added. Mark it healed and your normal moves come back over 2 weeks (4 after surgery), with jumping and running last.','أثناء الإصابة تُستبدل التمارين التي تحمّلها بأخرى آمنة وتُضاف تمارين حركة. عند تحديدها كمُشفاة تعود تمارينك المعتادة خلال أسبوعين (4 بعد الجراحة)، والقفز والجري آخرها.'))}
   ${act.length?act.map(row).join(''):`<p class="muted u-fs-14">${LA('No active injuries.','لا توجد إصابات نشطة.')}</p>`}
   ${soon.map(row).join('')}
-  <label class="fl2">${LA('Add an injury','أضف إصابة')}</label><div class="obrow wrap">${Object.keys(INJ).map(k=>`<button class="obopt" data-a="injadd" data-v="${k}" ${act.some(x=>x.j===k)?'disabled':''}><b>${INJ[k]}</b></button>`).join('')}</div>
+  <details class="addmore"><summary class="mini">${IC.plus} ${LA('Add an injury','أضف إصابة')}</summary><div class="obrow wrap">${Object.keys(INJ).map(k=>`<button class="obopt" data-a="injadd" data-v="${k}" ${act.some(x=>x.j===k)?'disabled':''}><b>${INJ[k]}</b></button>`).join('')}</div></details>
   ${past.length?`<details class="u-mt-8"><summary class="muted">Healed (${past.length})</summary>${past.map(row).join('')}</details>`:''}</div>`}
 
 function injChanged(msg){INJCACHE={};HISTCACHE=null;const rebuilt=injRebuildIfHealed();save();
