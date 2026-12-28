@@ -34,7 +34,7 @@ jobs:
           set -o pipefail
           xcodebuild -version; xcrun simctl list devices available | grep iPhone | head -5
           xcodebuild build-for-testing -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/build.log | grep -E "error:|warning: .*Iron|BUILD|TEST BUILD" || true
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO ARCHS=$(uname -m) 2>&1 | tee /tmp/build.log | grep -E "error:|warning: .*Iron|BUILD|TEST BUILD" || true
           grep -q "TEST BUILD SUCCEEDED" /tmp/build.log || { tail -60 /tmp/build.log; exit 1; }
       - name: Use it on a simulated iPhone
         working-directory: mobile/ios/App
