@@ -1,0 +1,45 @@
+
+Running 40 tests using 2 workers, shard 4 of 4
+
+[1/40] [chromium] › e2e/whoop-claude.spec.mjs:4:1 › WHOOP settings give the Claude connector address, and disconnecting retires it
+[2/40] [chromium] › e2e/why.spec.mjs:10:1 › a standard day shows no adjustments
+[3/40] [chromium] › e2e/why.spec.mjs:19:1 › a Yellow day you set yourself explains what changed and why
+[4/40] [iphone-webkit] › e2e/activities.spec.mjs:4:1 › cardio can be changed for one day or for every session of that type
+[5/40] [chromium] › e2e/why.spec.mjs:44:1 › a WHOOP-driven Yellow day quotes the recovery numbers
+[6/40] [chromium] › e2e/why.spec.mjs:63:1 › a Red day says lifting is off and why
+[7/40] [chromium] › e2e/why.spec.mjs:74:1 › deload and rotation are explained on the exercise
+[8/40] [chromium] › e2e/why.spec.mjs:99:1 › the adjustments card starts as one line, opens on tap and can be hidden and brought back
+[9/40] [iphone-webkit] › e2e/app.spec.mjs:4:1 › every tab renders without errors
+[10/40] [iphone-webkit] › e2e/activities.spec.mjs:35:1 › activities like padel can be added once or every week, matched to WHOOP, and warn about injuries
+[11/40] [iphone-webkit] › e2e/app.spec.mjs:15:1 › home tiles open their tabs
+[12/40] [iphone-webkit] › e2e/app.spec.mjs:25:1 › home is interactive: day picker, supplements, protein and lifts
+[13/40] [iphone-webkit] › e2e/activities.spec.mjs:74:1 › your own activity can be added by name
+[14/40] [iphone-webkit] › e2e/app.spec.mjs:52:1 › intro plays for about 3 seconds on first open, then shows the app
+[15/40] [iphone-webkit] › e2e/app.spec.mjs:66:1 › weight and reps copy to the next sets
+[16/40] [iphone-webkit] › e2e/customize.spec.mjs:6:1 › every day has the customize bar, even rest days and with cardio collapsed
+[17/40] [iphone-webkit] › e2e/customize.spec.mjs:19:1 › cardio can be added to a rest day and removed again
+[18/40] [iphone-webkit] › e2e/app.spec.mjs:78:1 › ticking a set asks for RPE and saves it
+[19/40] [iphone-webkit] › e2e/customize.spec.mjs:37:1 › any move can be added to a day or every session, logged, and removed
+[20/40] [iphone-webkit] › e2e/app.spec.mjs:89:1 › focus mode logs a set
+[21/40] [iphone-webkit] › e2e/app.spec.mjs:99:1 › plate calculator splits the load per side
+[22/40] [iphone-webkit] › e2e/customize.spec.mjs:65:1 › moves can be added to a rest day too
+[23/40] [iphone-webkit] › e2e/app.spec.mjs:106:1 › imperial units store kilograms
+[24/40] [iphone-webkit] › e2e/launch.spec.mjs:4:1 › no personal medical details are baked into the app
+[25/40] [iphone-webkit] › e2e/app.spec.mjs:117:1 › Arabic switches to right-to-left
+[26/40] [iphone-webkit] › e2e/launch.spec.mjs:14:1 › the sample plan starts this week and runs 12 weeks
+[27/40] [iphone-webkit] › e2e/app.spec.mjs:125:1 › icon-only buttons have screen-reader labels
+[28/40] [iphone-webkit] › e2e/launch.spec.mjs:22:1 › terms are shown at setup and existing users are asked once
+[29/40] [iphone-webkit] › e2e/app.spec.mjs:133:1 › supplement quiz leaves out risky picks
+[30/40] [iphone-webkit] › e2e/app.spec.mjs:142:1 › readiness check sets the day level
+[31/40] [iphone-webkit] › e2e/app.spec.mjs:148:1 › five tabs, More opens the rest, back returns to More
+[32/40] [iphone-webkit] › e2e/launch.spec.mjs:41:1 › new injury areas swap the moves that load them
+[33/40] [iphone-webkit] › e2e/app.spec.mjs:159:1 › charts have axes and show a value when a point is tapped; recovery vs training card
+[34/40] [iphone-webkit] › e2e/launch.spec.mjs:65:1 › Home asks to protect data until backup is on, and a failed save is reported
+[35/40] [iphone-webkit] › e2e/app.spec.mjs:179:1 › exercises show a muscle map and supplements show an evidence grade
+[36/40] [iphone-webkit] › e2e/quickstart.spec.mjs:4:1 › quick start builds a plan in a few taps and the first-week guide appears
+[37/40] [iphone-webkit] › e2e/app.spec.mjs:193:1 › Arabic translates exercise cues on demand, but never user-typed text
+[38/40] [iphone-webkit] › e2e/timer.spec.mjs:4:1 › timer bar stays still while counting, so taps always land
+[39/40] [iphone-webkit] › e2e/timer.spec.mjs:24:1 › rest timer schedules a background alert, reschedules on +15 and cancels on stop
+[40/40] [iphone-webkit] › e2e/timer.spec.mjs:49:1 › daily reminders are sent to the server with the right times
+  40 passed (1.8m)
+e2e exit 0
