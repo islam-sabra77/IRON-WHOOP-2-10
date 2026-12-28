@@ -116,7 +116,9 @@ function acctSheet(view) {
     ${pg ? '' : `<button class="linkbtn" style="display:block;margin:8px auto" data-a="acctview" data-v="signin">${esc(LA('Already have an account? Sign in', 'لديك حساب؟ سجّل الدخول'))}</button>`}`;
   }
   const title = { me: ['Your account', 'حسابك'], pw: ['Change password', 'تغيير كلمة المرور'], del: ['Delete your account?', 'حذف حسابك؟'], verify: ['Check your email', 'تحقق من بريدك'], signin: ['Sign in', 'تسجيل الدخول'], forgot: ['Reset your password', 'إعادة تعيين كلمة المرور'], reset: ['Reset your password', 'إعادة تعيين كلمة المرور'], signup: ['Create your account', 'أنشئ حسابك'] }[v];
-  if (pg) { obAuthDraw(v, LA(title[0], title[1]), h); return; }
+  // on the first screens the tab and the button already say what the form does, so the title doesn't repeat them
+  const big = { signup: ['Make it official.', 'خلّيها رسمية.'], signin: ['Back for more.', 'يلا نكمّل.'] }[v] || title;
+  if (pg) { obAuthDraw(v, LA(big[0], big[1]), h); return; }
   openSheet(`<h4 class="disp">${esc(LA(title[0], title[1]))}</h4>${h}${back}`);
 }
 /* the line that goes on the cloud backup sheet and in Settings */
