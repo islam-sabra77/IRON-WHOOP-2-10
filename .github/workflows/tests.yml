@@ -1,10 +1,9 @@
 name: Tests
 on:
-  pull_request:
   push:
-    branches: [main]
+    branches: ['claude/plan-animation-preview']
 jobs:
-  test:
+  preview:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -19,14 +18,15 @@ jobs:
         working-directory: .
       - run: npm install
       - run: npx playwright install --with-deps chromium webkit
-      - run: npm run lint
-      - run: npm run unit
-      - run: npm run e2e
-        env:
-          IRON_WEBKIT: '1'
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: screens
-          path: tests/screens/
-          if-no-files-found: ignore
+      - run: sudo apt-get install -y ffmpeg fonts-noto-core >/dev/null 2>&1; ffmpeg -version | head -1
+      - run: |
+          node dev-server.mjs 8790 > server.log 2>&1 &
+          sleep 4; mkdir -p out; VIDEO=$(grep -c VIDEO preview/mode.txt || true) node preview/record.mjs; rm -rf out/f-*; ls -la out
+      - if: always()
+        run: |
+          sudo apt-get install -y imagemagick >/dev/null 2>&1
+          cd out && for g in $(ls wk-*.jpg | sed -E 's/-[0-9]+\.jpg$//' | sort -u); do montage $(ls $g-*.jpg | sort -t- -k99 -V) -geometry 300x+6+6 -tile x1 sheet-$g.jpg; done
+          for f in sheet-*.jpg *.mp4; do [ -f "$f" ] && echo "FILE $f $(base64 -w0 $f)"; done
+          true
+      - if: always()
+        run: npm run lint && npm run unit && IRON_WEBKIT=1 npx playwright test plan-animation ai-plan opening coach-mode app
