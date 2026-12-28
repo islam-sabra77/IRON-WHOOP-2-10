@@ -39,6 +39,10 @@
       return; // building the plan restarts the page
     }
     if (step === 1) {
+      const pb = $('#intro.pb'), t0 = performance.now(), bars = pb ? pb.querySelectorAll('.pb-d:not(.off)').length : 0;
+      await ok('the plan animation plays with the person’s own week', pb && bars >= 2, bars + ' training days');
+      await ok('it ends by itself', await until(() => !$('#intro'), 12000), Math.round(performance.now() - t0) + ' ms');
+      const still = document.createElement('div'); still.className = 'intro pb'; still.innerHTML = planScene({ d: pbDays(S.map, T), m: 'Building your week', h: 'It’s <em>go time.</em>' }); document.body.append(still); await sleep(4500); await pause('plan-animation'); still.remove();
       await ok('the plan is built', await until(() => S.prof && !UI.ob));
       await sleep(3000); await pause('tour'); closeSheet(); await sleep(400);
       await show('home'); await pause('home');

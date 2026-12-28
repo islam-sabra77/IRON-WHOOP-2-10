@@ -98,3 +98,34 @@ test('an AI plan that fails closes the picture and says why, and Back leaves it 
   await expect(page.locator('#aibuild')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('the first AI plan: the permission question sits above the picture, and both answers work', async ({ page }) => {
+  const errors = watch(page); let sent = 0;
+  await page.route('**/api/plan-ai', async (r) => { sent++; const req = r.request().postDataJSON().req; await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, plan: aiPlan(req) }) }); });
+  await toReview(page);
+  await page.evaluate(() => localStorage.removeItem('iron-ai-perm'));
+  await page.click('#onb [data-a="aiplan"]');
+  await expect(page.locator('#aibuild')).toBeVisible();
+  await page.click('[data-aiperm="0"]');
+  await expect(page.locator('#aibuild')).toHaveCount(0, { timeout: 4000 });
+  await expect(page.locator('#onb .aiplan')).toContainText('Nothing was sent');
+  expect(sent).toBe(0);
+  await page.click('#onb [data-a="aiplan"]');
+  await expect(page.locator('#aibuild')).toBeVisible();
+  await page.click('[data-aiperm="1"]');
+  await expect(page.locator('#onb .aiplan')).toContainText('Your AI-built plan', { timeout: 9000 });
+  expect(sent).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test('Arabic: the setup’s last page reads in Arabic', async ({ page }) => {
+  const errors = watch(page);
+  await toReview(page);
+  await page.evaluate(() => { S.prefs.lang = 'ar'; save(); applyDisplay(); drawOb(); });
+  const onb = page.locator('#onb');
+  await expect(onb.locator('[data-a="obfinish"]')).toHaveText('أنشئ خطتي');
+  await expect(onb).toContainText('خطتك جاهزة يا Omar');
+  await expect(onb).toContainText('المستوى المبدئي');
+  for (const w of ['Sunday', 'Assessment', 'Your week', 'Starting level', 'Extra focus', 'weeks from', 'Build my plan']) await expect(onb).not.toContainText(w);
+  expect(errors).toEqual([]);
+});

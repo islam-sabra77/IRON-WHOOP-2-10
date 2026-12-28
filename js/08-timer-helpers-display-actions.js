@@ -129,6 +129,9 @@ const AR={'Home':'الرئيسية','Train':'التمرين','Plan':'الخطة'
  'Body':'الجسم','InBody':'InBody','Trends':'الاتجاهات','Insights':'رؤى','Steps ›':'الخطوات ›','Sleep ›':'النوم ›','Strain ›':'الإجهاد ›','Calories ›':'السعرات ›','HRV':'تقلب نبض القلب',
  'Build or improve my stack':'أنشئ أو حسّن مكمّلاتي','Supplement guide':'دليل المكمّلات','Morning':'الصباح','Pre-workout':'قبل التمرين','Post-workout':'بعد التمرين','With meals':'مع الوجبات','Evening':'المساء',
  'Workout summary':'ملخص التمرين','Share image':'مشاركة الصورة','Save image':'حفظ الصورة','Copy as text':'نسخ كنص','Nice':'رائع','Session done':'انتهت الجلسة'};
+/* the setup's last page */
+Object.assign(AR,{'Build my plan':'أنشئ خطتي','Assessment':'التقييم','Balance':'التوازن','Average':'متوسط','Good':'جيد','Needs work':'يحتاج إلى عمل','Beginner':'مبتدئ','Intermediate':'متوسط','Advanced':'متقدم','Rest':'راحة',
+ 'Sunday':'الأحد','Monday':'الاثنين','Tuesday':'الثلاثاء','Wednesday':'الأربعاء','Thursday':'الخميس','Friday':'الجمعة','Saturday':'السبت'});
 const AR_PART=[[/^Cycle (\d+) · week (\d+)\/(\d+)$/,'الدورة $1 · الأسبوع $2/$3'],[/^(\d+) of (\d+) sessions$/,'$1 من $2 جلسات'],[/^Set (\d+) of (\d+)/,'المجموعة $1 من $2'],
  [/^Week (\d+) of (\d+) · Cycle (\d+), wk (\d+)\/(\d+)$/,'الأسبوع $1 من $2 · الدورة $3، أسبوع $4/$5'],[/^About (\d+) min$/,'نحو $1 دقيقة']];
 /* full dates: "Monday, 28 December" */
