@@ -1,0 +1,46 @@
+
+Running 41 tests using 2 workers, shard 2 of 4
+
+[1/41] [chromium] › e2e/coach-mode.spec.mjs:5:1 › a coach invites a client, sees their progress, sends a plan, and the client uses it
+[2/41] [chromium] › e2e/awards.spec.mjs:18:1 › badges are worked out from training, dated, and celebrated once
+[3/41] [chromium] › e2e/awards.spec.mjs:31:1 › the Achievements page, weekly goal card and monthly recap
+[4/41] [chromium] › e2e/coach-review.spec.mjs:15:1 › coach review asks first, sends only numbers, and is kept for the week
+[5/41] [chromium] › e2e/coach-review.spec.mjs:41:1 › coach review explains failures and stays hidden where it is not set up
+[6/41] [chromium] › e2e/coach-review.spec.mjs:57:1 › an empty week offers no review
+[7/41] [chromium] › e2e/coach-share.spec.mjs:4:1 › coach link opens a read-only encrypted summary, and can be turned off
+[8/41] [chromium] › e2e/coaching.spec.mjs:19:1 › weekly sets per muscle: the Plan card lists each muscle and low muscles get an extra set
+[9/41] [chromium] › e2e/coaching.spec.mjs:33:1 › the sample plan keeps its standard sets
+[10/41] [chromium] › e2e/coaching.spec.mjs:40:1 › padel players get an injury-prevention block twice a week, and it can be turned off
+[11/41] [chromium] › e2e/customize.spec.mjs:6:1 › every day has the customize bar, even rest days and with cardio collapsed
+[12/41] [chromium] › e2e/customize.spec.mjs:19:1 › cardio can be added to a rest day and removed again
+[13/41] [chromium] › e2e/coaching.spec.mjs:56:1 › no prevention block for someone who neither runs nor plays a sport
+[14/41] [chromium] › e2e/coaching.spec.mjs:62:1 › leg lifts are lighter the day before a match, and in-season mode trims volume
+[15/41] [chromium] › e2e/customize.spec.mjs:37:1 › any move can be added to a day or every session, logged, and removed
+[16/41] [chromium] › e2e/coaching.spec.mjs:87:1 › marking an injury healed starts a ramp, and after surgery it asks for the physio
+[17/41] [chromium] › e2e/customize.spec.mjs:65:1 › moves can be added to a rest day too
+[18/41] [chromium] › e2e/encryption-passkey.spec.mjs:4:1 › backups are encrypted: the server never sees the code or the data
+[19/41] [chromium] › e2e/coaching.spec.mjs:107:1 › Zone 2 shows your own heart rate, and the weekly report checks easy versus hard
+[20/41] [chromium] › e2e/encryption-passkey.spec.mjs:17:1 › an older plain backup moves to encrypted storage
+[21/41] [chromium] › e2e/goals-food.spec.mjs:4:1 › lift goal projects a date from the trend
+[22/41] [chromium] › e2e/goals-food.spec.mjs:21:1 › adding a goal from the sheet
+[23/41] [chromium] › e2e/encryption-passkey.spec.mjs:28:1 › passkey signs in on a fresh install and restores the backup
+[24/41] [chromium] › e2e/goals-food.spec.mjs:32:1 › nutrition targets and quick add
+[25/41] [chromium] › e2e/home.spec.mjs:6:1 › Home keeps "At a glance" to one compact row
+[26/41] [chromium] › e2e/home.spec.mjs:24:1 › a one-line coach note sits under the readiness gauge
+[27/41] [chromium] › e2e/injuries.spec.mjs:15:1 › an injury swaps risky moves, and healing it brings them back
+[28/41] [chromium] › e2e/launch.spec.mjs:4:1 › no personal medical details are baked into the app
+[29/41] [chromium] › e2e/launch.spec.mjs:14:1 › the sample plan starts this week and runs 12 weeks
+[30/41] [chromium] › e2e/launch.spec.mjs:22:1 › terms are shown at setup and existing users are asked once
+[31/41] [chromium] › e2e/injuries.spec.mjs:43:1 › healing a questionnaire injury keeps past logged days as they were
+[32/41] [chromium] › e2e/logging.spec.mjs:14:1 › last time is shown on each set
+[33/41] [chromium] › e2e/logging.spec.mjs:22:1 › extra set, drop set and warm-up ramp
+[34/41] [chromium] › e2e/launch.spec.mjs:41:1 › new injury areas swap the moves that load them
+[35/41] [chromium] › e2e/logging.spec.mjs:38:1 › swiping a set row finishes it
+[36/41] [chromium] › e2e/launch.spec.mjs:65:1 › Home asks to protect data until backup is on, and a failed save is reported
+[37/41] [chromium] › e2e/missed.spec.mjs:4:1 › a missed session moves to today and can be undone
+[38/41] [chromium] › e2e/missed.spec.mjs:28:1 › after weeks away the plan pauses, picks up where you left off and eases the weights back in
+[39/41] [chromium] › e2e/missed.spec.mjs:60:1 › the automatic setting moves a missed session without asking
+[40/41] [chromium] › e2e/missed.spec.mjs:79:1 › you can choose which missed session to restart from
+[41/41] [chromium] › e2e/missed.spec.mjs:105:1 › any day can be swapped with another from the Train page
+  41 passed (33.6s)
+e2e exit 0

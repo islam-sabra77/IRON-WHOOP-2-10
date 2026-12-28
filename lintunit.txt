@@ -1,0 +1,189 @@
+
+> lint
+> node lint.mjs
+
+lint ok: 41 scripts, sw.js, share.js, admin.js, no inline scripts
+lint exit 0
+
+> unit
+> node --test "unit/*.test.mjs"
+
+TAP version 13
+# Subtest: sync stores, returns and refuses older data
+ok 1 - sync stores, returns and refuses older data
+  ---
+  duration_ms: 32.177597
+  type: 'test'
+  ...
+# Subtest: error log accepts reports and hides them without the key
+ok 2 - error log accepts reports and hides them without the key
+  ---
+  duration_ms: 6.776479
+  type: 'test'
+  ...
+# Subtest: sync stores encrypted bodies and can delete
+ok 3 - sync stores encrypted bodies and can delete
+  ---
+  duration_ms: 4.637924
+  type: 'test'
+  ...
+# Subtest: passkey endpoints reject a foreign origin
+ok 4 - passkey endpoints reject a foreign origin
+  ---
+  duration_ms: 161.613278
+  type: 'test'
+  ...
+# Subtest: timer alerts: exact send by the background function, cancel stops it, tick is the fallback
+ok 5 - timer alerts: exact send by the background function, cancel stops it, tick is the fallback
+  ---
+  duration_ms: 619.31925
+  type: 'test'
+  ...
+# Subtest: feedback stores short messages and keeps them private
+ok 6 - feedback stores short messages and keeps them private
+  ---
+  duration_ms: 6.294004
+  type: 'test'
+  ...
+# Subtest: translate caches each string and only calls the model for new ones
+ok 7 - translate caches each string and only calls the model for new ones
+  ---
+  duration_ms: 110.686762
+  type: 'test'
+  ...
+# Subtest: rate limits stop a flood from one device but not other devices, and the AI budget caps paid calls
+ok 8 - rate limits stop a flood from one device but not other devices, and the AI budget caps paid calls
+  ---
+  duration_ms: 2.784408
+  type: 'test'
+  ...
+# Subtest: visitor address behind Cloudflare: trusted only from Cloudflare
+ok 9 - visitor address behind Cloudflare: trusted only from Cloudflare
+  ---
+  duration_ms: 1.183298
+  type: 'test'
+  ...
+# Subtest: food search and barcode lookup normalise Open Food Facts answers
+ok 10 - food search and barcode lookup normalise Open Food Facts answers
+  ---
+  duration_ms: 2.965513
+  type: 'test'
+  ...
+# Subtest: meal photo needs the API key, a device key and an image
+ok 11 - meal photo needs the API key, a device key and an image
+  ---
+  duration_ms: 4.82263
+  type: 'test'
+  ...
+# Subtest: Oura data is merged into one recovery record per day and the connection can be removed
+ok 12 - Oura data is merged into one recovery record per day and the connection can be removed
+  ---
+  duration_ms: 2.572153
+  type: 'test'
+  ...
+# Subtest: coach review accepts only a training week and limits each device
+ok 13 - coach review accepts only a training week and limits each device
+  ---
+  duration_ms: 15.829969
+  type: 'test'
+  ...
+# Subtest: WHOOP stays connected through temporary errors; only a revoked login disconnects
+ok 14 - WHOOP stays connected through temporary errors; only a revoked login disconnects
+  ---
+  duration_ms: 6.315939
+  type: 'test'
+  ...
+# Subtest: WHOOP connector for Claude: MCP protocol, read-only tools, and the same disconnect rules
+ok 15 - WHOOP connector for Claude: MCP protocol, read-only tools, and the same disconnect rules
+  ---
+  duration_ms: 6.885034
+  type: 'test'
+  ...
+# Subtest: training chat accepts only a question with training numbers, and shares the coach limits
+ok 16 - training chat accepts only a question with training numbers, and shares the coach limits
+  ---
+  duration_ms: 20.133299
+  type: 'test'
+  ...
+# Subtest: user counter: one count per phone and WHOOP account per day, counts only for the report key
+ok 17 - user counter: one count per phone and WHOOP account per day, counts only for the report key
+  ---
+  duration_ms: 3.6331
+  type: 'test'
+  ...
+# Subtest: AI plan accepts only an IRON setup request and limits each device
+ok 18 - AI plan accepts only an IRON setup request and limits each device
+  ---
+  duration_ms: 12.482369
+  type: 'test'
+  ...
+# Subtest: coach link: one-time join, each side writes only its own box, either side can end it
+ok 19 - coach link: one-time join, each side writes only its own box, either side can end it
+  ---
+  duration_ms: 7.147451
+  type: 'test'
+  ...
+# Subtest: accounts: sign up, confirm the email, sign in, reset the password, delete
+ok 20 - accounts: sign up, confirm the email, sign in, reset the password, delete
+  ---
+  duration_ms: 522.263128
+  type: 'test'
+  ...
+# Subtest: AI allowance: guests, free and paid accounts each get their monthly uses, the first AI plan is free, the owner can change it
+ok 21 - AI allowance: guests, free and paid accounts each get their monthly uses, the first AI plan is free, the owner can change it
+  ---
+  duration_ms: 16.907432
+  type: 'test'
+  ...
+# Subtest: AI cost is worked out from the tokens the model reports
+ok 22 - AI cost is worked out from the tokens the model reports
+  ---
+  duration_ms: 0.441246
+  type: 'test'
+  ...
+# Subtest: every script parses
+ok 23 - every script parses
+  ---
+  duration_ms: 1371.228787
+  type: 'test'
+  ...
+# Subtest: index.html loads every script, in order
+ok 24 - index.html loads every script, in order
+  ---
+  duration_ms: 0.737417
+  type: 'test'
+  ...
+# Subtest: the service worker caches every app file
+ok 25 - the service worker caches every app file
+  ---
+  duration_ms: 0.22585
+  type: 'test'
+  ...
+# Subtest: scripts share one scope without duplicate top-level names
+ok 26 - scripts share one scope without duplicate top-level names
+  ---
+  duration_ms: 4.304739
+  type: 'test'
+  ...
+# Subtest: the app version shown in Settings matches the offline cache version
+ok 27 - the app version shown in Settings matches the offline cache version
+  ---
+  duration_ms: 0.279828
+  type: 'test'
+  ...
+# Subtest: the security policy lets the offline cache fetch every outside host it caches
+ok 28 - the security policy lets the offline cache fetch every outside host it caches
+  ---
+  duration_ms: 0.217512
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1620.642253
+unit exit 0
