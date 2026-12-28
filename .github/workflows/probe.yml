@@ -1,0 +1,25 @@
+name: Probe
+on:
+  push:
+    branches: [claude/simpler-pages-preview]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3]
+    defaults: { run: { working-directory: tests } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install
+        working-directory: .
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: npm run lint
+      - run: timeout 270 npx playwright test e2e/ask.spec.mjs e2e/ai-usage.spec.mjs e2e/coach-review.spec.mjs --project=chromium --repeat-each=12 --reporter=line --timeout=15000
