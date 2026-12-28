@@ -2,7 +2,7 @@ name: Tests
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, 'claude/release-dec-28-checks']
 jobs:
   test:
     runs-on: ubuntu-latest
