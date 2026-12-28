@@ -32,8 +32,8 @@ function timerChanged(){const tm=TM;PUSH_Q=PUSH_Q.then(async()=>{
 }).catch(()=>{})}
 
 function pushStatus(){if(!pushSupported())return/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone?'Add IRON to your Home Screen (Share → Add to Home Screen), open it from there, then turn on alerts.':'This browser can’t receive alerts in the background.';
-  if(Notification.permission==='denied')return'Notifications are blocked. Allow them for IRON in your phone’s settings.';if(Notification.permission!=='granted')return'Off. Tap Turn on alerts so rest timers ring even when the phone is locked.';
-  return'On. Rest timers ring even when IRON is in the background or the phone is locked.'}
+  if(Notification.permission==='denied')return'Notifications are blocked. Allow them for IRON in your phone’s settings.';if(Notification.permission!=='granted')return LA('Alerts are off with the phone locked','التنبيهات متوقفة والهاتف مقفل');
+  return LA('Alerts are on, even with the phone locked','التنبيهات مفعّلة، حتى والهاتف مقفل')}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;
   if(el.dataset.a==='pushon'){prefs().alerts=true;save();pushSub(true).then(s=>{toast(s?'Background alerts are on':'Alerts couldn’t be turned on here');settingsSheet()})}
   if(el.dataset.a==='pushtest'){pushSub(true).then(async sub=>{if(!sub){toast('Turn on alerts first');return}const r=await fetch('/api/push?step=schedule',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:'test'+Date.now(),sub,items:[{at:Date.now()+10000,title:'IRON test alert',body:'Background alerts work. Lock your phone next time to try it.',tag:'iron-test'}]})});toast(r.ok?'Test alert coming in 10 seconds. Lock your phone or switch apps.':'Couldn’t schedule the test')})}
@@ -58,8 +58,7 @@ function remSync(ask){clearTimeout(REM_T);REM_T=setTimeout(async()=>{
   try{const r=await fetch('/api/push?step=reminders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:remDevice(),sub,items:remItems()})});if(r.ok){prefs().remSent=any?Date.now():0;save()}}catch(e){}
 },ask?0:1500)}
 function remCard(){const R=remPrefs();return`<div class="card u-mt-12" id="remcard"><h4 class="disp u-fs-22">Reminders</h4>
-  <p class="muted u-fs-14 u-m-0-0-8">Sent as notifications, even when IRON is closed.</p>
-  ${REM_KINDS.map(([k,l,,sub])=>`<div class="remrow"><button class="obopt ${R[k].on?'on':''}" data-a="remtog" data-f="${k}"><b>${R[k].on?'✓ ':''}${l}</b><span>${sub}</span></button><input type="time" data-in="remt" data-k="${k}" value="${R[k].t}" aria-label="${l} time"></div>`).join('')}</div>`}
+  ${REM_KINDS.map(([k,l])=>`<div class="remrow">${tgl(l,R[k].on,`data-a="remtog" data-f="${k}"`)}<input type="time" data-in="remt" data-k="${k}" value="${R[k].t}" aria-label="${l} time"></div>`).join('')}</div>`}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a="remtog"]');if(!el)return;const R=remPrefs(),k=el.dataset.f;R[k].on=!R[k].on;save();
   if(R[k].on&&!pushSupported()){toast(pushStatus())}remSync(true);const c=document.getElementById('remcard');if(c)c.outerHTML=remCard()});
 document.addEventListener('change',ev=>{const el=ev.target;if(el.dataset&&el.dataset.in==='remt'&&el.value){remPrefs()[el.dataset.k].t=el.value;save();remSync(false)}});

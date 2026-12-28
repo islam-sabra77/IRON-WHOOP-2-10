@@ -85,3 +85,17 @@ Object.assign(AR,{'Red day: recovery only':'يوم أحمر: تعافٍ فقط',
  'Nothing was adjusted. This is the standard plan for this week.':'لم يتغيّر شيء. هذه هي الخطة المعتادة لهذا الأسبوع.'});
 /* Home: the coach note and the readiness card */
 AR_PART.push([/^(.+?) and (\d+) more changes? today$/,(m,a,n)=>(AR[a]||a)+' و'+n+' '+(+n>2?'تغييرات':'تغيير')+' أخرى اليوم'],[/^Coach: (.+)$/,'المدرب: $1']);
+/* short lines on the simpler pages */
+Object.assign(AR,{
+ 'Full session today':'جلسة كاملة اليوم','Lighter session today':'جلسة أخف اليوم','Recovery only today':'تعافٍ فقط اليوم',
+ 'Next-day recovery is':'التعافي في اليوم التالي','after hard sessions and':'بعد الجلسات الصعبة و','after rest. You have room to push.':'بعد الراحة. لديك مجال لزيادة الجهد.','after rest. Keep hard days apart.':'بعد الراحة. باعد بين الأيام الصعبة.',
+ 'Avg HR':'متوسط النبض','Max HR':'أقصى نبض','Lean mass':'الكتلة الصافية','Max':'الأقصى','After strength':'بعد تمارين القوة','At the end':'في نهايتها','For now':'مؤقتًا','records':'أرقام قياسية','lifted':'مرفوعة','Surf or paddle':'ركوب الأمواج أو التجديف','4 days: upper / lower split':'4 أيام: علوي / سفلي'});
+AR_PART.push(
+ [/^\d+ (supplement|habit|g protein).*$/,(m)=>m.split(', ').map(x=>x.replace(/^(\d+) supplements?$/,'$1 مكمّلات').replace(/^(\d+) habits?$/,'$1 عادات').replace(/^(\d+) g protein$/,'$1 غ بروتين')).join('، ')],
+ [/^strain ([\d.–]+), ([\d–]+) bpm, (\d+) min([ \u00a0]›)?$/,'إجهاد $1، $2 نبضة، $3 د'],
+ [/^(\d+)\/(\d+) · (\d+) min$/,'$1/$2 · $3 د'],[/^Rest (\d+) s$/,'راحة $1 ث'],
+ [/^First time: pick a load you could lift (\d+) more reps with\.$/,'أول مرة: اختر وزنًا يمكنك رفعه $1 تكرارات إضافية.'],
+ [/^(.+?): Deload: about 15% lighter, crisp reps\.?$/,'$1: تخفيف: أخف بنحو 15%، تكرارات متقنة.'],
+ [/^(\d+)-day streak$/,'سلسلة $1 يوم'],[/^(\d+) weeks from (.+)$/,'$1 أسبوعًا من $2'],
+ [/^· (-?[+\d.]+) (\S+)\/week$/,'· $1 $2 أسبوعيًا'],[/^· (-?[+\d.]+) (\S+)\/week, before your date$/,'· $1 $2 أسبوعيًا، قبل موعدك'],[/^· (-?[+\d.]+) (\S+)\/week, (\d+) weeks after your date$/,'· $1 $2 أسبوعيًا، بعد موعدك بـ $3 أسبوع'],
+ [/^Connected\. Last sync (.+)$/,'متصل. آخر مزامنة $1'],[/^([▲▼]) ([\d.]+) pts (.+)$/,'$1 $2 نقطة $3']);

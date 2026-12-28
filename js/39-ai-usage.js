@@ -73,7 +73,7 @@ function aiuCardHTML() {
   <p class="muted u-fs-13 u-m-6-0-0">${esc(aiuPlanName(st.plan))} · ${esc(LA('Resets ', 'تتجدد في ') + aiuDay(st.resets))}</p>
   ${st.left <= 0 ? `<div class="note u-mt-8">${esc(aiLimitMsg(st))}</div>` : ''}
   ${st.plan === 'guest' && typeof acctOn === 'function' && acctOn() && st.tiers && st.tiers.free ? `<button class="cta ghost u-m-8-0-0" data-a="acctopen">${esc(LA(`Create a free account for ${st.tiers.free} a month`, `أنشئ حسابًا مجانيًا لتحصل على ${st.tiers.free} شهريًا`))}</button>` : ''}
-  <p class="muted u-fs-12_5 u-m-8-0-0">${esc(LA('A chat answer, meal photo, InBody read or coach review uses 1. An AI plan uses 2', 'إجابة المحادثة أو صورة الوجبة أو قراءة InBody أو مراجعة المدرّب تستخدم مرة واحدة. خطة الذكاء الاصطناعي تستخدم مرتين'))}${st.firstPlanFree ? esc(LA(', and your first one is free', '، وخطتك الأولى مجانية')) : ''}. ${esc(LA('Translations don’t count. Training, logging and WHOOP never use any.', 'الترجمة لا تُحتسب. التمرين والتسجيل وبيانات WHOOP لا تستخدم شيئًا.'))}</p></div>`;
+  ${infoTap(LA('What counts', 'ما الذي يُحتسب'), `${esc(LA('A chat answer, meal photo, InBody read or coach review uses 1. An AI plan uses 2', 'إجابة المحادثة أو صورة الوجبة أو قراءة InBody أو مراجعة المدرّب تستخدم مرة واحدة. خطة الذكاء الاصطناعي تستخدم مرتين'))}${st.firstPlanFree ? esc(LA(', and your first one is free', '، وخطتك الأولى مجانية')) : ''}. ${esc(LA('Translations don’t count. Training, logging and WHOOP never use any.', 'الترجمة لا تُحتسب. التمرين والتسجيل وبيانات WHOOP لا تستخدم شيئًا.'))}`)}</div>`;
 }
 function aiuSheet() {
   openSheet(`${aiuCardHTML()}<button class="cta ghost" data-a="close">${esc(LA('Close', 'إغلاق'))}</button>`);
@@ -87,7 +87,6 @@ function aiSoonSheet() {
   openSheet(`<h4 class="disp">${IC.bolt} ${esc(LA('AI coach is coming soon', 'مدرب الذكاء الاصطناعي قادم قريبًا'))}</h4>
   <p class="u-fs-15">${esc(LA('These come with IRON’s paid plan, launching soon:', 'تأتي هذه مع خطة IRON المدفوعة التي تنطلق قريبًا:'))}</p>
   <ul class="aisoonlist">${[['Ask about your training, answered from your own numbers', 'اسأل عن تمرينك واحصل على إجابات من أرقامك'], ['Meal photos turned into calories and macros', 'صور الوجبات تتحول إلى سعرات وعناصر غذائية'], ['InBody sheets read automatically', 'قراءة أوراق InBody تلقائيًا'], ['A weekly coach review', 'مراجعة أسبوعية من المدرب'], ['Plans built by AI from all your answers', 'خطط يبنيها الذكاء الاصطناعي من كل إجاباتك']].map(([e, a]) => `<li>${esc(LA(e, a))}</li>`).join('')}</ul>
-  <p class="muted u-fs-13">${esc(LA('Everything else in IRON works as it does now: your plan, logging, recovery and WHOOP.', 'كل ما عدا ذلك في IRON يعمل كما هو: خطتك والتسجيل والتعافي وبيانات WHOOP.'))}</p>
   <button class="cta ghost" data-a="close">${esc(LA('Close', 'إغلاق'))}</button>`);
 }
 document.addEventListener('click', (ev) => { const el = ev.target.closest('[data-a="aisoon"]'); if (el) aiSoonSheet(); });

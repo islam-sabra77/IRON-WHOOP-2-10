@@ -73,9 +73,9 @@ function muscleWeekCard() {
     return `<div class="mvrow2"><span>${esc(name(m))}</span><div class="mvbar"><i class="band" style="left:${lo / top * 100}%;width:${(hi - lo) / top * 100}%"></i><i class="fill" style="width:${Math.min(100, n / top * 100)}%;background:${col}"></i></div><b class="num">${n}</b></div>`; };
   const low = MV_MUSC.filter((m) => v[m] < lo), ph = phaseOf(ws < S.start ? S.start : addD(ws, 1));
   return `<div class="card" id="mvcard">${cardHead('pmv', LA('Weekly sets per muscle', 'المجموعات الأسبوعية لكل عضلة'))}${isCol('pmv') ? '' : `
-  <p class="muted u-fs-14 u-m-0-0-8">${esc(LA(`Hard sets each muscle gets this week, as planned today. Muscle growth rises with weekly sets, with most of the benefit between about ${lo} and ${hi}. A set counts fully for the main muscles and half for the helpers.`, `المجموعات الصعبة التي تحصل عليها كل عضلة هذا الأسبوع حسب خطة اليوم. يزداد نمو العضلات مع المجموعات الأسبوعية، ومعظم الفائدة بين ${lo} و${hi} تقريبًا. تُحتسب المجموعة كاملة للعضلات الأساسية ونصفها للمساعدة.`))}</p>
+  ${infoTap(LA('How to read this', 'كيف تقرأ هذا'), esc(LA(`Hard sets each muscle gets this week, as planned today. Muscle growth rises with weekly sets, with most of the benefit between about ${lo} and ${hi}. A set counts fully for the main muscles and half for the helpers.`, `المجموعات الصعبة التي تحصل عليها كل عضلة هذا الأسبوع حسب خطة اليوم. يزداد نمو العضلات مع المجموعات الأسبوعية، ومعظم الفائدة بين ${lo} و${hi} تقريبًا. تُحتسب المجموعة كاملة للعضلات الأساسية ونصفها للمساعدة.`)))}
   ${MV_MUSC.map(row).join('')}
-  <p class="muted u-fs-13 u-m-8-0-0"><span class="mvkey"></span> ${esc(LA(`Shaded: ${lo} to ${hi} sets.`, `المظلل: من ${lo} إلى ${hi} مجموعة.`))} ${esc(ph.deload ? LA('Deload week: lower on purpose.', 'أسبوع تخفيف: أقل عن قصد.') : low.length ? LA(`Under target: ${low.map(name).join(', ')}. Accessories for these get an extra set, and add a move for them on Train if you want more.`, `أقل من الهدف: ${low.map(name).join('، ')}. تحصل التمارين المساعدة لها على مجموعة إضافية، ويمكنك إضافة تمرين لها من صفحة التمرين إن أردت المزيد.`) : LA('Every muscle is in range this week.', 'كل العضلات ضمن النطاق هذا الأسبوع.'))}</p>`}</div>`;
+  <p class="muted u-fs-13 u-m-8-0-0"><span class="mvkey"></span> ${esc(LA(`Shaded: ${lo} to ${hi} sets.`, `المظلل: من ${lo} إلى ${hi} مجموعة.`))} ${esc(ph.deload ? LA('Deload week: lower on purpose.', 'أسبوع تخفيف: أقل عن قصد.') : low.length ? LA(`Under target: ${low.map(name).join(', ')}. They get an extra accessory set.`, `أقل من الهدف: ${low.map(name).join('، ')}. تحصل على مجموعة مساعدة إضافية.`) : LA('Every muscle is in range this week.', 'كل العضلات ضمن النطاق هذا الأسبوع.'))}</p>`}</div>`;
 }
 
 /* ---------- 2. injury-prevention block ---------- */
@@ -131,9 +131,9 @@ function tidData(from, to) {
 function tidCard(ws) {
   const r = tidData(ws, addD(ws, 6)); if (r.tot < 20) return '';
   const p = (x) => Math.round(x / r.tot * 100), e = p(r.e), m = p(r.m), h = 100 - e - m;
-  const msg = e >= 75 ? LA('On target: about 80% easy keeps your aerobic base growing and leaves energy for the hard sessions.', 'ضمن الهدف: نحو 80% سهل يبني قاعدتك الهوائية ويترك طاقة للجلسات الصعبة.')
-    : m >= h ? LA('A lot of this sat in the moderate middle (zone 3). Slow the easy sessions down so you can talk, and keep the hard ones short and hard.', 'جزء كبير كان في المنطقة المتوسطة (3). أبطئ الجلسات السهلة حتى تستطيع التحدث، واجعل الصعبة قصيرة وقوية.')
-      : LA('More than a fifth was hard. Aim for about 80% easy, and keep the hard work to one or two sessions a week.', 'أكثر من الخُمس كان صعبًا. استهدف نحو 80% سهل، واجعل العمل الصعب في جلسة أو جلستين أسبوعيًا.');
+  const msg = e >= 75 ? LA('On target: about 80% easy.', 'ضمن الهدف: نحو 80% سهل.')
+    : m >= h ? LA('Too much in zone 3. Slow the easy sessions down so you can talk.', 'وقت طويل في المنطقة 3. أبطئ الجلسات السهلة حتى تستطيع التحدث.')
+      : LA('Aim for about 80% easy, with one or two hard sessions a week.', 'استهدف نحو 80% سهل، مع جلسة أو جلستين صعبتين أسبوعيًا.');
   return `<div class="card"><b>${esc(LA('Easy versus hard cardio', 'الكارديو السهل مقابل الصعب'))}</b>
   <div class="tidbar"><i style="width:${e}%;background:var(--ok)"></i><i style="width:${m}%;background:var(--warn)"></i><i style="width:${h}%;background:var(--bad)"></i></div>
   <p class="muted u-fs-13 u-m-4-0-4">${esc(LA(`Easy ${e}% · moderate ${m}% · hard ${h}%, from ${Math.round(r.tot)} minutes in ${r.n} WHOOP workout${r.n === 1 ? '' : 's'}`, `سهل ${e}% · متوسط ${m}% · صعب ${h}%، من ${Math.round(r.tot)} دقيقة في ${r.n} تمرين WHOOP`))}</p>
@@ -200,9 +200,7 @@ function coachDayWhy(d, items) {
 /* ---------- Settings, Workouts ---------- */
 function coachPrefsHTML() {
   const p = prefs(), pv = p.prev || 'auto';
-  return `<button class="obopt ${p.inSeason ? 'on' : ''}" data-a="preftog" data-f="inSeason"><b>${p.inSeason ? '✓ ' : ''}${esc(LA('In-season: I play a sport regularly', 'وضع الموسم: أمارس رياضة بانتظام'))}</b><span>${esc(LA('About a third less volume, so you stay strong without being tired for games', 'حجم أقل بنحو الثلث، لتبقى قويًا دون تعب قبل المباريات'))}</span></button>
+  return `${tgl(esc(LA('In-season, a third less volume', 'وضع الموسم، حجم أقل بالثلث')), p.inSeason, 'data-a="preftog" data-f="inSeason"')}
   <label class="fl2">${esc(LA('Injury-prevention block', 'تمارين الوقاية من الإصابات'))}</label>
-  <p class="muted u-fs-13 u-m-0-0-6">${esc(LA('Nordic curls, Copenhagen planks, calf, shin and balance work, twice a week, about 8 minutes.', 'نورديك، كوبنهاغن، السمانة والساق والتوازن، مرتين أسبوعيًا، نحو 8 دقائق.'))}</p>
-  <div class="obrow">${[['auto', LA('When I run or play sports', 'عندما أجري أو ألعب رياضة')], ['on', LA('Always', 'دائمًا')], ['off', LA('Off', 'إيقاف')]].map(([k, l]) => `<button class="obopt ${pv === k ? 'on' : ''}" data-a="prefset" data-f="prev" data-v="${k}"><b>${esc(l)}</b></button>`).join('')}</div>
-  <p class="muted u-fs-13 u-m-6-0-8">${esc(LA('Match days: leg lifts are lighter the day before and the day of padel, football, running and other leg-heavy sports you add as activities.', 'أيام المباريات: تمارين الأرجل أخف قبل يوم ويوم البادل وكرة القدم والجري والرياضات الأخرى التي تضيفها كأنشطة.'))}</p>`;
+  <div class="obrow">${[['auto', LA('With sports', 'مع الرياضة')], ['on', LA('Always', 'دائمًا')], ['off', LA('Off', 'إيقاف')]].map(([k, l]) => `<button class="obopt ${pv === k ? 'on' : ''}" data-a="prefset" data-f="prev" data-v="${k}"><b>${esc(l)}</b></button>`).join('')}</div>`;
 }

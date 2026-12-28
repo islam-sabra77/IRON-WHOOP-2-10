@@ -149,7 +149,9 @@ new MutationObserver(ms=>{if(!S||!S.prefs)return;for(const m of ms)m.addedNodes.
 
 /* ---------- actions ---------- */
 function rerender(){HISTCACHE=null;INJCACHE={};PHC={};if(typeof homeChrome==='function')homeChrome();WICACHE={};renderTop();renderTabs();const R2={home:renderHome,train:renderTrain,whoop:renderWhoop,travel:renderTravel,plan:renderPlan,build:renderBuild,progress:renderProgress,supps:renderSupps,habits:renderHabits,more:renderMore,goals:typeof renderGoals==='function'?renderGoals:renderMore,food:typeof renderFood==='function'?renderFood:renderMore,awards:typeof renderAwards==='function'?renderAwards:renderMore};(R2[UI.tab]||renderHome)();if(typeof awardsAfter==='function')try{awardsAfter()}catch(e){/* badges never block a screen */}
-  const v=document.getElementById('view');if(UI.tab!=='more'&&!tabBar().includes(UI.tab)&&(MORE_TABS.includes(UI.tab)||TAB_POOL[UI.tab]))v.insertAdjacentHTML('afterbegin',`<button class="backlink" data-a="tab" data-v="more">${IC.back}<span>More</span></button>`);
+  /* one title row on every page: back (when it was opened from More), the title, then the page's main button */
+  const v=document.getElementById('view'),h2=v.querySelector('h2.pagetitle');let ph=h2&&h2.closest('.phead');if(h2&&!ph){ph=document.createElement('div');ph.className='phead';h2.before(ph);ph.append(h2)}
+  if(UI.tab!=='more'&&!tabBar().includes(UI.tab)&&(MORE_TABS.includes(UI.tab)||TAB_POOL[UI.tab]))(ph||v).insertAdjacentHTML('afterbegin',`<button class="backlink" data-a="tab" data-v="more" aria-label="${LA('Back to More','العودة إلى المزيد')}">${IC.back}</button>`);
   if(typeof foldApply==='function')try{foldApply()}catch(e){/* folding never blocks a screen */}
   if(UI.lastTab!==UI.tab){v.classList.remove('fadein');void v.offsetWidth;v.classList.add('fadein');UI.lastTab=UI.tab}}
 function markStart(d){const l=L(d);if(!l._t0){l._t0=Date.now();askAlerts()}if(d===todayS())wakeOn()}
@@ -173,7 +175,7 @@ document.addEventListener('click',ev=>{
   switch(a){
   case'tab':UI.tab=el.dataset.v;closeSheet();rerender();window.scrollTo(0,0);if(UI.tab==='progress'&&el.closest('.card')){setTimeout(()=>{const x=document.getElementById('extend');x&&x.scrollIntoView({behavior:'smooth'})},50)}break;
   case'day':UI.date=el.dataset.d;UI.exc={};UI.exo={};rerender();break;
-  case'col':S.col=S.col||{};S.col[el.dataset.v]=!S.col[el.dataset.v];if(!S.col[el.dataset.v])delete S.col[el.dataset.v];save();rerender();break;
+  case'col':{const cv=el.dataset.v,was=isCol(cv);S.col=S.col||{};S.col[cv]=was?0:1}save();rerender();break;
   case'colall':{const keys=SECS;const all=keys.every(isCol);S.col=S.col||{};keys.forEach(x=>{if(all)delete S.col[x];else S.col[x]=1});UI.exc={};UI.exo={};save();rerender();break}
   case'excol':if(el.dataset.s==='1'){UI.exo[k]=true;delete UI.exc[k]}else{UI.exc[k]=true;delete UI.exo[k]}rerender();break;
   case'addtrip':{const f=document.getElementById('tripFrom').value,to=document.getElementById('tripTo').value;if(!f||!to||to<f){toast('Check the trip dates');break}S.trips=S.trips||[];S.trips.push({from:f,to});save();rerender();toast('Trip added: '+short(f)+' to '+short(to));break}

@@ -10,9 +10,12 @@ test('Home keeps "At a glance" to one compact row', async ({ page }) => {
   await expect(row).toHaveCount(1);
   await expect(row.locator('.hg-chip')).toHaveCount(6);
   await expect(page.locator('.hg-grid')).toHaveCount(0);
-  // the row scrolls sideways instead of making the page taller
+  // six equal tiles, three in a row
+  const box = await row.locator('.hg-chip').evaluateAll((els) => els.map((el) => { const b = el.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; }));
+  expect(Math.max(...box.map((b) => b[0])) - Math.min(...box.map((b) => b[0]))).toBeLessThan(2);
+  expect(Math.max(...box.map((b) => b[1])) - Math.min(...box.map((b) => b[1]))).toBeLessThan(2);
   const h = await row.evaluate((el) => el.getBoundingClientRect().height);
-  expect(h).toBeLessThan(90);
+  expect(h).toBeLessThan(150);
   await row.locator('[data-v="travel"]').click();
   await expect.poll(() => page.evaluate(() => UI.tab)).not.toBe('home');
   noErrors(page);

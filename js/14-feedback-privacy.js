@@ -1,6 +1,6 @@
 "use strict";
 /* ---------- FEEDBACK and PRIVACY ---------- */
-function feedbackSheet(){UI.fb=UI.fb||{kind:'idea'};openSheet(`<h4 class="disp">Send feedback</h4><p class="muted u-fs-14 u-m-0-0-8">Ideas, problems or something you like. It goes straight to the person who builds IRON.</p>
+function feedbackSheet(){UI.fb=UI.fb||{kind:'idea'};openSheet(`<h4 class="disp">Send feedback</h4>
   <div class="obrow">${[['idea','Idea'],['problem','Problem'],['love','I like this']].map(([k,l])=>`<button class="obopt ${UI.fb.kind===k?'on':''}" data-a="fbkind" data-v="${k}"><b>${l}</b></button>`).join('')}</div>
   <textarea id="fbtext" rows="5" maxlength="2000" placeholder="${UI.fb.kind==='problem'?'What happened, and what did you expect?':'Tell us more…'}" aria-label="Your feedback" style="width:100%;margin-top:8px">${esc(UI.fb.text||'')}</textarea>
   <p class="muted u-fs-12 u-m-4-0-0">Sent with the screen you were on and your app version, nothing else.</p>
@@ -11,8 +11,8 @@ function privacySheet(){const so=typeof syncOn==='function'&&syncOn();openSheet(
   <li><b>WHOOP</b> ${S.whoop&&S.whoop.connected?'is connected. IRON reads recovery, sleep and workouts only.':'is not connected.'}</li>
   <li><b>InBody photos</b> are read once to fill in your numbers, then discarded.</li>
   <li><b>Reminders and alerts</b> store only the notification text and time until it is sent.</li></ul>
-  <a class="cta ghost" style="text-decoration:none;display:block;text-align:center" href="privacy.html" target="_blank" rel="noopener">Read the full privacy policy</a>
-  <a class="cta ghost" style="text-decoration:none;display:block;text-align:center" href="terms.html" target="_blank" rel="noopener">Terms of use</a>
+  <a class="cta ghost" style="text-decoration:none;display:flex;align-items:center;justify-content:center" href="privacy.html" target="_blank" rel="noopener">Read the full privacy policy</a>
+  <a class="cta ghost" style="text-decoration:none;display:flex;align-items:center;justify-content:center" href="terms.html" target="_blank" rel="noopener">Terms of use</a>
   <button class="cta ghost" data-a="bkfile">Download all my data</button>
   <button class="cta u-c-bad" data-a="wipe1">Delete my data</button>
   <button class="cta ghost" data-a="close">Close</button>`)}
@@ -57,6 +57,6 @@ function saveFailed(e){if(Date.now()-SAVE_WARNED<60000)return;SAVE_WARNED=Date.n
 function protectCard(){
   if(typeof syncOn!=='function'||syncOn())return'';const t=todayS(),days=Object.keys(S.logs||{}).length;
   if(!days&&!S.prof)return'';if(S.bkNag&&diffD(S.bkNag,t)<14)return'';
-  return`<section class="card protect"><div><b>${IC.cloud||''} Your data is only on this phone</b><p>If the phone is lost or the browser clears its storage, ${days?days+' logged day'+(days>1?'s':'')+' and ':''}your plan would be gone. Encrypted cloud backup takes 20 seconds.</p></div>
-  <div class="grid2"><button class="cta u-m-0 u-c-upper" data-a="syncopen">Turn on backup</button><button class="cta ghost u-m-0" data-a="bklater">Remind me later</button></div></section>`}
+  return`<section class="card protect"><div><b>${IC.cloud||''} Your data is only on this phone</b></div>
+  <div class="grid2"><button class="cta u-m-0 u-c-upper" data-a="syncopen">Turn on backup</button><button class="cta ghost u-m-0" data-a="bklater">${LA('Later','لاحقًا')}</button></div></section>`}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a="bklater"]');if(!el)return;S.bkNag=todayS();save();rerender()});

@@ -82,7 +82,7 @@ function whySheet(d,slot){
 function dayWhy(d){
   const k=tplOf(d),t=k&&T[k];if(!t)return[];
   const out=[],r=readyOf(d),rw=readyWhy(d),ph=phaseOf(d),lift=!!t.blocks,hiit=!!(t.cardio&&t.cardio.z==='int');
-  if(lift&&r==='r')out.push({c:'var(--bad)',t:'Red day: recovery only',fx:'Lifting is off today. Do the mobility, core and an easy 30-minute Zone 2. Come back tomorrow fresh.',why:rw});
+  if(lift&&r==='r')out.push({c:'var(--bad)',t:'Red day: recovery only',fx:'Lifting is off today. Do the mobility, core and an easy 30-minute Zone 2.',why:rw});
   else if(lift&&r==='y')out.push({c:'var(--warn)',t:'Yellow day: lighter session',fx:`One set fewer on accessories and arms, main lifts stop at 2 reps in reserve${hiit?', and intervals become Zone 2':''}.`,why:rw});
   else if(!lift&&hiit&&(r==='r'||r==='y'))out.push({c:r==='r'?'var(--bad)':'var(--warn)',t:`${WHY_LVL[r]} day: easy cardio`,fx:'Intervals become Zone 2 today.',why:rw});
   if(lift&&r!=='r'){const cb=typeof comebackOf==='function'?comebackOf(d):null;if(cb)out.push({c:'var(--warn)',t:LA(`Back after ${cb.off} days off`,`عودة بعد ${arDays(cb.off)} من التوقف`),fx:cbFx(cb),why:cbWhy(cb)})}
@@ -100,8 +100,8 @@ function dayWhy(d){
       const x=S.swapsAll[it.base]||it.base,manual=S.swaps[d]&&S.swaps[d][it.slot],j=!manual&&typeof injHit==='function'?injHit(x,injOn(d)):null;
       if(j&&x!==it.ex)(inj[j]=inj[j]||[]).push(`${E[x].n} → ${E[it.ex].n}`);
       else if(it.orig&&it.orig!==it.base&&it.ex===it.base)rot.push(`${E[it.orig].n} → ${E[it.base].n}`)});
-    Object.keys(inj).forEach(j=>out.push({c:'var(--warn)',t:`Protecting your ${INJ_SHORT[j]}`,fx:inj[j].join(', ')+'.',why:`Your ${INJ_SHORT[j]} injury is active, so moves that load it are swapped for the closest safe ones. Mark it healed in Settings and they come back.`}));
-    if(rot.length)out.push({c:'var(--upper)',t:`Cycle ${ph.c+1} rotation`,fx:rot.join(', ')+'.',why:'Every other cycle, accessories and arm moves switch to a sister exercise for a fresh stimulus. Main lifts stay, so strength keeps building.'});
+    Object.keys(inj).forEach(j=>out.push({c:'var(--warn)',t:`Protecting your ${INJ_SHORT[j]}`,fx:inj[j].join(', ')+'.',why:`Your ${INJ_SHORT[j]} injury is active, so moves that load it are swapped for the closest safe ones.`}));
+    if(rot.length)out.push({c:'var(--upper)',t:`Cycle ${ph.c+1} rotation`,fx:rot.join(', ')+'.',why:'Accessories and arm moves change every other cycle. Main lifts stay.'});
     if(typeof coachDayWhy==='function')coachDayWhy(d,items).forEach(x=>out.push(x));
   }
   return out}
@@ -118,4 +118,4 @@ function whyCard(d){
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;
   if(a==='whytog'){UI.whyOpen=UI.whyOpen||{};UI.whyOpen[el.dataset.d]=!UI.whyOpen[el.dataset.d];rerender()}
   else if(a==='whyhide'){prefs().whyHide=true;save();rerender();toast(LA("Hidden. Bring it back in Settings, Workouts",'تم الإخفاء. أعِدها من الإعدادات، التمارين'),()=>{prefs().whyHide=false;save();rerender()})}});
-if(typeof AR==='object')Object.assign(AR,{"Today's adjustments":'تعديلات اليوم','Why this today':'لماذا هذا اليوم','Because':'السبب','Today':'اليوم','Suggested weight':'الوزن المقترح','Why ›':'لماذا ›','Close':'إغلاق','Show today’s adjustments on Train':'اعرض تعديلات اليوم في صفحة التمرين','A short card that explains why today differs from the standard plan, like lighter weights after a break':'بطاقة قصيرة تشرح سبب اختلاف اليوم عن الخطة المعتادة، مثل أوزان أخف بعد التوقف'});
+if(typeof AR==='object')Object.assign(AR,{'A guide, not medical advice.':'إرشاد وليس نصيحة طبية.','Bars: sets':'الأعمدة: المجموعات','Line: recovery':'الخط: التعافي','Base':'الأساس','Build':'البناء','Deload':'تخفيف','Drop set':'تنازلية','Quick readiness check':'فحص سريع للجاهزية','Superset':'مجموعة مزدوجة','Try':'جرّب','Copy the address below.':'انسخ العنوان أدناه.','In Claude, open Settings, Connectors, Add custom connector.':'في Claude افتح Settings ثم Connectors ثم Add custom connector.','Name it IRON WHOOP, paste the address and add it.':'سمّه IRON WHOOP والصق العنوان وأضفه.','Turn it on in a chat and ask about your WHOOP data.':'فعّله في محادثة واسأل عن بيانات WHOOP.',"Today's adjustments":'تعديلات اليوم','Why this today':'لماذا هذا اليوم','Because':'السبب','Today':'اليوم','Suggested weight':'الوزن المقترح','Why ›':'لماذا ›','Close':'إغلاق','Show today’s adjustments on Train':'اعرض تعديلات اليوم في صفحة التمرين','A short card that explains why today differs from the standard plan, like lighter weights after a break':'بطاقة قصيرة تشرح سبب اختلاف اليوم عن الخطة المعتادة، مثل أوزان أخف بعد التوقف'});

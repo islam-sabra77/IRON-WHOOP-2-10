@@ -87,6 +87,7 @@ test('leg lifts are lighter the day before a match, and in-season mode trims vol
 test('marking an injury healed starts a ramp, and after surgery it asks for the physio', async ({ page }) => {
   await withPlan(page);
   await page.evaluate(() => { UI.tab = 'plan'; rerender(); });
+  await page.click('#injcard .addmore summary');
   await page.click('#injcard [data-a="injadd"][data-v="kn"]');
   await page.click('#injcard [data-a="injsurg"]');
   await expect(page.locator('#injcard [data-a="injheal"]')).toContainText('My physio cleared me');

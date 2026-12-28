@@ -17,6 +17,7 @@ test('an injury swaps risky moves, and healing it brings them back', async ({ pa
   const k = await kneeDay(page);
   expect(k).not.toBeNull();
   await page.evaluate(() => { UI.tab = 'plan'; rerender(); });
+  await page.click('#injcard .addmore summary');
   await page.click('#injcard [data-a="injadd"][data-v="kn"]');
   await expect(page.locator('#injcard .injrow')).toHaveCount(1);
   const after = await page.evaluate(({ d, slot }) => { for (const b of blocksFor(d)) for (const it of b.items) if (it.slot === slot) return it.ex; }, k);
@@ -35,7 +36,7 @@ test('an injury swaps risky moves, and healing it brings them back', async ({ pa
   await page.click('#injcard [data-a="injheal"]');
   const healed = await page.evaluate(({ d, slot }) => { for (const b of blocksFor(d)) for (const it of b.items) if (it.slot === slot) return it.ex; }, k);
   expect(healed).toBe(k.ex);
-  await expect(page.locator('#injcard summary')).toContainText('Healed (1)');
+  await expect(page.locator('#injcard summary').filter({ hasText: 'Healed' })).toContainText('Healed (1)');
   noErrors(page);
 });
 

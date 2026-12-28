@@ -140,7 +140,7 @@ function recapCanvas(M) {
   let y = 1000;
   if (M.top) { x.fillStyle = '#FFB020'; x.font = '800 30px ' + F; x.fillText('BIGGEST JUMP', 72, y); y += 52; x.fillStyle = '#fff'; x.font = '800 44px ' + F; x.fillText(`${E[M.top.ex].n.slice(0, 34)}  +${M.top.up} kg`, 72, y); y += 70; }
   if (M.badges.length) { x.fillStyle = '#FFB020'; x.font = '800 30px ' + F; x.fillText('BADGES UNLOCKED', 72, y); y += 60; x.font = '56px ' + F; x.fillText(M.badges.slice(0, 10).map((b) => b[1]).join(' '), 72, y); }
-  x.fillStyle = 'rgba(255,255,255,.6)'; x.font = '600 28px ' + F; x.fillText('Train with your recovery', 72, H - 60);
+  x.fillStyle = 'rgba(255,255,255,.6)'; x.font = '600 28px ' + F; x.fillText(IRON_TAG.en, 72, H - 60);
   return cv;
 }
 function recapSheet(ym) {
@@ -156,7 +156,7 @@ async function recapShare() { const ym = UI.recap; if (!ym) return; const M = mo
 const ymOf = (d) => d.slice(0, 7), prevYm = (t) => { const [y, m] = t.split('-').map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`; };
 /* a Home banner during the first week of a month, until the recap is opened */
 function recapBanner() { const t = todayS(); if (+t.slice(8) > 7) return ''; const ym = prevYm(t); if (S.recapSeen === ym) return ''; const M = monthStats(ym); if (!M.sessions) return '';
-  return `<button class="note recapnote" data-a="recap" data-v="${ym}"><b>🎉 Your ${MONTHS[+ym.slice(5) - 1]} recap is ready.</b> ${M.sessions} sessions, ${M.prs.length} records. Tap to see and share ›</button>`; }
+  return `<button class="note recapnote" data-a="recap" data-v="${ym}"><b>🎉 Your ${MONTHS[+ym.slice(5) - 1]} recap is ready.</b> ${M.sessions} sessions, ${M.prs.length} records ›</button>`; }
 
 /* ---------- the Achievements page ---------- */
 function renderAwards() {
@@ -165,9 +165,9 @@ function renderAwards() {
   const recaps = months.map(monthStats).filter((m) => m.sessions || m.ym === ymOf(t)).slice(0, 6);
   const stat = (v, l) => `<div class="stat"><b class="disp num">${v}</b><span>${l}</span></div>`;
   document.getElementById('view').innerHTML = `<h2 class="pagetitle disp">Achievements</h2>
-  <div class="grid2 awstats">${stat(s.sessions, 'sessions')}${stat((s.streak.cur ? '🔥 ' : '') + s.streak.cur + ' wk', `streak · best ${s.streak.best}`)}${stat(s.prs.length, 'personal records')}${stat((s.vol / 1000).toFixed(s.vol < 10000 ? 1 : 0) + ' t', 'lifted in total')}</div>
+  <div class="grid2 awstats">${stat(s.sessions, 'sessions')}${stat(s.streak.cur + ' wk', `streak · best ${s.streak.best}`)}${stat(s.prs.length, 'records')}${stat((s.vol / 1000).toFixed(s.vol < 10000 ? 1 : 0) + ' t', 'lifted')}</div>
   ${weekCard()}
-  <h3 class="hg-sec">Monthly recaps</h3><div class="awrecaps">${recaps.map((m) => `<button class="awrecap" data-a="recap" data-v="${m.ym}"><b>${esc(m.label)}</b><span>${m.sessions} sessions · ${m.prs.length} PRs</span><em>${m.ym === ymOf(t) ? 'So far ›' : 'Open ›'}</em></button>`).join('')}</div>
+  <h3 class="hg-sec">Monthly recaps</h3><div class="awrecaps">${recaps.map((m) => `<button class="awrecap" data-a="recap" data-v="${m.ym}"><b>${esc(m.label)}</b><span>${m.sessions} sessions · ${m.prs.length} PRs</span></button>`).join('')}</div>
   <h3 class="hg-sec">Badges <span class="muted u-fw-600">${got.length} of ${L.length}</span></h3>
   <div class="awgrid">${L.map((b) => `<div class="awb ${b.earned ? 'on' : ''}" title="${esc(b.how)}"><div class="awe">${b.e}</div><b>${esc(b.n)}</b><small>${b.earned ? 'Earned ' + short(b.earned) : esc(b.how)}</small>${b.earned ? '' : `<span class="wkbar"><i style="width:${Math.round(b.v / b.target * 100)}%"></i></span><small class="num">${b.v}/${b.target}</small>`}</div>`).join('')}</div>`;
 }

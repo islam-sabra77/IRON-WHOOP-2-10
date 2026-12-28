@@ -31,8 +31,8 @@ const CM_SHARE=[['train',LA('Workouts, sets and lifts','التمارين وال�
 /* =========================== CLIENT SIDE =========================== */
 function cmJoinSheet(){const v=cmInvite();if(!v)return;UI.cmShare=UI.cmShare||{train:1,whoop:1,body:1,food:1,habits:1};const sh=UI.cmShare;
   openSheet(`<h4 class="disp">${LA('Your coach invited you','دعاك مدربك')}</h4>
-  <p class="muted u-fs-14 u-m-0-0-8">${LA('Joining lets your coach send you training, food and habit plans, and see the progress you choose below, plus your setup answers (goal, schedule, equipment, injuries and health check). Everything is encrypted on your phone; only you and your coach can read it. You decide when to use a plan they send, and you can leave at any time.','الانضمام يتيح لمدربك إرسال خطط التمرين والأكل والعادات، ورؤية التقدم الذي تختاره أدناه، وإجابات الإعداد (الهدف والجدول والمعدات والإصابات والفحص الصحي). كل شيء مشفّر على هاتفك ولا يقرؤه إلا أنت ومدربك. أنت تقرر متى تستخدم الخطة التي يرسلها، ويمكنك المغادرة في أي وقت.')}</p>
-  <label class="fl2">${LA('Share with your coach','شارك مع مدربك')}</label>${CM_SHARE.map(([k,l])=>`<button class="obopt ${sh[k]?'on':''}" data-a="cmsh" data-v="${k}"><b>${sh[k]?'✓ ':''}${l}</b></button>`).join('')}
+  <p class="muted u-fs-14 u-m-0-0-8">${LA('Your coach can send you plans and see what you choose below, plus your setup answers (goal, schedule, equipment, injuries and health check). It is encrypted; only you and your coach can read it. You can leave at any time.','يمكن لمدربك إرسال خطط لك ورؤية ما تختاره أدناه، وإجابات الإعداد (الهدف والجدول والمعدات والإصابات والفحص الصحي). كل شيء مشفّر ولا يقرؤه إلا أنت ومدربك. يمكنك المغادرة في أي وقت.')}</p>
+  <label class="fl2">${LA('Share with your coach','شارك مع مدربك')}</label>${CM_SHARE.map(([k,l])=>tgl(l,sh[k],`data-a="cmsh" data-v="${k}"`)).join('')}
   <button class="cta u-c-ok" data-a="cmjoin">${LA('Join my coach','انضم إلى مدربي')}</button><button class="cta ghost" data-a="cmnojoin">${LA('Not now','ليس الآن')}</button>`)}
 async function cmJoin(){const v=cmInvite();if(!v)return;
   try{const j=await cmApi('POST','',null,{op:'join',id:v.id,inv:v.inv});
@@ -89,7 +89,7 @@ function cmPlanSummary(pkg){const P=pkg&&pkg.plan;if(!P||!P.tpls)return'';const 
   ((pkg.habits||[]).length?`<p class="u-fs-13 u-m-0-0-4"><b>${LA('Habits','العادات')}:</b> ${(pkg.habits||[]).map(h=>esc((h.e||'')+' '+(h.n||''))).join(' · ')}</p>`:'')}
 function cmPlanSheet(){const L=S.coachLink;if(!L||!L.pending)return;const p=L.pending;
   openSheet(`<h4 class="disp">${LA('Plan from your coach','خطة من مدربك')}</h4>${p.note?`<div class="note">${esc(String(p.note).slice(0,600))}</div>`:''}${cmPlanSummary(p)}
-  <p class="muted u-fs-13">${LA('It replaces your sessions from today. Your logs and history stay, and you can go back to your current plan in Coaching.','تحل محل جلساتك من اليوم. تبقى سجلاتك وتاريخك، ويمكنك العودة لخطتك الحالية من التدريب.')}</p>
+  <p class="muted u-fs-13">${LA('It replaces your sessions from today. Your logs stay, and you can go back in Coaching.','تحل محل جلساتك من اليوم. تبقى سجلاتك ويمكنك العودة من التدريب.')}</p>
   <button class="cta u-c-ok" data-a="cmapply">${LA('Use it from today','استخدمها من اليوم')}</button><button class="cta ghost" data-a="close">${LA('Later','لاحقًا')}</button>`)}
 function cmClientSheet(){const L=S.coachLink;
   if(!L){openSheet(`<h4 class="disp">${LA('Coaching','التدريب مع مدرب')}</h4><p class="muted u-fs-14">${LA('To connect with your coach, open the invite link they send you on this phone.','للاتصال بمدربك، افتح رابط الدعوة الذي يرسله لك على هذا الهاتف.')}</p><button class="cta ghost" data-a="cmhub">${LA('Back','رجوع')}</button>`);return}
@@ -98,7 +98,7 @@ function cmClientSheet(){const L=S.coachLink;
   ${L.ended?`<div class="note">${LA('Your coach ended this link. Your current plan stays as it is.','أنهى مدربك هذا الرابط. تبقى خطتك الحالية كما هي.')}</div>`:`<p class="muted u-fs-13">${LA('Connected','متصل')} · ${LA('last update sent','آخر تحديث أُرسل')} ${cmAgo(L.lastPush)}${L.applied?' · '+LA('plan in use from','الخطة مستخدمة منذ')+' '+cmAgo(L.applied):''}</p>`}
   ${L.pending?`<button class="cta u-c-ok" data-a="cmplan">${LA('See the new plan','اعرض الخطة الجديدة')}</button>`:''}
   ${L.note&&!L.pending?`<div class="note">${esc(L.note)}</div>`:''}
-  ${L.ended?'':`<label class="fl2">${LA('What your coach sees','ما يراه مدربك')}</label>${CM_SHARE.map(([k,l])=>`<button class="obopt ${sh[k]?'on':''}" data-a="cmsh2" data-v="${k}"><b>${sh[k]?'✓ ':''}${l}</b></button>`).join('')}<button class="cta ghost" data-a="cmpush">${LA('Send an update now','أرسل تحديثًا الآن')}</button>`}
+  ${L.ended?'':`<label class="fl2">${LA('What your coach sees','ما يراه مدربك')}</label>${CM_SHARE.map(([k,l])=>tgl(l,sh[k],`data-a="cmsh2" data-v="${k}"`)).join('')}<button class="cta ghost" data-a="cmpush">${LA('Send an update now','أرسل تحديثًا الآن')}</button>`}
   ${S.coachPrev?`<button class="cta ghost" data-a="cmundo">${LA('Go back to my previous plan','عُد إلى خطتي السابقة')}</button>`:''}
   <button class="cta ghost" data-a="cmleave">${L.ended?LA('Remove this link','احذف هذا الرابط'):LA('Leave my coach','غادر مدربي')}</button><button class="cta ghost" data-a="close">${LA('Close','إغلاق')}</button>`)}
 
@@ -123,7 +123,7 @@ function cmFlags(c){const f=[];if(c.gone)return[LA('Link ended','انتهى ال
   if(d.plan&&c.planV&&(d.plan.coachV||0)<c.planV)f.push(LA('Hasn’t used your latest plan yet','لم يستخدم خطتك الأخيرة بعد'));
   return f}
 function cmClientsSheet(){const list=cmClients();
-  openSheet(`<h4 class="disp">${LA('My clients','عملائي')}</h4><p class="muted u-fs-13 u-m-0-0-8">${LA('Send each client a private invite link. They choose what to share; you send plans and see their progress.','أرسل لكل عميل رابط دعوة خاصًا. يختار ما يشاركه، وترسل أنت الخطط وترى تقدمه.')}</p>
+  openSheet(`<h4 class="disp">${LA('My clients','عملائي')}</h4>
   ${list.length?`<div class="card">${list.map(c=>{const f=cmFlags(c);return`<div class="cmrow"><span><b>${esc(cmName(c))}</b><br>${f.length?f.map(x=>`<span class="cmflag">${esc(x)}</span>`).join(''):`<span class="cmflag ok">${LA('On track','على المسار')}</span>`}<br><span class="muted u-fs-12_5">${LA('Updated','حُدّث')} ${cmAgo(c.dataAt)}</span></span><button class="mini p" data-a="cmopen" data-v="${c.id}">${LA('Open','افتح')}</button></div>`}).join('')}</div>`:''}
   <label class="fl2">${LA('Client’s name (only on your phone)','اسم العميل (على هاتفك فقط)')}</label><input id="cmlabel" maxlength="40" placeholder="${esc(LA('e.g. Omar','مثلًا عمر'))}" style="width:100%">
   <button class="cta u-c-ok" data-a="cmnew">${LA('Make an invite link','أنشئ رابط دعوة')}</button><button class="cta ghost" data-a="cmrefresh">${LA('Check for updates','تحقق من التحديثات')}</button><button class="cta ghost" data-a="cmhub">${LA('Back','رجوع')}</button>`)}
@@ -185,12 +185,12 @@ async function cmSendPlan(){const st=UI.cm;if(!st)return;const c=cmById(st.cid);
 /* ---------- Coaching hub (More menu) and Home cards ---------- */
 function cmHub(){const L=S.coachLink,n=cmClients().length;
   openSheet(`<h4 class="disp">${LA('Coaching','التدريب مع مدرب')}</h4>
-  <button class="obopt" data-a="cmme"><b>${LA('I have a coach','لدي مدرب')}</b><span>${L?(L.ended?LA('Link ended','انتهى الرابط'):LA('Connected','متصل')):LA('Open your coach’s invite link to connect','افتح رابط دعوة مدربك للاتصال')}</span></button>
-  <button class="obopt" data-a="cmclients"><b>${LA('I coach clients','أدرّب عملاء')}</b><span>${n?LA(`${n} clients`,`${n} عملاء`):LA('Invite clients, send plans, follow progress','ادعُ العملاء، أرسل الخطط، تابع التقدم')}</span></button>
-  <button class="obopt" data-a="coach"><b>${LA('Share a read-only link','شارك رابطًا للقراءة فقط')}</b><span>${LA('A snapshot of your training for anyone you choose','لقطة من تمرينك لمن تختار')}</span></button>
+  <button class="obopt" data-a="cmme"><b>${LA('I have a coach','لدي مدرب')}</b><span>${L?(L.ended?LA('Link ended','انتهى الرابط'):LA('Connected','متصل')):LA('Open their invite link','افتح رابط دعوته')}</span></button>
+  <button class="obopt" data-a="cmclients"><b>${LA('I coach clients','أدرّب عملاء')}</b><span>${n?LA(`${n} clients`,`${n} عملاء`):LA('Invite clients and send plans','ادعُ العملاء وأرسل الخطط')}</span></button>
+  <button class="obopt" data-a="coach"><b>${LA('Share a read-only link','شارك رابطًا للقراءة فقط')}</b><span>${LA('Your last 6 weeks','آخر 6 أسابيع')}</span></button>
   <button class="cta ghost" data-a="close">${LA('Close','إغلاق')}</button>`)}
 function cmCard(){let h='';const L=S.coachLink;
-  if(L&&L.pending)h+=`<section class="card cmcard" aria-label="${esc(LA('Coach','المدرب'))}"><h3 class="disp">${LA('Your coach sent a new plan','أرسل مدربك خطة جديدة')}</h3><p>${LA('Look it over and choose when to start it.','اطّلع عليها واختر متى تبدأ.')}</p><button class="cta u-m-0" data-a="cmplan">${LA('See the plan','اعرض الخطة')}</button></section>`;
+  if(L&&L.pending)h+=`<section class="card cmcard" aria-label="${esc(LA('Coach','المدرب'))}"><h3 class="disp">${LA('Your coach sent a new plan','أرسل مدربك خطة جديدة')}</h3><button class="cta u-m-0" data-a="cmplan">${LA('See the plan','اعرض الخطة')}</button></section>`;
   const need=cmClients().filter(c=>c.joined&&!c.gone&&cmFlags(c).length);
   if(need.length)h+=`<section class="card cmcard" aria-label="${esc(LA('Clients','العملاء'))}"><h3 class="disp">${LA(`${need.length} ${need.length===1?'client needs':'clients need'} a look`,`${need.length} من العملاء بحاجة إلى نظرة`)}</h3><p>${need.slice(0,3).map(c=>esc(cmName(c)+': '+cmFlags(c)[0])).join('<br>')}</p><button class="cta u-m-0" data-a="cmclients">${LA('Open clients','افتح العملاء')}</button></section>`;
   return h}
