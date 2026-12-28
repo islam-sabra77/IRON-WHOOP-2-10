@@ -1482,3 +1482,13 @@ button.sugg.tap{display:flex;align-items:center;gap:8px;width:100%;min-height:44
 #onb .obwrap .obin input{padding:0}
 #onb .obrow .obopt.on span:not(.obtx){color:rgba(255,255,255,.85)}
 #onb .aiplan{border-left:1px solid var(--ln)}#onb .card .cta:not(.ghost){background:var(--upper)}
+/* long lists of days: one line each */
+.opt[data-a="dosched"],.opt.mvcur{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 14px;margin:0 0 6px}
+.opt[data-a="dosched"] b,.opt.mvcur b{flex:none;font-size:14px}
+.opt[data-a="dosched"] span,.opt.mvcur span{text-align:end;line-height:1.2}
+.mvwk{margin:14px 0 6px;font-size:14px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--mu)}
+.chipsrow:has(>:nth-child(4):last-child) .mchip{font-size:12px;white-space:nowrap}
+/* InBody numbers: label over its box, two even columns */
+.ibgrid{gap:8px}
+.ibf{grid-template-columns:1fr 24px;gap:4px 6px;border:0;padding:0}
+.ibf>:first-child{grid-column:1/-1}
