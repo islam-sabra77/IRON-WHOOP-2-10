@@ -1,0 +1,44 @@
+
+Running 39 tests using 2 workers, shard 3 of 4
+
+[1/39] [chromium] › e2e/nutrition.spec.mjs:4:1 › log food by meal from search, a portion, manual entry and recent foods
+[2/39] [chromium] › e2e/mobility.spec.mjs:13:1 › there is a large library of warm-up, mobility and stretching moves, each with its targets
+[3/39] [chromium] › e2e/mobility.spec.mjs:24:1 › warm-up, mobility and stretches follow the muscles the workout uses
+[4/39] [chromium] › e2e/mobility.spec.mjs:42:1 › anterior pelvic tilt is an injury option and brings corrective drills
+[5/39] [chromium] › e2e/nutrition.spec.mjs:29:1 › barcode lookup and meal photo estimates go through the server
+[6/39] [chromium] › e2e/mobility.spec.mjs:58:1 › an injury adds drills for it and removes drills that strain it
+[7/39] [chromium] › e2e/mobility.spec.mjs:71:1 › stretches and mobility drills can be replaced with ones for the same muscles
+[8/39] [chromium] › e2e/nutrition.spec.mjs:47:1 › a one-day meal plan lands near the calorie target and can be logged
+[9/39] [chromium] › e2e/mobility.spec.mjs:88:1 › every exercise, warm-up, mobility drill and stretch has a demo video
+[10/39] [chromium] › e2e/opening.spec.mjs:11:1 › first screen: create an account or sign in, with no way past it without one
+[11/39] [chromium] › e2e/privacy-feedback.spec.mjs:4:1 › feedback is sent to the server
+[12/39] [chromium] › e2e/opening.spec.mjs:57:1 › sign up from the first screen, confirm the email, then carry on to the questions
+[13/39] [chromium] › e2e/privacy-feedback.spec.mjs:17:1 › delete my data wipes the phone and the cloud copy
+[14/39] [chromium] › e2e/opening.spec.mjs:74:1 › the bottom bar can hold the pages you pick, and the rest stay under More
+[15/39] [chromium] › e2e/quickstart.spec.mjs:4:1 › quick start builds a plan in a few taps and the first-week guide appears
+[16/39] [chromium] › e2e/opening.spec.mjs:99:1 › long pages fold into sections that open with a tap and stay the way you left them
+[17/39] [chromium] › e2e/recovery.spec.mjs:4:1 › without a wearable, the morning check-in gives a recovery score that sets the day
+[18/39] [chromium] › e2e/opening.spec.mjs:117:1 › someone already using IRON without an account gets the account screen, and keeps their training
+[19/39] [chromium] › e2e/recovery.spec.mjs:27:1 › Oura readiness flows into the day like WHOOP
+[20/39] [chromium] › e2e/recovery.spec.mjs:41:1 › Settings lists every recovery source
+[21/39] [chromium] › e2e/screens.spec.mjs:8:3 › screens fit a phone (light)
+[22/39] [chromium] › e2e/search.spec.mjs:4:1 › search finds exercises, supplements and settings from the top bar
+[23/39] [chromium] › e2e/screens.spec.mjs:8:3 › screens fit a phone (dark)
+[24/39] [chromium] › e2e/search.spec.mjs:28:1 › settings has a section bar that jumps to each section
+[25/39] [chromium] › e2e/screens.spec.mjs:8:3 › screens fit a phone (arabic)
+[26/39] [chromium] › e2e/skills.spec.mjs:8:1 › every skill move exists with a cue and a demo video
+[27/39] [chromium] › e2e/skills.spec.mjs:15:1 › pick grip and pull-ups in the Plan tab and get a Skills section with loggable moves
+[28/39] [chromium] › e2e/sync-offline.spec.mjs:4:1 › cloud backup restores on a second device and merges edits
+[29/39] [chromium] › e2e/skills.spec.mjs:39:1 › inside-strength mode, time setting and off
+[30/39] [chromium] › e2e/sync-offline.spec.mjs:27:1 › the app opens offline after the first visit
+[31/39] [chromium] › e2e/skills.spec.mjs:52:1 › an injury removes risky skill moves
+[32/39] [chromium] › e2e/skills.spec.mjs:67:1 › the questionnaire asks which skills to improve
+[33/39] [chromium] › e2e/sync-offline.spec.mjs:41:1 › errors are recorded
+[34/39] [chromium] › e2e/timer.spec.mjs:4:1 › timer bar stays still while counting, so taps always land
+[35/39] [chromium] › e2e/tour.spec.mjs:4:1 › a first-time user gets the app tour once, and can step through it
+[36/39] [chromium] › e2e/timer.spec.mjs:24:1 › rest timer schedules a background alert, reschedules on +15 and cancels on stop
+[37/39] [chromium] › e2e/timer.spec.mjs:49:1 › daily reminders are sent to the server with the right times
+[38/39] [chromium] › e2e/tour.spec.mjs:28:1 › Settings has a button that opens the tour, and Show me opens that part of the app
+[39/39] [chromium] › e2e/tour.spec.mjs:44:1 › the tour is in Arabic when the app is
+  39 passed (32.6s)
+e2e exit 0
