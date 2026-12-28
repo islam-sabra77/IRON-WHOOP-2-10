@@ -67,7 +67,7 @@ function obLanding(){
   const on=typeof acctOn==='function'&&acctOn(),gate=!!(UI.ob&&UI.ob.gate),onb=document.getElementById('onb');onb.classList.add('onb-dark');
   onb.innerHTML=`<div class="lp"><div class="lp-glow" aria-hidden="true"></div><div class="lp-glow lp-glow2" aria-hidden="true"></div>
   <div class="lp-head"><img src="img/logo-white.svg" alt="IRON" class="lp-logo"></div>
-  <div class="lp-hero">${gate?`<h1 class="disp lp-title lp-title-xl lp-title-long">${LA('You’re just<br><em>warming up.</em>','هذا مجرد<br><em>إحماء.</em>')}</h1>
+  <div class="lp-hero">${gate?`<h1 class="disp lp-title lp-title-xl lp-title-long">${LA('You’re just<br><em>Warming Up.</em>','هذا مجرد<br><em>إحماء.</em>')}</h1>
     <p class="lp-sub">${LA('Your best lifts are still ahead.','أقوى رفعاتك لم تأتِ بعد.')}</p>`:`<h1 class="disp lp-title lp-title-xl">${LA('Know when<br>to <em>push.</em>','أقصى جهد.<br><em>في الوقت الصح.</em>')}</h1>
     <p class="lp-sub">${LA('Your body sets the pace.<br>IRON builds the plan.','جسمك يحدد الإيقاع.<br>وIRON يبني الخطة.')}</p>`}</div>
   <div class="lp-actions">${on?`<button class="cta lp-primary" data-a="acctsignup">${LA('Create account','إنشاء حساب')}</button><button class="cta lp-second" data-a="acctsignin">${LA('Sign in','تسجيل الدخول')}</button>`
