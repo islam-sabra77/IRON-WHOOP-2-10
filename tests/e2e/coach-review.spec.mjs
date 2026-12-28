@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { openApp, noErrors, liftingDay } from './helpers.mjs';
+// the background worker can let a request slip past the fake AI answers, so it stays off here
+test.use({ serviceWorkers: 'block' });
 
 // logs one set on the first lifting day and returns that week's start
 async function logWeek(page) {
