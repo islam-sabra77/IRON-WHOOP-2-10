@@ -101,7 +101,7 @@ function obFinish(){
   if(a.habits==='empty')S.habits=[];
   if(a.habits==='starter')S.habits=[{id:'h1',n:'Drink 3 L of water',e:'💧',c:'#00A3FF'},{id:'h2',n:'8,000+ steps',e:'👟',c:'#FF6A13',link:{k:'steps',t:8000}},{id:'h3',n:'Sleep 7h or more',e:'🌙',c:'#7B4DFF',link:{k:'sleep',t:7}}];
   if(typeof obFinishExtra==='function')obFinishExtra(a,P);
-  save();location.reload();
+  save();if(UI.ob.useAI&&UI.ob.ai)location.reload();else planReload(P.map,P.tpls);/* an AI plan already had its moment while it was built */
 }
 function restorePlan(){const b=S.planBackup;if(!b)return;S.map=b.map;S.start=b.start;S.end=b.end;S.moves=b.moves||{};S.ext=b.ext||[];S.prof=b.prof||null;delete S.planBackup;save();location.reload()}
 

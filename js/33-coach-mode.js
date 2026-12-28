@@ -231,7 +231,7 @@ document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if
   else if(a==='cmremove'){const c=cmById(v);if(!c||!confirm(LA('Remove this client? Their link ends for both of you.','حذف هذا العميل؟ ينتهي الرابط لكما معًا.')))return;cmApi('DELETE','id='+c.id,c.tok).catch(()=>{});S.coachClients=cmClients().filter(x=>x.id!==v);save();UI.cmc=null;cmClientsSheet()}
   else if(a==='cmedit')cmEditStart(v);
   else if(a==='cmrules'&&UI.cm){const c=cmById(UI.cm.cid),b=cmBase(c);UI.cm.pkg.plan=b.plan;UI.cm.pkg.keys=b.keys;UI.cm.pkg.sc=b.sc;cmEditor()}
-  else if(a==='cmai')cmAiBuild();
+  else if(a==='cmai'){const st=UI.cm,P=st&&buildPlan(cmAns(cmById(st.cid)));if(st)planAiScene(cmAiBuild,P.map,P.tpls,()=>UI.cm===st&&!st.err?st.pkg.plan.tpls:null,true)}
   else if(a==='cmnmode'&&UI.cm){UI.cm.pkg.nplan.mode=v;cmEditor()}
   else if((a==='cmswap'||a==='cmdel')&&UI.cm){const c=cmById(UI.cm.cid),t=UI.cm.pkg.plan.tpls[el.dataset.k],b=t&&t.blocks[+el.dataset.b];if(!b)return;const i=+el.dataset.i;
     if(a==='cmdel'){b.i.splice(i,1);if(!b.i.length)t.blocks.splice(+el.dataset.b,1)}

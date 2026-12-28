@@ -155,5 +155,5 @@ function obFinishExtra(a,P){inBool(inFill(a));const o=UI.ob||{};
   if(a.habits==='starter'&&(a.habWish||[]).length){const add=(a.habWish||[]).filter(k=>!['water','steps','sleep'].includes(k)).slice(0,2).map((k,i)=>({id:'hw'+Date.now()+i,n:LA(...(IN_HABITS.find(x=>x[0]===k)||[k,k,k]).slice(1)),e:{protein:'🍗',veg:'🥗',sugar:'🍬',screen:'📵',stretch:'🧘'}[k]||'✅',c:HAB_COLORS[(i+3)%HAB_COLORS.length]}));S.habits=(S.habits||[]).concat(add)}}
 
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;
-  if(a==='aiplan'&&UI.ob)aiPlanBuild();
+  if(a==='aiplan'&&UI.ob){const o=UI.ob,P=buildPlan(inBool(inFill(o.a)));planAiScene(aiPlanBuild,P.map,P.tpls,()=>UI.ob===o&&o.ai&&!o.aiErr?o.ai.tpls:null)}
   else if(a==='aiuse'&&UI.ob){UI.ob.useAI=el.dataset.v==='1';drawOb()}});

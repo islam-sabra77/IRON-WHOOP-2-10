@@ -632,6 +632,44 @@ html[dir="rtl"] .backlink svg{transform:scaleX(-1)}
 @keyframes inmsg{0%,100%{opacity:0}15%,80%{opacity:1}}
 @keyframes inlast{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.in-glow,.in-l,.in-r,.in-kb,.in-band,.in-tag,.in-track i,.in-m1,.in-m2{animation:none}.in-m1,.in-m2{display:none}.in-m3{animation:none;opacity:1}}
+/* ---------- a plan being built: the intro's kettlebell over the person's own week (.pb-ai waits for the AI, .go = finished) ---------- */
+.pb-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:26px;width:min(76vw,300px)}
+.pb-kb{position:relative;width:112px}.pb-kb svg{display:block;width:100%;height:auto;overflow:visible}
+.pb-ring{position:absolute;left:50%;bottom:-8px;width:190px;height:26px;margin-left:-95px;border-radius:50%;border:2px solid #7F9BFF;opacity:0;animation:pbring .7s ease-out .5s}
+.pb-band{transform-box:fill-box;transform-origin:left center;animation:inbar 1.3s cubic-bezier(.4,0,.3,1) .6s both}[dir="rtl"] .pb-band{transform-origin:right center}
+.pb-week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;width:100%}
+.pb-d span{display:block;margin-top:9px;font-size:13px;font-weight:750;line-height:1.3;text-align:center;color:#C9CCF2;animation:infade .4s ease calc(.55s + var(--c)*.09s) both}.pb-d.off span{color:#7378B0}
+.pb-s{height:96px;display:flex;flex-direction:column-reverse;gap:5px;align-items:stretch}
+.pb-s i{flex:none;height:11px;border-radius:5px;background:#2F5BFF;animation:pbdrop .42s cubic-bezier(.3,0,.3,1) calc(.6s + var(--c)*.12s + var(--r)*.09s) both}
+.pb-d.off i{height:5px;width:5px;border-radius:50%;margin:3px auto;background:#4A4F8C}
+.pb-tx{display:grid;justify-items:center;align-items:center;min-height:62px;text-align:center}.pb-tx>*{grid-area:1/1}
+.pb-m{font-size:17px;font-weight:650;color:#C9CCF2;animation:infade .45s ease .5s both}
+.pb-h{font-size:clamp(46px,14vw,58px);color:#fff;opacity:0;white-space:nowrap}.pb-h em{font-style:normal;color:#FF6A13}[dir="rtl"] .pb-h{font-size:clamp(34px,10.5vw,44px);letter-spacing:0;line-height:1.3}
+.pb:not(.pb-ai){--go:1.95s}.pb.go{--go:0s}
+.pb:not(.pb-ai) .pb-d:not(.off) i{animation:pbdrop .42s cubic-bezier(.3,0,.3,1) calc(.6s + var(--c)*.12s + var(--r)*.09s) both,pbgo .4s ease-out calc(var(--go) + var(--c)*.07s) forwards}
+.pb.go .pb-d:not(.off) i{animation:pbgo .4s ease-out calc(var(--c)*.07s) both}.pb.go .pb-d.off i,.pb.go .pb-d span{animation:none}
+.pb .lg{--o:#8FA8FF}
+.pb:not(.pb-ai) .pb-kb,.pb.go .pb-kb{animation:pbpop .45s ease-out var(--go)}
+.pb:not(.pb-ai) .pb-m{animation:infade .45s ease .5s both,pbgone .25s ease var(--go) forwards}.pb.go .pb-m{animation:pbgone .25s ease both}
+.pb:not(.pb-ai) .pb-h,.pb.go .pb-h{animation:pbhead .5s cubic-bezier(.2,1.3,.4,1) calc(var(--go) + .1s) both}
+.pb-ai{z-index:90;outline:0;animation:infadeonly .25s ease}.pb-cover{animation:infadeonly .2s ease}
+.pb-ai .pb-sw{transform-origin:50% 10%;animation:pbswing 2.4s ease-in-out 1s infinite}
+.pb-ai .pb-band{animation:pbsweep 2.4s cubic-bezier(.5,0,.5,1) .8s infinite both}.pb-ai.go .pb-band{animation:inbar .3s ease both}
+.pb-ai .pb-d:not(.off) i{animation:pbdrop .42s cubic-bezier(.3,0,.3,1) calc(.6s + var(--c)*.12s + var(--r)*.09s) both,pbwave 2.4s ease-in-out calc(2.2s + var(--c)*.16s + var(--r)*.07s) infinite}
+.pb-ai:not(.go) .pb-m.in{animation:infade .45s ease both}
+.pb-back{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 40px);min-width:120px;min-height:44px;border:0;background:none;color:#A5AAD8;font:inherit;font-size:15px;font-weight:700;cursor:pointer;animation:infadeonly .5s ease 4s both}.pb.go .pb-back{visibility:hidden}
+@keyframes infadeonly{from{opacity:0}to{opacity:1}}
+@keyframes pbring{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+@keyframes pbdrop{0%{transform:translateY(-54px);opacity:0}70%{transform:translateY(2px);opacity:1}100%{transform:none;opacity:1}}
+@keyframes pbgo{0%{transform:none}45%{transform:scale(1.14,1.25);background:#fff}100%{transform:none;background:var(--o,#FF6A13)}}
+@keyframes pbpop{0%,100%{transform:none}40%{transform:translateY(-9px) scale(1.06)}}
+@keyframes pbgone{from{opacity:1}to{opacity:0}}
+@keyframes pbhead{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:none}}
+@keyframes pbswing{0%,100%{transform:none}25%{transform:rotate(13deg)}75%{transform:rotate(-13deg)}}
+@keyframes pbsweep{0%{transform:scaleX(0)}50%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+@keyframes pbwave{0%,45%,100%{transform:none;background:#2F5BFF}20%{transform:translateY(-4px);background:#7F9BFF}}
+/* reduced motion: the finished picture, still */
+@media (prefers-reduced-motion:reduce){.pb *,.pb.pb-ai,.pb.pb-cover{animation:none!important;transition:none!important}.pb:not(.pb-ai) .pb-d:not(.off) i,.pb.go .pb-d:not(.off) i{background:var(--o,#FF6A13)}.pb:not(.pb-ai) .pb-h,.pb.go .pb-h{opacity:1}.pb:not(.pb-ai) .pb-m,.pb.go .pb-m{opacity:0}}
 /* ---------- Home ---------- */
 .hg-hero{background:#191A4A;color:#EEF0FF;margin:-6px -14px 14px;padding:10px 14px 20px;border-radius:0 0 30px 30px}
 .hg-date{margin:0;font-size:14px;color:#A5AAD8}.hg-hi{margin:2px 0 12px;font-size:34px;line-height:1;color:#fff}
