@@ -55,3 +55,17 @@ test('a Yellow day you set yourself is explained in Arabic', async ({ page }) =>
   await expect(page.locator('.whyline').first()).toContainText('يوم أصفر');
   noErrors(page);
 });
+
+test('Arabic: dates, the menu and the first-week guide, whose bar shows progress', async ({ page }) => {
+  await openApp(page);
+  await toArabic(page);
+  await expect(page.locator('#tabs [data-v="more"]')).toContainText('المزيد');
+  await expect(page.locator('.hg-date')).toHaveText(/^(الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة|السبت)، \d{1,2} [\u0600-\u06FF]+$/);
+  const bar = await page.evaluate(async () => {
+    const d = document.createElement('div'); document.getElementById('view').append(d); d.innerHTML = fwCard(); await new Promise((r) => setTimeout(r, 50));
+    const i = d.querySelector('.hbar i'); return { color: getComputedStyle(i).backgroundColor, text: d.textContent };
+  });
+  expect(bar.color).not.toBe('rgba(0, 0, 0, 0)');
+  expect(bar.text).toContain('خذ جولة في التطبيق'); expect(bar.text).not.toMatch(/Take the|Turn on|Finish/);
+  noErrors(page);
+});
