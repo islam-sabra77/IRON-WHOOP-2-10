@@ -1492,3 +1492,6 @@ button.sugg.tap{display:flex;align-items:center;gap:8px;width:100%;min-height:44
 .ibgrid{gap:8px}
 .ibf{grid-template-columns:1fr 24px;gap:4px 6px;border:0;padding:0}
 .ibf>:first-child{grid-column:1/-1}
+/* goals: remove and fold buttons share one size */
+.goal .ctop .mini{position:relative;flex:0 0 32px;width:32px;height:32px;min-height:32px;padding:0;border-radius:10px}
+.goal .ctop .mini::after{content:"";position:absolute;inset:-6px}
