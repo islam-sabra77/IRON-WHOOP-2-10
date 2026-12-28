@@ -8,7 +8,7 @@
 let INST_EVT = null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); INST_EVT = e; });
 window.addEventListener('appinstalled', () => { INST_EVT = null; S.inst = Object.assign({}, S.inst, { done: Date.now() }); save(); if (UI.tab === 'home') rerender(); });
-function instStandalone() { return !!((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone); }
+function instStandalone() { return NATIVE || !!((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone); }
 function instKind() {
   const ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   if (ios) return /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua) ? 'ios-other' : 'ios';

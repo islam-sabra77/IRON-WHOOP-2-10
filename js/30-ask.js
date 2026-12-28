@@ -32,7 +32,7 @@ function askOpen(){
   <div id="asklog" class="asklog">${askLogHtml()}</div>
   <textarea id="askin" aria-label="${esc(LA('Your question','سؤالك'))}" maxlength="500" rows="2" placeholder="${esc(LA('Why did my squat stall?','لماذا توقف تقدم السكوات؟'))}"></textarea>
   ${aiuHintHTML()}
-  <button class="cta u-c-upper" data-a="askgo">${S.askOk?'Ask':'Agree and ask'}</button>
+  <button class="cta u-c-upper" data-a="askgo">Ask</button>
   <p class="muted airfoot">Sends your question, this chat’s last three questions and answers, and your training numbers (sessions, lifts, recovery, sleep, weight, nutrition totals and active injury areas) to Anthropic’s Claude. Your name, notes and photos are never sent, and IRON’s server stores nothing. The chat stays on this phone.</p>
   <button class="cta ghost" data-a="close">Close</button>`)}
 function askRedraw(){const el=document.getElementById('asklog');if(el){el.innerHTML=askLogHtml();el.scrollTop=el.scrollHeight;if(typeof localizeNode==='function')localizeNode(el)}}
@@ -40,15 +40,15 @@ async function askGo(q){
   q=String(q||'').trim();if(UI.ask&&UI.ask.busy)return;
   if(q.length<2){toast('Type a question first');return}
   if(!navigator.onLine){toast('You’re offline. Connect to ask your coach.');return}
-  S.askOk=1;UI.ask={busy:1,q,err:''};askRedraw();
+  UI.ask={busy:1,q,err:''};askRedraw();
   const inp=document.getElementById('askin');if(inp)inp.value='';
   const btn=document.querySelector('#panel [data-a="askgo"]');if(btn)btn.textContent='Ask';
   let err='';
   try{const history=askLog().slice(-3).map(x=>({q:x.q.slice(0,500),a:x.a.slice(0,2000)}));
-    const r=await fetch('/api/ask',{method:'POST',headers:aiHeaders(),body:JSON.stringify({question:q.slice(0,500),context:askContext(),history})});
+    const r=await aiFetch('/api/ask',{method:'POST',headers:aiHeaders(),body:JSON.stringify({question:q.slice(0,500),context:askContext(),history})});
     const j=await r.json().catch(()=>({}));aiuNote(j);
     if(r.ok&&j.answer){askLog().push({q,a:String(j.answer),at:Date.now()});if(askLog().length>ASK_KEEP)S.askLog=askLog().slice(-ASK_KEEP);save()}
-    else err=j.error==='allowance'?'':ASK_ERR[j.error]||'Couldn’t get an answer. Try again in a minute.'}
+    else err=j.error==='allowance'?'':j.error==='consent'?aiNoMsg():ASK_ERR[j.error]||'Couldn’t get an answer. Try again in a minute.'}
   catch(e){err='Couldn’t reach the coach. Check your connection and try again.'}
   UI.ask={busy:0,err};askRedraw()}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a="ask"],[data-a="askgo"],[data-a="askidea"],[data-a="askclear"]');if(!el)return;

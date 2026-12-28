@@ -80,6 +80,8 @@ function aiuSheet() {
   aiuFetch();
 }
 /* ---------- Coming soon: what free accounts see in place of AI ---------- */
+/* the iPhone app can leave out AI entirely until it is ready to sell (NAPP.hideSoon) */
+const aiHidden = () => NATIVE && NAPP.hideSoon && !aiOn();
 const AI_SOON = () => LA('Coming soon', 'قريبًا');
 const aiSoonLine = () => LA('Coming soon with IRON’s paid plan.', 'قريبًا مع خطة IRON المدفوعة.');
 const aiSoonPill = () => `<span class="pill aisoon">${esc(AI_SOON())}</span>`;

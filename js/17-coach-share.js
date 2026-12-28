@@ -14,7 +14,7 @@ async function coachCreate(days){
   const key=crypto.getRandomValues(new Uint8Array(32)),ck=await crypto.subtle.importKey('raw',key,'AES-GCM',false,['encrypt']);
   const enc=await sealState(coachSnapshot(),ck);const r=await fetch('/api/share',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enc,days})});
   if(!r.ok)throw new Error('share '+r.status);const j=await r.json();
-  const url=location.origin+location.pathname.replace(/[^/]*$/,'')+'share.html#'+j.id+'.'+u82hex(key);
+  const url=(NATIVE?SITE+'/':location.origin+location.pathname.replace(/[^/]*$/,''))+'share.html#'+j.id+'.'+u82hex(key);
   S.coach={id:j.id,del:j.del,exp:j.exp,url};save();return url}
 function coachSheet(){const c=S.coach&&S.coach.exp>Date.now()?S.coach:null;
   openSheet(`<h4 class="disp">Share with a coach</h4><p class="muted u-fs-14 u-m-0-0-8">${LA('A private, read-only page with your last 6 weeks: sessions, lifts, WHOOP recovery, body weight and active injuries. Encrypted; only people with the link can open it.','صفحة خاصة للقراءة فقط لآخر 6 أسابيع: الجلسات والأوزان وتعافي WHOOP ووزن الجسم والإصابات النشطة. مشفّرة ولا يفتحها إلا من لديه الرابط.')}</p>

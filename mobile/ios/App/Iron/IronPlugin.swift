@@ -1,0 +1,310 @@
+import UIKit
+import Capacitor
+import AuthenticationServices
+import SafariServices
+import UserNotifications
+
+/// What IRON's screens ask of the phone. The other side of this is js/00-native.js.
+@objc(IronPlugin)
+public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "IronPlugin"
+    public let jsName = "IronNative"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "request", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "alertsStatus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "alertsAsk", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "alertsSet", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "alertsClear", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "signIn", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "passkeyCreate", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "passkeyGet", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "awake", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "theme", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "share", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "phoneSettings", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "scan", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "takeLink", returnType: CAPPluginReturnPromise)
+    ]
+
+    private let alerts = IronAlerts()
+    private var session: ASWebAuthenticationSession?
+    private var passkey: IronPasskey?
+    private var scanner: AnyObject?
+    private lazy var http: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral // no cookies, no cache on disk
+        configuration.waitsForConnectivity = false
+        return URLSession(configuration: configuration)
+    }()
+
+    override public func load() {
+        bridge?.notificationRouter.localNotificationHandler = alerts
+        NotificationCenter.default.addObserver(forName: IronLinks.opened, object: nil, queue: .main) { [weak self] _ in
+            self?.bridge?.triggerWindowJSEvent(eventName: "ironlink")
+        }
+    }
+
+    // MARK: IRON's server
+
+    /// Only IRON's own server, and in test builds a server on this machine.
+    private func isIron(_ url: URL) -> Bool {
+        if url.scheme == "https" && url.host == "trainiron.com" { return true }
+        #if DEBUG
+        if url.host == "localhost" || url.host == "127.0.0.1" { return true }
+        #endif
+        return false
+    }
+
+    @objc func request(_ call: CAPPluginCall) {
+        guard let text = call.getString("url"), let url = URL(string: text), isIron(url) else {
+            call.reject("address not allowed", "BAD_ADDRESS")
+            return
+        }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 150)
+        request.httpMethod = call.getString("method") ?? "GET"
+        for (name, value) in call.getObject("headers") ?? [:] {
+            if let value = value as? String { request.setValue(value, forHTTPHeaderField: name) }
+        }
+        if let body = call.getString("body") { request.httpBody = Data(body.utf8) }
+        DispatchQueue.main.async {
+            // a backup or a saved change finishes even when the app is closed right after
+            var background = UIBackgroundTaskIdentifier.invalid
+            let done = {
+                if background != .invalid { UIApplication.shared.endBackgroundTask(background) }
+                background = .invalid
+            }
+            background = UIApplication.shared.beginBackgroundTask(expirationHandler: done)
+            self.http.dataTask(with: request) { data, response, error in
+                defer { DispatchQueue.main.async(execute: done) }
+                guard let response = response as? HTTPURLResponse else {
+                    call.reject(error?.localizedDescription ?? "no answer", "NETWORK")
+                    return
+                }
+                var headers = JSObject()
+                for (name, value) in response.allHeaderFields {
+                    if let name = name as? String, let value = value as? String { headers[name.lowercased()] = value }
+                }
+                call.resolve([
+                    "status": response.statusCode,
+                    "headers": headers,
+                    "body": String(decoding: data ?? Data(), as: UTF8.self)
+                ])
+            }.resume()
+        }
+    }
+
+    // MARK: Alerts, set on the phone itself
+
+    @objc func alertsStatus(_ call: CAPPluginCall) {
+        alerts.status { state in
+            self.alerts.waiting { call.resolve(["state": state, "waiting": $0]) }
+        }
+    }
+
+    @objc func alertsAsk(_ call: CAPPluginCall) {
+        alerts.ask { call.resolve(["state": $0]) }
+    }
+
+    @objc func alertsSet(_ call: CAPPluginCall) {
+        guard let group = IronAlerts.Group(rawValue: call.getString("group") ?? "") else {
+            call.reject("unknown group")
+            return
+        }
+        let items: [IronAlerts.Item] = (call.getArray("items") ?? []).compactMap { value in
+            guard let item = value as? JSObject, let at = (item["at"] as? NSNumber)?.doubleValue else { return nil }
+            return IronAlerts.Item(at: Date(timeIntervalSince1970: at / 1000),
+                                   title: item["title"] as? String ?? "IRON", body: item["body"] as? String ?? "")
+        }
+        alerts.set(group, items) { call.resolve(["count": $0]) }
+    }
+
+    @objc func alertsClear(_ call: CAPPluginCall) {
+        alerts.clear()
+        call.resolve()
+    }
+
+    // MARK: WHOOP and Oura sign-in
+
+    @objc func signIn(_ call: CAPPluginCall) {
+        guard let text = call.getString("url"), let url = URL(string: text), isIron(url),
+              let scheme = call.getString("scheme") else {
+            call.reject("address not allowed", "BAD_ADDRESS")
+            return
+        }
+        DispatchQueue.main.async {
+            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { [weak self] back, _ in
+                self?.session = nil
+                if let back { call.resolve(["url": back.absoluteString]) } else { call.reject("closed", "CANCELED") }
+            }
+            session.presentationContextProvider = self
+            self.session = session
+            if !session.start() {
+                self.session = nil
+                call.reject("could not open", "UNAVAILABLE")
+            }
+        }
+    }
+
+    // MARK: Passkeys
+
+    @objc func passkeyCreate(_ call: CAPPluginCall) { runPasskey(call, creating: true) }
+    @objc func passkeyGet(_ call: CAPPluginCall) { runPasskey(call, creating: false) }
+
+    private func runPasskey(_ call: CAPPluginCall, creating: Bool) {
+        guard let rp = call.getString("rpId"), let challenge = Data(base64url: call.getString("challenge")) else {
+            call.reject("bad request")
+            return
+        }
+        let salt = Data(base64Encoded: call.getString("salt") ?? "")
+        let user = Data(base64url: call.getString("userId"))
+        DispatchQueue.main.async {
+            let passkey = IronPasskey(window: self.bridge?.viewController?.view.window) { [weak self] result in
+                self?.passkey = nil
+                switch result {
+                case .success(let answer): call.resolve(answer)
+                case .failure(let error):
+                    let closed = (error as? ASAuthorizationError)?.code == .canceled
+                    call.reject(error.localizedDescription, closed ? "CANCELED" : "PASSKEY")
+                }
+            }
+            self.passkey = passkey
+            if creating {
+                passkey.create(rp: rp, challenge: challenge, user: user ?? Data(),
+                               name: call.getString("userName") ?? "IRON", salt: salt)
+            } else {
+                passkey.get(rp: rp, challenge: challenge, salt: salt)
+            }
+        }
+    }
+
+    // MARK: Small things
+
+    @objc func haptic(_ call: CAPPluginCall) {
+        let kind = call.getString("kind")
+        DispatchQueue.main.async {
+            switch kind {
+            case "success": UINotificationFeedbackGenerator().notificationOccurred(.success)
+            case "medium": UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            default: UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            }
+            call.resolve()
+        }
+    }
+
+    @objc func awake(_ call: CAPPluginCall) {
+        let on = call.getBool("on") ?? false
+        DispatchQueue.main.async {
+            UIApplication.shared.isIdleTimerDisabled = on
+            call.resolve()
+        }
+    }
+
+    /// IRON's own light or dark choice also applies to the phone's sheets and the status bar.
+    @objc func theme(_ call: CAPPluginCall) {
+        let mode = call.getString("mode"), bar = call.getString("bar")
+        DispatchQueue.main.async {
+            let style: UIUserInterfaceStyle = mode == "dark" ? .dark : mode == "light" ? .light : .unspecified
+            let controller = self.bridge?.viewController as? CAPBridgeViewController
+            controller?.view.window?.overrideUserInterfaceStyle = style
+            controller?.setStatusBarStyle(bar == "light" ? .lightContent : .default)
+            call.resolve()
+        }
+    }
+
+    @objc func share(_ call: CAPPluginCall) {
+        var items: [Any] = []
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("share-" + UUID().uuidString)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for case let file as JSObject in call.getArray("files") ?? [] {
+            guard let data = Data(base64Encoded: file["data"] as? String ?? "") else { continue }
+            let name = ((file["name"] as? String ?? "iron") as NSString).lastPathComponent
+            let url = folder.appendingPathComponent(name)
+            if (try? data.write(to: url)) != nil { items.append(url) }
+        }
+        if let text = call.getString("text"), !text.isEmpty { items.append(text) }
+        if let link = call.getString("url"), let url = URL(string: link), !link.isEmpty { items.append(url) }
+        guard !items.isEmpty else {
+            call.reject("nothing to share")
+            return
+        }
+        DispatchQueue.main.async {
+            let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+            sheet.completionWithItemsHandler = { _, done, _, _ in
+                try? FileManager.default.removeItem(at: folder)
+                call.resolve(["done": done])
+            }
+            self.present(sheet)
+        }
+    }
+
+    /// IRON's own pages open inside the app; everything else (YouTube, mail) opens where it belongs.
+    @objc func open(_ call: CAPPluginCall) {
+        guard let text = call.getString("url"), let url = URL(string: text),
+              ["https", "http", "mailto", "tel"].contains(url.scheme ?? "") else {
+            call.reject("address not allowed", "BAD_ADDRESS")
+            return
+        }
+        DispatchQueue.main.async {
+            if self.isIron(url) {
+                self.present(SFSafariViewController(url: url))
+            } else {
+                UIApplication.shared.open(url)
+            }
+            call.resolve()
+        }
+    }
+
+    @objc func phoneSettings(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
+            call.resolve()
+        }
+    }
+
+    @objc func scan(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard IronScanner.available else {
+                call.reject("no scanner", "UNAVAILABLE")
+                return
+            }
+            let scanner = IronScanner { [weak self] code in
+                self?.scanner = nil
+                call.resolve(code.map { ["code": $0] } ?? [:])
+            }
+            self.scanner = scanner
+            self.present(scanner.controller)
+        }
+    }
+
+    @objc func takeLink(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { call.resolve(["url": IronLinks.shared.take() ?? ""]) }
+    }
+
+    private func present(_ controller: UIViewController) {
+        var top = bridge?.viewController
+        while let next = top?.presentedViewController { top = next }
+        top?.present(controller, animated: true)
+    }
+}
+
+extension IronPlugin: ASWebAuthenticationPresentationContextProviding {
+    public func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        bridge?.viewController?.view.window ?? ASPresentationAnchor()
+    }
+}
+
+extension Data {
+    /// base64url, as passkey requests use it
+    init?(base64url text: String?) {
+        guard var s = text else { return nil }
+        s = s.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        s += String(repeating: "=", count: (4 - s.count % 4) % 4)
+        self.init(base64Encoded: s)
+    }
+
+    var base64url: String {
+        base64EncodedString().replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+    }
+}

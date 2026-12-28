@@ -46,8 +46,8 @@ function drawPlates(){
 }
 /* keep the screen on during a session, and alert when rest ends even if the app is in the background */
 let WAKE=null;
-async function wakeOn(){if(!prefs().wake||!('wakeLock' in navigator)||document.hidden)return;try{if(!WAKE){WAKE=await navigator.wakeLock.request('screen');WAKE.addEventListener('release',()=>{WAKE=null})}}catch(e){}}
-function wakeOff(){try{WAKE&&WAKE.release()}catch(e){}WAKE=null}
+async function wakeOn(){if(NATIVE){nQuiet('awake',{on:!!prefs().wake});return}if(!prefs().wake||!('wakeLock' in navigator)||document.hidden)return;try{if(!WAKE){WAKE=await navigator.wakeLock.request('screen');WAKE.addEventListener('release',()=>{WAKE=null})}}catch(e){}}
+function wakeOff(){if(NATIVE)nQuiet('awake',{on:false});try{WAKE&&WAKE.release()}catch(e){}WAKE=null}
 function askAlerts(){if(typeof pushSub==='function'&&prefs().alerts&&pushSupported()){pushSub(true)}if(prefs().alerts&&'Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission()}catch(e){}}}
 function restAlert(title,body){if(!prefs().alerts||(TM&&TM.pushOk))return;try{if('Notification' in window&&Notification.permission==='granted'){if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(title,{body,tag:'iron-rest',renotify:true,vibrate:[200,100,200],icon:'icon-512.png'}));else new Notification(title,{body,tag:'iron-rest'})}}catch(e){}}
 let BGT=null;
@@ -198,7 +198,7 @@ document.addEventListener('click',ev=>{
   case'wmet':UI.wmet=el.dataset.v;renderWhoop();break;
   case'wrange':UI.wrange=+el.dataset.v;renderWhoop();break;
   case'wdemo':UI.wdemo=!UI.wdemo;UI.wday=null;rerender();break;
-  case'wconnect':S.whoop.pending=Date.now();save();location.href='/api/whoop-login?k='+wKey();break;
+  case'wconnect':S.whoop.pending=Date.now();save();if(NATIVE){nSignIn('/api/whoop-login?k='+wKey()).then(q=>{if(!q||q.get('whoop')!=='connected'){S.whoop.pending=0;save();if(q)toast(LA('WHOOP connection failed. Try again.','تعذّر ربط WHOOP. حاول مجددًا.'));return}S.whoop.last=0;whoopSync(true)});break}location.href='/api/whoop-login?k='+wKey();break;
   case'wdisconnect':(async()=>{try{await fetch('/api/whoop-logout',{method:'POST',headers:{'x-iron-key':S.whoop.key||''}})}catch(e){}S.whoop.connected=false;S.whoop.key='';save();closeSheet();rerender();toast('WHOOP disconnected')})();break;
   case'wauto':S.whoop.auto=!S.whoop.auto;save();rerender();settingsSheet();break;
   case'mob':{const on=!isChk(d,k);setChk(d,k,on);markStart(d);save();delete UI.exo[k];if(!checkComplete(d))rerender();break}

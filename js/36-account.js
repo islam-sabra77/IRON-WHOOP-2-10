@@ -73,6 +73,7 @@ function acctSheet(view) {
   let h = '';
   if (v === 'me') {
     h = `<div class="note u-c-ok"><b>${esc(LA('Signed in as', 'مسجّل باسم'))} ${esc(a.username)}</b><br>${esc(a.email || '')}</div>
+    ${pkSupported() && !(S.sync && S.sync.pk) ? `<button class="cta ghost" data-a="pkreg">${esc(LA('Add a passkey', 'إضافة مفتاح مرور'))}</button>` : ''}
     <button class="cta ghost" data-a="acctview" data-v="pw">${esc(LA('Change password', 'تغيير كلمة المرور'))}</button>
     <button class="cta ghost" data-a="acctout">${esc(LA('Sign out on this phone', 'تسجيل الخروج من هذا الهاتف'))}</button>
     <button class="cta ghost u-tc-bad" data-a="acctview" data-v="del">${esc(LA('Delete my account', 'حذف حسابي'))}</button>`;
@@ -214,7 +215,7 @@ async function acctSignOut() {
 }
 /* No guests: someone using IRON without an account, while accounts are switched on, is asked to create one or sign in.
    Only while online (sign-up needs the server), so nobody is locked out of their training offline. */
-function acctGateNeeded() { return acctOn() && !acct() && !UI.fresh && navigator.onLine && location.protocol !== 'file:'; }
+function acctGateNeeded() { return !(NATIVE && NAPP.guests) && acctOn() && !acct() && !UI.fresh && navigator.onLine && location.protocol !== 'file:'; }
 function acctGate() {
   if (UI.ob || !acctGateNeeded() || typeof openOnboarding !== 'function') return;
   openOnboarding(); UI.ob.gate = true; UI.ob.land = true; drawOb();

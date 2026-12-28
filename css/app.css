@@ -1499,3 +1499,11 @@ button.sugg.tap{display:flex;align-items:center;gap:8px;width:100%;min-height:44
 .dchip.today::after{top:-3px;left:50%;right:auto;margin-left:-3px}.dchip.done .bar{width:18px;height:4px}
 /* workout note: arrow stays on the line */
 .wkchip{font-size:14px;text-wrap:balance}
+/* permission for AI: one question, above everything else */
+.aiperm{position:fixed;inset:0;z-index:95;display:flex;align-items:flex-end;justify-content:center;background:rgba(14,15,46,.55);padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.aipermbox{width:100%;max-width:480px;background:var(--sf);color:var(--ink);border-radius:24px;padding:20px 18px;max-height:86vh;overflow:auto}
+.aipermbox h4{font-size:24px;margin:0 0 8px}
+.aipermbox a{color:var(--upper);font-weight:700}
+.lp-guest{display:block!important;margin:0 auto;min-height:44px;line-height:44px;color:#E6E8FF!important;font-size:16px}
+/* in the iPhone app a long press never selects buttons or shows the link preview */
+.native button,.native a,.native .tabs{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}

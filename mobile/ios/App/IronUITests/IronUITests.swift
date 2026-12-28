@@ -1,0 +1,58 @@
+import XCTest
+
+/// Drives the real app on a simulated iPhone. mobile/test/sim.js runs inside the app and does what a person would;
+/// this side takes a picture at each stop and answers Apple's own dialogs, which only a finger can.
+final class IronUITests: XCTestCase {
+    func testIronAsAPersonUsesIt() throws {
+        continueAfterFailure = false
+        let env = ProcessInfo.processInfo.environment
+        let app = XCUIApplication(), springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        app.launchEnvironment["IRON_API"] = env["IRON_API"] ?? "http://localhost:8790"
+        app.launchEnvironment["IRON_TEST_SCRIPT"] = env["IRON_TEST_SCRIPT"] ?? ""
+        app.launch()
+
+        let stop = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'SIM:'")).firstMatch
+        for index in 1...60 {
+            XCTAssertTrue(stop.waitForExistence(timeout: 90), "the app stopped answering after \(index - 1) stops")
+            let name = String(stop.label.dropFirst(4))
+            picture(String(format: "%02d-%@", index, name))
+            stop.tap()
+            switch name {
+            case "ask-alerts":
+                let allow = springboard.buttons["Allow"]
+                XCTAssertTrue(allow.waitForExistence(timeout: 20), "the phone asks about alerts")
+                picture("\(index)-ask-alerts-dialog")
+                allow.tap()
+            case "alert-arrives":
+                XCUIDevice.shared.press(.home)
+                let banner = springboard.otherElements["NotificationShortLookView"].firstMatch
+                XCTAssertTrue(banner.waitForExistence(timeout: 30), "the alert arrives with IRON in the background")
+                picture("\(index)-alert-arrived")
+                app.activate()
+            case "sign-in-sheet":
+                let go = springboard.buttons["Continue"]
+                XCTAssertTrue(go.waitForExistence(timeout: 20), "the phone asks before opening the sign-in sheet")
+                picture("\(index)-sign-in-dialog")
+                go.tap()
+            case "share":
+                let close = app.buttons["Close"].firstMatch
+                let sheet = app.otherElements["ActivityListView"].firstMatch
+                XCTAssertTrue(sheet.waitForExistence(timeout: 20) || close.waitForExistence(timeout: 5), "the share sheet opens")
+                picture("\(index)-share-sheet")
+                if close.exists { close.tap() } else { app.swipeDown(velocity: .fast) }
+            case "done":
+                return
+            default:
+                break
+            }
+        }
+        XCTFail("too many stops")
+    }
+
+    private func picture(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}

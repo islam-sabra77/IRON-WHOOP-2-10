@@ -2,11 +2,11 @@
 /* ---------- FIRST-WEEK GUIDE: a short checklist on Home for new users ---------- */
 function fwItems(){
   const standalone=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-  const alertsOn=typeof Notification!=='undefined'&&Notification.permission==='granted';
+  const alertsOn=NATIVE?N_ALERTS==='granted':typeof Notification!=='undefined'&&Notification.permission==='granted';
   return[
     {k:'plan',ok:!!S.prof,t:'Build your plan',a:'obopen'},
     {k:'tour',ok:!!S.tourSeen,t:'Take the app tour',a:'tour'},
-    {k:'home',ok:!!standalone,t:'Add IRON to your Home Screen',a:'fwhome'},
+    {k:'home',ok:!!standalone,t:'Add IRON to your Home Screen',a:'fwhome',hide:NATIVE},
     {k:'alerts',ok:alertsOn,t:'Turn on rest-timer alerts',a:'pushon'},
     {k:'first',ok:Object.keys(S.done||{}).some(d=>S.done[d]),t:'Finish your first session',a:'fwtrain'},
     {k:'whoop',ok:!!(S.whoop&&S.whoop.connected),t:'Connect WHOOP',a:'wconnect',hide:typeof WH_ON!=='undefined'&&!WH_ON},

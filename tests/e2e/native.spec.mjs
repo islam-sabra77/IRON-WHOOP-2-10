@@ -1,0 +1,67 @@
+import { test, expect } from '@playwright/test';
+import { openApp, noErrors } from './helpers.mjs';
+// The iPhone app's screens with a stand-in for the phone. The real thing runs in .github/workflows/iphone.yml.
+async function phone(page) {
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    const calls = window.__calls = [];
+    let state = 'prompt'; const groups = {};
+    const answers = {
+      request: async (o) => { const r = await window.__web(o.url, { method: o.method, headers: o.headers, body: o.body || undefined }); return { status: r.status, headers: { 'content-type': r.headers.get('content-type') || '' }, body: await r.text() }; },
+      alertsStatus: async () => ({ state, waiting: Object.values(groups).flat().length }), alertsAsk: async () => { state = 'granted'; return { state }; },
+      alertsSet: async (o) => { groups[o.group] = o.items; return { count: o.items.length }; }, alertsClear: async () => { for (const k in groups) delete groups[k]; },
+      signIn: async () => window.__signIn || Promise.reject(Object.assign(new Error('closed'), { code: 'CANCELED' })), share: async () => ({ done: true }), scan: async () => ({ code: '5000159407236' }), takeLink: async () => ({ url: '' }),
+    };
+    window.__groups = groups; window.__web = window.fetch.bind(window); window.IRON_API = location.origin;
+    window.Capacitor = { isNativePlatform: () => true, nativePromise: (p, m, o) => { calls.push([m, o]); return answers[m] ? answers[m](o) : Promise.resolve({}); } };
+  });
+}
+
+test('rest timers and reminders are set on the phone, never on the server', async ({ page }) => {
+  await phone(page); let pushes = 0; await page.route('**/api/push**', (r) => { pushes++; return r.fulfill({ json: {} }); });
+  await openApp(page);
+  await page.evaluate(async () => { await nAlertsOn(true); startTimer('Rest', [{ l: 'Rest', s: 60 }, { l: 'Set', s: 30 }]); });
+  await expect.poll(() => page.evaluate(() => (__groups.timer || []).map((x) => x.title))).toEqual(['Rest done', 'Rest is over']);
+  await page.click('[data-a="tpause"]');
+  await expect.poll(() => page.evaluate(() => __groups.timer.length)).toBe(0);
+  await page.evaluate(() => { S.supps = [{ id: 'c', n: 'Creatine', d: '5 g' }]; remPrefs().supp.on = true; remSync(true); });
+  await expect.poll(() => page.evaluate(() => (__groups.rem || []).length)).toBeGreaterThanOrEqual(7);
+  expect(await page.evaluate(() => pushStatus())).toContain('Alerts are on');
+  expect(pushes).toBe(0);
+  noErrors(page);
+});
+
+test('server calls, sign-in, saving and links use the phone', async ({ page }) => {
+  await phone(page); await openApp(page);
+  const called = (m) => page.evaluate((x) => __calls.filter((c) => c[0] === x).map((c) => c[1]), m);
+  expect(await page.evaluate(async () => (await (await fetch('/api/account?step=status', { method: 'POST' })).json()).enabled)).toBe(true);
+  expect((await called('request')).some((r) => r.url.endsWith('/api/account?step=status'))).toBe(true);
+  // WHOOP: closing the sheet leaves nothing waiting; finishing it connects
+  await page.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'wconnect'; b.id = 'w'; document.body.append(b); });
+  await page.evaluate(() => document.getElementById('w').click());
+  await expect.poll(() => page.evaluate(() => S.whoop.pending)).toBe(0);
+  expect((await called('signIn'))[0].url).toMatch(/\/api\/whoop-login\?k=\w+&app=1$/);
+  await page.route('**/api/whoop-data**', (r) => r.fulfill({ json: { records: [], sleeps: [], cycles: [] } }));
+  await page.evaluate(() => { window.__signIn = Promise.resolve({ url: 'trainiron://back?whoop=connected' }); document.getElementById('w').click(); });
+  await expect.poll(() => page.evaluate(() => S.whoop.connected)).toBe(true);
+  // files go to the share sheet, IRON's pages open by their full address
+  await page.evaluate(() => bkDownload());
+  await expect.poll(async () => (await called('share')).length).toBe(1);
+  expect((await called('share'))[0].files[0].name).toMatch(/^iron-backup-.*\.json$/);
+  await page.evaluate(() => privacySheet()); await page.click('#panel a[href="privacy.html"]');
+  expect((await called('open')).at(-1).url).toBe('https://trainiron.com/privacy.html');
+  expect(await page.evaluate(() => cmBaseUrl())).toBe('https://trainiron.com/');
+  // no website advice inside the app
+  expect(await page.evaluate(() => instNeeded())).toBe(false);
+  await page.evaluate(() => settingsSheet());
+  await expect(page.locator('#panel')).not.toContainText('Home Screen'); await expect(page.locator('#panel')).not.toContainText('Coming');
+  noErrors(page);
+});
+
+test('the barcode button uses the phone’s scanner', async ({ page }) => {
+  await phone(page); await page.route('**/api/food?code=**', (r) => r.fulfill({ json: { ok: true, item: { code: '5000159407236', name: 'Test bar', brand: '', per100: { kcal: 400, p: 20, c: 40, f: 15 }, serving: null } } }));
+  await openApp(page);
+  await page.evaluate(() => { UI.nadd = { meal: 's', tab: 'scan' }; nAddSheet(); }); await page.click('[data-a="nscan"]');
+  await expect(page.locator('#panel')).toContainText('Test bar');
+  noErrors(page);
+});

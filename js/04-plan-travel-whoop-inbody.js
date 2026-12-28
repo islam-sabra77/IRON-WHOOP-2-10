@@ -202,7 +202,7 @@ const IB_SEG=[['left_arm','Left arm'],['right_arm','Right arm'],['trunk','Trunk'
 function ibAll(){return S.inbody||{}}
 function ibDates(){return Object.keys(ibAll()).sort()}
 function ibLatest(){const d=ibDates();return d.length?{d:d[d.length-1],r:ibAll()[d[d.length-1]],prev:d.length>1?ibAll()[d[d.length-2]]:null}:null}
-function ibUploadPick(){if(typeof aiOn==='function'&&!aiOn()){UI.ib={r:{segmental_lean_kg:{},segmental_lean_pct:{},segmental_fat_kg:{},segmental_fat_pct:{}},msg:LA('Reading your InBody sheet automatically is coming soon with IRON’s paid plan.','قراءة ورقة InBody تلقائيًا قادمة قريبًا مع خطة IRON المدفوعة.'),auto:false};drawIbReview();return}let inp=document.getElementById('ibfile');if(!inp){inp=document.createElement('input');inp.type='file';inp.id='ibfile';inp.accept='image/*,application/pdf';inp.style.display='none';document.body.appendChild(inp);inp.addEventListener('change',()=>{const f=inp.files&&inp.files[0];inp.value='';if(f)ibRead(f)})}inp.click()}
+function ibUploadPick(){if(typeof aiOn==='function'&&!aiOn()){UI.ib={r:{segmental_lean_kg:{},segmental_lean_pct:{},segmental_fat_kg:{},segmental_fat_pct:{}},msg:aiHidden()?'':LA('Reading your InBody sheet automatically is coming soon with IRON’s paid plan.','قراءة ورقة InBody تلقائيًا قادمة قريبًا مع خطة IRON المدفوعة.'),auto:false};drawIbReview();return}let inp=document.getElementById('ibfile');if(!inp){inp=document.createElement('input');inp.type='file';inp.id='ibfile';inp.accept='image/*,application/pdf';inp.style.display='none';document.body.appendChild(inp);inp.addEventListener('change',()=>{const f=inp.files&&inp.files[0];inp.value='';if(f)ibRead(f)})}inp.click()}
 function fileB64(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)})}
 /* photos are shrunk to keep uploads small; numbers stay readable at 2000 px */
 function shrinkImage(f){return new Promise((res,rej)=>{const url=URL.createObjectURL(f),im=new Image();im.onload=()=>{const sc=Math.min(1,2000/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(url);res(cv.toDataURL('image/jpeg',.9).split(',')[1])};im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('image'))};im.src=url})}
@@ -211,10 +211,11 @@ async function ibRead(f){
   let report=null,msg='';
   try{const isPdf=f.type==='application/pdf';if(isPdf&&f.size>4.5e6)throw Object.assign(new Error(),{m:'That PDF is over 4.5 MB. Take a photo or screenshot of the result page instead.'});
     const data=isPdf?await fileB64(f):await shrinkImage(f);
-    const r=await fetch('/api/inbody-read',{method:'POST',headers:aiHeaders(),body:JSON.stringify({data,media_type:isPdf?'application/pdf':'image/jpeg'})});
+    const r=await aiFetch('/api/inbody-read',{method:'POST',headers:aiHeaders(),body:JSON.stringify({data,media_type:isPdf?'application/pdf':'image/jpeg'})});
     const j=await r.json().catch(()=>({}));aiuNote(j);
     if(r.ok&&j.ok)report=j.report;
     else if(j.error==='allowance')msg=aiLimitMsg(j.ai);
+    else if(j.error==='consent')msg=aiNoMsg();
     else msg={not_configured:'Automatic reading isn’t set up on this site yet (the ANTHROPIC_API_KEY setting is missing).',limit:'Daily upload limit reached. Try again tomorrow.',unreadable:'IRON couldn’t read that sheet. Try a sharper, straight-on photo.',busy:'The reader is busy. Try again in a minute.'}[j.error]||'IRON couldn’t read the sheet automatically.';
   }catch(e){msg=e&&e.m?e.m:(location.protocol==='file:'?'Automatic reading works on the installed site, not from a local file.':'IRON couldn’t read the sheet automatically.')}
   UI.ib={r:report||{segmental_lean_kg:{},segmental_lean_pct:{},segmental_fat_kg:{},segmental_fat_pct:{}},msg,auto:!!report};drawIbReview();

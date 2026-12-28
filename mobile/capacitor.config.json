@@ -1,0 +1,7 @@
+{
+  "appId": "com.trainiron.app",
+  "appName": "IRON",
+  "webDir": "www",
+  "backgroundColor": "#191A4A",
+  "ios": { "contentInset": "never", "allowsLinkPreview": false }
+}

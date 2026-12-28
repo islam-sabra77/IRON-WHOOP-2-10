@@ -516,7 +516,14 @@ test('accounts: sign up, confirm the email, sign in, reset the password, delete'
   // change password and delete with the reset session
   assert.equal((await call('password', { verifier: v2, next: v1 }, rf.token)).status, 200);
   assert.equal((await call('delete', { verifier: v2 }, rf.token)).status, 401);
+  // deleting the account also deletes its passkeys and its AI use counts, and nobody else's
+  const pks = globalThis.__ironStore('passkeys'), use = globalThis.__ironStore('aiuse'), mo = new Date().toISOString().slice(0, 7);
+  await pks.setJSON('cred:mine', { u: 'sara_1' }); await pks.setJSON('own:sara_1', ['mine']); await pks.setJSON('cred:other', { u: 'omar' });
+  await use.setJSON('m:' + mo + ':u:sara_1', { n: 3 }); await use.setJSON('o:u:sara_1', { plan: 'paid' }); await use.setJSON('m:' + mo + ':u:omar', { n: 1 });
   assert.equal((await call('delete', { verifier: v1 }, rf.token)).status, 200);
+  for (const k of ['cred:mine', 'own:sara_1']) assert.equal(await pks.get(k), null, k);
+  for (const k of ['m:' + mo + ':u:sara_1', 'o:u:sara_1']) assert.equal(await use.get(k), null, k);
+  assert.ok(await pks.get('cred:other')); assert.ok(await use.get('m:' + mo + ':u:omar'));
   assert.equal((await call('me', {}, rf.token)).status, 401);
   assert.equal((await call('signup', { username: 'sara_1', email: 'sara@example.com', verifier: v1, syncKey: sk })).status, 200, 'username and email are free again');
   // lock after 5 wrong tries
@@ -639,4 +646,25 @@ test('AI cost is worked out from the tokens the model reports', async () => {
   assert.equal(costOf({ model: 'claude-haiku-5-5-20261101', usage: { input_tokens: 1_000_000, output_tokens: 0 } }), 0.1);
   assert.equal(costOf({ model: 'claude-sonnet-5-5', usage: { input_tokens: 0, cache_read_input_tokens: 1_000_000, output_tokens: 0 } }), 0.2);
   assert.equal(costOf(null), 0);
+});
+
+test('WHOOP and Oura sign-in return to the iPhone app only when the app started them', async () => {
+  process.env.IRON_NO_LIMITS = '1'; process.env.WHOOP_CLIENT_SECRET = 'test-secret'; process.env.OURA_CLIENT_ID = 'id'; process.env.OURA_CLIENT_SECRET = 'test-secret';
+  for (const n of ['whoop', 'oura']) {
+    const login = await load(n + '-login.mjs'), back = await load(n + '-callback.mjs');
+    const start = async (extra) => new URL((await login(new Request('https://x/api/' + n + '-login?k=' + key + extra))).headers.get('location')).searchParams.get('state');
+    const end = async (state) => (await back(new Request('https://x/api/' + n + '-callback?error=access_denied&state=' + state))).headers.get('location');
+    assert.equal(await end(await start('&app=1')), 'trainiron://back?' + n + '=error&reason=access_denied');
+    assert.equal(await end(await start('')), '/?' + n + '=error&reason=access_denied');
+    assert.equal(await end('../made-up'), '/?' + n + '=error&reason=access_denied');
+  }
+  delete process.env.OURA_CLIENT_ID; delete process.env.OURA_CLIENT_SECRET;
+});
+
+test('the app video page plays only a YouTube id', async () => {
+  const player = await load('player.mjs');
+  const ok = await player(new Request('https://x/api/player?v=IyjIiR9-kBk')), html = await ok.text();
+  assert.equal(ok.status, 200); assert.match(html, /youtube-nocookie\.com\/embed\/IyjIiR9-kBk\?/);
+  assert.equal((await player(new Request('https://x/api/player?v=%22%3E%3Cscript%3E'))).status, 404);
+  assert.equal((await player(new Request('https://x/api/player'))).status, 404);
 });

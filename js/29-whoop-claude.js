@@ -2,7 +2,7 @@
 /* ---------- WHOOP IN CLAUDE CHATS: the address to add IRON's WHOOP connector in Claude ----------
    The connector (/api/whoop-mcp) only reads WHOOP through the login this phone already saved.
    Its address holds this phone's private WHOOP key, so it is shown only here and never sent anywhere. */
-function whClaudeUrl(){return location.origin+'/api/whoop-mcp?k='+encodeURIComponent(S.whoop.key||'')}
+function whClaudeUrl(){return SITE+'/api/whoop-mcp?k='+encodeURIComponent(S.whoop.key||'')}
 function whClaudeOpen(){
   if(!S.whoop||!S.whoop.connected||!S.whoop.key){toast('Connect WHOOP first');return}
   openSheet(`<h4 class="disp">Use WHOOP in Claude chats</h4>

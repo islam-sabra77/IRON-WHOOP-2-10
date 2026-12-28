@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { openApp, noErrors } from './helpers.mjs';
+// the background worker can let a request slip past the fake AI answers, so it stays off here
+test.use({ serviceWorkers: 'block' });
 // The API is mocked with context.route: once IRON's service worker controls the page, page.route can miss its requests.
 
 const resets = (() => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString().slice(0, 10); })();

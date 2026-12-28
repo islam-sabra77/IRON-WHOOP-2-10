@@ -11,7 +11,7 @@ const port = +(process.argv[2] || process.env.PORT || 8790);
 process.env.IRON_NO_LIMITS = process.env.IRON_NO_LIMITS || '1';
 // accounts: a test secret, and emails kept in memory instead of sent (tests read them from /__test/mail)
 process.env.ACCOUNT_SECRET = process.env.ACCOUNT_SECRET || 'local-test-secret-0123456789';
-const MAILS = []; globalThis.__ironMail = async (m) => { MAILS.push(m); };
+const MAILS = [], REPORTS = []; globalThis.__ironMail = async (m) => { MAILS.push(m); };
 // the same security policy as production (netlify.toml), minus the https upgrade that localhost can't use
 const CSP = (fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'netlify.toml'), 'utf8').match(/Content-Security-Policy = "([^"]+)"/) || [])[1].replace(/;\s*upgrade-insecure-requests/, '');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
@@ -41,6 +41,12 @@ for (const f of fs.readdirSync(path.join(root, 'netlify/functions'))) {
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/__test/mail') { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(MAILS.filter((m) => !url.searchParams.get('to') || m.to === url.searchParams.get('to')))); return; }
+  // the iPhone app's test run reports here, and gets a stand-in for WHOOP's sign-in page
+  if (url.pathname === '/__test/report') {
+    if (req.method === 'POST') { const b = []; for await (const c of req) b.push(c); const r = JSON.parse(Buffer.concat(b).toString()); REPORTS.push(r); console.log((r.ok ? 'ok    ' : 'FAILED ') + r.name + (r.info ? '  [' + r.info + ']' : '')); }
+    res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(REPORTS)); return;
+  }
+  if (url.pathname === '/__test/signin') { res.writeHead(302, { Location: 'trainiron://back?whoop=connected' }); res.end(); return; }
   if (fns[url.pathname]) {
     const chunks = []; for await (const c of req) chunks.push(c);
     const body = ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(chunks);

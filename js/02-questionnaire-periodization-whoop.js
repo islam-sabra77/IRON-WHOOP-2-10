@@ -71,7 +71,7 @@ function obLanding(){
     <p class="lp-sub">${LA('Your plan, logs and WHOOP stay as they are, now backed up to your account.','تبقى خطتك وسجلاتك وربط WHOOP كما هي، مع نسخة محفوظة في حسابك.')}</p>`:`<h1 class="disp lp-title lp-title-xl">${LA('Know when<br>to <em>push.</em>','أقصى جهد.<br><em>في الوقت الصح.</em>')}</h1>
     <p class="lp-sub">${LA('Your body sets the pace.<br>IRON builds the plan.','جسمك يحدد الإيقاع.<br>وIRON يبني الخطة.')}</p>`}</div>
   <div class="lp-actions">${on?`<button class="cta lp-primary" data-a="acctsignup">${LA('Create account','إنشاء حساب')}</button><button class="cta lp-second" data-a="acctsignin">${LA('Sign in','تسجيل الدخول')}</button>`
-    :`<button class="cta lp-primary" data-a="obstart">${LA('Get started','ابدأ')}</button>`}
+    :`<button class="cta lp-primary" data-a="obstart">${LA('Get started','ابدأ')}</button>`}${on&&!gate&&NATIVE&&NAPP.guests?`<button class="linkbtn lp-guest" data-a="obstart">${LA('Continue without an account','المتابعة بدون حساب')}</button>`:''}
     ${gate?'':`<div class="lp-alt"><button data-a="pksignin">${LA('Use a passkey','مفتاح المرور')}</button><button data-a="oblink">${LA('Use a sync code','رمز المزامنة')}</button>${on?'':`<button data-a="obskip">${LA('Try the sample plan','جرّب الخطة النموذجية')}</button>`}</div>`}
     ${OB_TERMS()}</div></div>`;
   onb.scrollTop=0;
