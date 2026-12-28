@@ -48,6 +48,7 @@ test('first screen: create an account or sign in, with no way past it without on
     expect(new Set(boxes.map((b) => b[1])).size, sel + ' heights').toBe(1);
   }
   // titles in the questions are larger than the text under them
+  await page.evaluate(() => { UI.ob.step = OB_STEPS.indexOf('schedule'); drawOb(); });
   const sz = await page.evaluate(() => ({ t: parseFloat(getComputedStyle(document.querySelector('#onb .fl2')).fontSize), s: parseFloat(getComputedStyle(document.querySelector('#onb .obsub')).fontSize) }));
   expect(sz.t).toBeGreaterThan(sz.s);
   expect(errors).toEqual([]);
