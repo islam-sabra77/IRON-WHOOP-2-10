@@ -3,7 +3,7 @@ on: { push: { branches: ['claude/logo-box-checks'] } }
 permissions: { contents: read }
 jobs:
   safari:
-    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-26-intel] } }
+    strategy: { fail-fast: false, matrix: { mac: [macos-26] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
@@ -25,6 +25,12 @@ jobs:
           for x in before:8790 before-slow:8792 after:8791 after-slow:8793 before-slow2:8792 after-slow2:8793; do
             xcrun simctl openurl "$SIM" "http://localhost:${x#*:}/index.html?$RANDOM"
             for t in 1 2 3 4 5; do sleep 5; xcrun simctl io "$SIM" screenshot "pics/${x%:*}-$t.png"; done
+          done
+      - name: Small copies in the log
+        if: always()
+        run: |
+          for f in pics/before-3 pics/before-slow-1 pics/before-slow-3 pics/before-slow2-1 pics/before-slow2-2 pics/before-slow2-4 pics/after-3 pics/after-slow-1 pics/after-slow-3 pics/after-slow2-2 pics/after-slow2-4; do
+            sips -s format jpeg -s formatOptions 88 -Z 1500 "$f.png" --out /tmp/p.jpg > /dev/null && base64 -i /tmp/p.jpg | fold -w 4000 | sed "s#^#PIC $(basename $f) #"
           done
       - uses: actions/upload-artifact@v4
         if: always()
