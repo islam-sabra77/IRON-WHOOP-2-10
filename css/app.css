@@ -1150,13 +1150,12 @@ body:has(.timer:not(.hide)) .wrap{padding-bottom:176px}
 .month h5{font-size:20px}
 .card.folded{padding-top:10px;padding-bottom:10px}
 .foldbtn,.chev,.chevbtn{flex:0 0 32px;width:32px;height:32px;border-radius:10px}
-.whoop,.whycard,.aircard,.mscard,.actcard,.actcard.done,.bdmv,.bdcyc,.rcprompt,.opt{border-inline-start:1px solid var(--ln)}
+.whoop,.whycard,.aircard,.mscard,.actcard,.actcard.done,.bdmv,.bdcyc,.rcprompt,.opt{border-left:1px solid var(--ln)}
 .whoop,.actcard,.mgroup,.mlist,.csum,.tvcard,.suppw .supp,.vital,.lhs,.gitem,.awb,.srcrow{border-radius:20px}
 .srcrow,.gitem,.lhs{border-radius:14px}
 .srcrow.on{box-shadow:none}
 .whoop,.actcard{padding:16px;margin-bottom:12px}
-.whyit,.airsec{border-inline-start:3px solid var(--c,var(--upper));border-left-width:0;padding:0;padding-inline-start:10px;margin:0 0 12px}
-html[dir="ltr"] .whyit,html:not([dir="rtl"]) .airsec{border-left-width:3px}
+.whyit,.airsec{border-left:0;border-inline-start:3px solid var(--c,var(--upper));padding:0;padding-inline-start:10px;margin:0 0 12px}
 .note{border-radius:14px;padding:10px 12px;font-size:14px;margin:0 0 12px}
 .protect{border-width:1px}
 .mscard h3{font-size:20px}.mscard p{font-size:14px}
@@ -1250,6 +1249,7 @@ html[dir="rtl"] .obopt.tgl.on::after{background:radial-gradient(circle at 14px 5
 .emopick button{width:100%;height:auto;aspect-ratio:1;min-width:0}
 .chipsrow:has(>.mchip:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr}
 .chipsrow:has(>.mchip:nth-child(6))>:last-child:nth-child(3n+1){grid-column:1/-1}
+.chipsrow:has(>:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
 .chipsrow:has(>:nth-child(5):last-child),.chipsrow:has(>:nth-child(10):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}
 .chipsrow+.card{margin-top:12px}
 .sw{width:100%;max-width:38px;height:auto;aspect-ratio:1;justify-self:center}
@@ -1327,6 +1327,12 @@ textarea{border-radius:14px;padding:12px;font:inherit;font-size:16px}
 .hg-chip::before{content:"";width:20px;height:3px;border-radius:2px;background:var(--c);margin-bottom:4px}
 .wkcard{gap:12px}.wktx>span,.wknext{font-size:14px}
 .awrecap{flex-basis:152px;border-radius:20px}.awrecap span{font-size:12px}
+
+/* Arabic: closed sections point the other way, open ones point down */
+html[dir="rtl"] .chev{transform:none}
+html[dir="rtl"] .closed .chev,html[dir="rtl"] .ex.shut .exh .chev,html[dir="rtl"] .mv.shut .chevbtn{transform:rotate(90deg)}
+html[dir="rtl"] .hg-ready .chev.up{transform:rotate(180deg)}
+html[dir="rtl"] :is(.hero h2,.hero .when,.hero .focus){text-align:right}
 
 /* Train */
 .hero{border-radius:20px;padding:16px;margin:8px 0 12px}
@@ -1475,4 +1481,4 @@ button.sugg.tap{display:flex;align-items:center;gap:8px;width:100%;min-height:44
 #onb .obnav{gap:8px;margin-top:12px}#onb .obnav .cta{height:48px;font-size:16px;border-radius:14px}
 #onb .obwrap .obin input{padding:0}
 #onb .obrow .obopt.on span:not(.obtx){color:rgba(255,255,255,.85)}
-#onb .aiplan{border-inline-start:1px solid var(--ln)}#onb .card .cta:not(.ghost){background:var(--upper)}
+#onb .aiplan{border-left:1px solid var(--ln)}#onb .card .cta:not(.ghost){background:var(--upper)}
