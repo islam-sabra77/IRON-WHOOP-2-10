@@ -8,7 +8,7 @@ IRON's own screens (`index.html`, `js/`, `css/`) run inside the app, not a websi
 | `IronAlerts.swift` | Rest-timer alerts and reminders, set on the phone. They work offline and never touch the server. |
 | `IronPasskey.swift` | Face ID passkeys, the same ones trainiron.com uses. |
 | `IronScanner.swift` | Food barcode scanning. |
-| `IronViewController.swift` | The window, and coach invite links that open the app. |
+| `IronViewController.swift` | The window, and coach invite links that open the app (SwiftUI hands them to `App.swift`; one that starts the app also reaches `AppDelegate.swift`). |
 
 A change to IRON's screens reaches iPhone users only in a new App Store version. The server functions are shared, so keep them working for older app versions.
 
