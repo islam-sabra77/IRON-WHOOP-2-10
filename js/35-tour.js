@@ -49,7 +49,7 @@ function tourMaybe(tries) {
   tries = tries || 0;
   try { if (navigator.webdriver && !/[?&]tour=1/.test(location.search)) return; } catch (e) { return; }
   if (S.tourSeen || Object.keys(S.done || {}).some((d) => S.done[d])) return;
-  const onb = document.getElementById('onb'), busy = document.getElementById('intro') || (onb && !onb.classList.contains('hide')) || !document.getElementById('sheet').classList.contains('hide');
+  const onb = document.getElementById('onb'), busy = document.getElementById('intro') || (onb && !onb.classList.contains('hide')) || !document.getElementById('sheet').classList.contains('hide') || (typeof cmInvite === 'function' && cmInvite() && !UI.cmShown); // a coach's invite comes first
   if (busy) { if (tries < 40) setTimeout(() => tourMaybe(tries + 1), 1500); return; }
   tourOpen(0);
 }

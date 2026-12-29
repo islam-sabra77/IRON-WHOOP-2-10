@@ -48,7 +48,7 @@ http.createServer(async (req, res) => {
   }
   // stops of that run: the app waits at each one until pictures.mjs has its picture and, where Apple asks something, the UI test is ready
   if (url.pathname === '/__test/stop') {
-    if (req.method === 'POST') { const b = []; for await (const c of req) b.push(c); STOP = { n: STOP.n + 1, name: JSON.parse(Buffer.concat(b).toString()).name, state: 'picture' }; }
+    if (req.method === 'POST') { const b = []; for await (const c of req) b.push(c); const o = JSON.parse(Buffer.concat(b).toString()); STOP = { n: STOP.n + 1, name: o.name, url: o.url, state: 'picture' }; }
     const to = url.searchParams.get('state'); if (to && +url.searchParams.get('n') === STOP.n) STOP.state = to;
     res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(STOP)); return;
   }
@@ -56,6 +56,7 @@ http.createServer(async (req, res) => {
     if (url.searchParams.get('want')) SNAP = url.searchParams.get('want'); if (url.searchParams.get('done')) SNAP = '';
     res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end(SNAP); return;
   }
+  if (url.pathname === '/__test/note') { console.log('note  ' + url.searchParams.get('text')); res.writeHead(200); res.end(); return; }
   if (url.pathname === '/__test/signin') { res.writeHead(302, { Location: 'trainiron://back?whoop=connected' }); res.end(); return; }
   if (fns[url.pathname]) {
     const chunks = []; for await (const c of req) chunks.push(c);

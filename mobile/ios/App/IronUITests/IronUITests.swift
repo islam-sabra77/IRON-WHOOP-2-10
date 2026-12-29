@@ -50,6 +50,23 @@ final class IronUITests: XCTestCase {
                     }
                     if wait(6, { !self.get("/__test/stop").contains("\"n\":\(number),") }) { break }
                 }
+            case "coach-link":
+                // as a tap in WhatsApp or Notes: iOS itself picks the app for the link
+                let link = URL(string: stop["url"] as? String ?? "")!
+                XCUIDevice.shared.press(.home)
+                Thread.sleep(forTimeInterval: 3)
+                XCUIDevice.shared.system.open(link)
+                if !app.wait(for: .runningForeground, timeout: 25) {
+                    // a Mac that hasn't fetched trainiron.com's link file yet opens Safari: then hand IRON the link directly
+                    note("iOS opened the invite in Safari on this Mac")
+                    app.open(link)
+                } else {
+                    note("iOS opened the invite in IRON")
+                }
+            case "coach-link-closed":
+                app.terminate()
+                XCTAssertTrue(app.wait(for: .notRunning, timeout: 30), "IRON is closed")
+                app.open(URL(string: stop["url"] as? String ?? "")!)
             default:
                 break
             }
@@ -78,6 +95,10 @@ final class IronUITests: XCTestCase {
     private func picture(_ name: String) {
         _ = get("/__test/snap?want=\(name)")
         _ = wait(30) { self.get("/__test/snap").isEmpty }
+    }
+
+    private func note(_ text: String) {
+        _ = get("/__test/note?text=" + (text.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""))
     }
 
     private func wait(_ seconds: TimeInterval, _ done: () -> Bool) -> Bool {

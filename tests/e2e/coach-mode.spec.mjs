@@ -17,16 +17,21 @@ test('a coach invites a client, sees their progress, sends a plan, and the clien
   const clientErrors = []; client.on('pageerror', (e) => clientErrors.push(e.message));
   await localPhone(client);
   await client.goto(url);
-  await expect(client.locator('#onb')).toBeVisible();
+  await expect(client.locator('#onb')).toContainText('Your coach'); // a new person sees why they are here
+  await expect(client.locator('#onb')).toContainText('is waiting.');
   expect(await client.evaluate(() => location.hash)).toBe(''); // the key leaves the address bar at once
   await client.click('[data-a="obskip"]');
   await expect(client.locator('#panel')).toContainText('Your coach invited you', { timeout: 10_000 });
+  // the coach's open sheet follows by itself: opened, then joined
+  await expect(coach.locator('#panel')).toContainText('Invite opened, not joined yet', { timeout: 25_000 });
   await client.click('#panel [data-a="cmsh"][data-v="food"]'); // keep food private
   await client.click('#panel [data-a="cmjoin"]');
   await client.waitForFunction(() => S.coachLink && S.coachLink.lastPush > 0);
   expect(await client.evaluate(() => S.coachLink.share.food)).toBeFalsy();
+  await expect(client.locator('#panel')).toContainText('You’re connected');
 
-  await coach.evaluate(() => cmRefresh(true));
+  await expect(coach.locator('#panel')).toContainText('Ready for a first plan', { timeout: 25_000 });
+  await expect(coach.locator('#panel [data-a="cmedit"]')).toBeVisible();
   await coach.evaluate(() => cmClientsSheet());
   await coach.locator('#panel [data-a="cmopen"]').first().click();
   await expect(coach.locator('#panel')).toContainText('Last 2 weeks');
@@ -70,4 +75,50 @@ test('a coach invites a client, sees their progress, sends a plan, and the clien
   expect(clientErrors).toEqual([]);
   noErrors(coach);
   await coachCtx.close(); await clientCtx.close();
+});
+
+const makeInvite = async (page, name) => page.evaluate(async (n) => (await cmNewClient(n)).url, name);
+
+test('an invite shows at once in a page that is already open, by link or pasted in', async ({ browser }) => {
+  const a = await browser.newContext(), b = await browser.newContext(), coach = await a.newPage(), client = await b.newPage();
+  await openApp(coach); await openApp(client);
+  const url = await makeInvite(coach, 'Omar'), hash = url.slice(url.indexOf('#'));
+  await client.evaluate(() => settingsSheet());
+  await client.evaluate((h) => { location.hash = h; }, hash); // the same page, no reload
+  await expect(client.locator('#panel')).toContainText('Your coach invited you');
+  expect(await client.evaluate(() => location.hash)).toBe('');
+  await client.click('#panel [data-a="cmnojoin"]');
+  await client.evaluate(() => cmClientSheet());
+  await client.fill('#cmpaste', 'hello'); await client.click('#panel [data-a="cmpaste"]');
+  await expect(client.locator('#toast')).toContainText('isn’t an IRON invite');
+  await client.fill('#cmpaste', 'Join me on IRON ' + url); await client.click('#panel [data-a="cmpaste"]');
+  await expect(client.locator('#panel')).toContainText('Your coach invited you');
+  await client.click('#panel [data-a="cmjoin"]');
+  await expect(client.locator('#panel')).toContainText('You’re connected');
+  // the same link again: already connected
+  await client.evaluate((h) => cmTake(h), hash);
+  await expect(client.locator('#panel')).toContainText('My coach');
+  // someone else with a used link hears it at once
+  const other = await browser.newContext(), late = await other.newPage(); await openApp(late);
+  await late.evaluate((h) => cmTake(h), hash);
+  await expect(late.locator('#toast')).toContainText('already used or has expired');
+  await expect(late.locator('#sheet')).toHaveClass(/hide/);
+  noErrors(coach); noErrors(client); noErrors(late); await a.close(); await b.close(); await other.close();
+});
+
+test('a second coach replaces the first after a clear note, and your own invite says so', async ({ browser }) => {
+  const a = await browser.newContext(), b = await browser.newContext(), coach = await a.newPage(), client = await b.newPage();
+  await openApp(coach); await openApp(client);
+  const one = await makeInvite(coach, 'One'), two = await makeInvite(coach, 'Two');
+  await coach.evaluate((u) => cmTake(u.slice(u.indexOf('#'))), one);
+  await expect(coach.locator('#panel')).toContainText('You made this invite yourself');
+  await coach.click('#panel [data-a="cmnojoin"]');
+  await client.evaluate((u) => cmTake(u.slice(u.indexOf('#'))), one);
+  await client.click('#panel [data-a="cmjoin"]'); await expect(client.locator('#panel')).toContainText('You’re connected');
+  await client.evaluate((u) => cmTake(u.slice(u.indexOf('#'))), two);
+  await expect(client.locator('#panel')).toContainText('You already have a coach');
+  await client.click('#panel [data-a="cmjoin"]'); await expect(client.locator('#panel')).toContainText('You’re connected');
+  await coach.evaluate(() => cmRefresh(true));
+  await expect.poll(async () => { await coach.evaluate(() => cmRefresh(true)); return coach.evaluate(() => cmClients().map((c) => c.label + ':' + !!c.gone + ':' + !!c.joined).join(' ')); }).toBe('One:true:false Two:false:true');
+  noErrors(coach); noErrors(client); await a.close(); await b.close();
 });

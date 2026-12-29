@@ -93,3 +93,14 @@ test('the two Apple-rules switches: start without an account, and nothing marked
   expect(await page.evaluate(() => acctGateNeeded())).toBe(false);
   noErrors(page);
 });
+
+test('a coach’s link that brings the open app forward shows the invite on the page that is up', async ({ page }) => {
+  await phone(page); await openApp(page);
+  await page.evaluate(() => { window.__link = ''; const was = Capacitor.nativePromise; Capacitor.nativePromise = (p, m, o) => (m === 'takeLink' ? Promise.resolve({ url: window.__link }).finally(() => { window.__link = ''; }) : was(p, m, o)); });
+  await page.evaluate(async () => { const c = await cmNewClient('Omar'); S.coachClients = []; save(); window.__same = 1; settingsSheet(); window.__link = c.url; window.dispatchEvent(new Event('ironlink')); });
+  await expect(page.locator('#panel')).toContainText('Your coach invited you');
+  expect(await page.evaluate(() => window.__same)).toBe(1); // the page didn't restart
+  await page.click('#panel [data-a="cmjoin"]');
+  await expect(page.locator('#panel')).toContainText('You’re connected');
+  noErrors(page);
+});

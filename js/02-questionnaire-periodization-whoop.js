@@ -64,10 +64,11 @@ function drawOb(){
 const IRON_TAG={en:'Know when to push.',ar:'أقصى جهد. في الوقت الصح.'};
 const OB_TERMS=()=>`<p class="obterms">${LA('By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> and confirm you are 16 or older. General fitness guidance, not medical advice: check with a doctor before any medical decision.','بالمتابعة فإنك توافق على <a href="terms-ar.html" target="_blank" rel="noopener">شروط الاستخدام</a> و<a href="privacy-ar.html" target="_blank" rel="noopener">سياسة الخصوصية</a> وتؤكد أن عمرك 16 عامًا أو أكثر. إرشادات لياقة عامة وليست نصيحة طبية: استشر طبيبًا قبل أي قرار طبي.')}</p>`;
 function obLanding(){
-  const on=typeof acctOn==='function'&&acctOn(),gate=!!(UI.ob&&UI.ob.gate),onb=document.getElementById('onb');onb.classList.add('onb-dark');
+  const on=typeof acctOn==='function'&&acctOn(),gate=!!(UI.ob&&UI.ob.gate),inv=typeof cmInvite==='function'&&!!cmInvite(),onb=document.getElementById('onb');onb.classList.add('onb-dark');
   onb.innerHTML=`<div class="lp lp-home">
   <div class="lp-head"><img src="img/logo-white.svg" alt="IRON" class="lp-logo" width="110" height="42"></div>
-  <div class="lp-hero">${gate?`<h1 class="disp lp-title lp-title-xl lp-title-long">${LA('You’re just<br><em>Warming Up.</em>','هذا مجرد<br><em>إحماء.</em>')}</h1>
+  <div class="lp-hero">${inv?`<h1 class="disp lp-title lp-title-xl" data-cminv>${LA('Your coach<br><em>is waiting.</em>','مدربك<br><em>بانتظارك.</em>')}</h1>
+    <p class="lp-sub">${LA('Set up IRON, then join.','جهّز IRON ثم انضم.')}</p>`:gate?`<h1 class="disp lp-title lp-title-xl lp-title-long">${LA('You’re just<br><em>Warming Up.</em>','هذا مجرد<br><em>إحماء.</em>')}</h1>
     <p class="lp-sub">${LA('Your best lifts are still ahead.','أقوى رفعاتك لم تأتِ بعد.')}</p>`:`<h1 class="disp lp-title lp-title-xl">${LA('Know when<br>to <em>push.</em>','أقصى جهد.<br><em>في الوقت الصح.</em>')}</h1>
     <p class="lp-sub">${LA('Your body sets the pace.<br>IRON builds the plan.','جسمك يحدد الإيقاع.<br>وIRON يبني الخطة.')}</p>`}</div>
   <div class="lp-actions">${on?`<button class="cta lp-primary" data-a="acctsignup">${LA('Create account','إنشاء حساب')}</button><button class="cta lp-second" data-a="acctsignin">${LA('Sign in','تسجيل الدخول')}</button>`

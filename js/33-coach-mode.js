@@ -4,7 +4,8 @@
    - The coach makes an invite link. Its #fragment holds the link id, a one-time join secret and the
      encryption key; the key never reaches the server, so the server (/api/coachlink) stores only
      boxes it can't read.
-   - The client opens the link, picks what to share, and joins. From then on the client's phone sends
+   - The client opens the link, picks what to share, and joins. The coach sees when the invite was opened
+     and when they joined. From then on the client's phone sends
      a progress update (at most hourly) and checks for a new plan from the coach.
    - The coach sees every client with flags (missed sessions, red recovery, low adherence, no updates,
      health check), opens a client, and builds a plan: IRON's rules plan or an AI plan from the
@@ -18,29 +19,49 @@ async function cmApi(method,qs,tok,body){
   const h={'Content-Type':'application/json'};if(tok)h['x-cl-tok']=tok;
   const r=await fetch('/api/coachlink'+(qs?'?'+qs:''),{method,headers:h,body:body?JSON.stringify(body):undefined});
   const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('http '+r.status));e.status=r.status;throw e}return j}
-const cmBaseUrl=()=>NATIVE?SITE+'/':location.origin+location.pathname.replace(/[^/]*$/,'');
+/* invites always use trainiron.com: only that address opens the iPhone app, and the old one is blocked on some networks */
+const cmBaseUrl=()=>NATIVE?SITE+'/':/\.netlify\.app$/.test(location.hostname)?'https://trainiron.com/':location.origin+location.pathname.replace(/[^/]*$/,'');
 const cmAgo=t=>{if(!t)return LA('never','أبدًا');const m=Math.round((Date.now()-t)/60000);return m<60?LA(`${Math.max(1,m)} min ago`,`قبل ${Math.max(1,m)} دقيقة`):m<1440?LA(`${Math.round(m/60)} h ago`,`قبل ${Math.round(m/60)} ساعة`):LA(`${Math.round(m/1440)} days ago`,`قبل ${Math.round(m/1440)} يوم`)};
 
 /* ---------- invite link in the address: keep it until the person can answer ---------- */
-(function(){const m=/^#coach=([a-f0-9]{24})\.([a-f0-9]{32})\.([a-f0-9]{64})$/.exec(location.hash||'');if(!m)return;
-  try{localStorage.setItem(CM_INV,JSON.stringify({id:m[1],inv:m[2],key:m[3],at:Date.now()}))}catch(e){}
-  history.replaceState(null,'',location.pathname+location.search)})();
+function cmKeep(hash){const m=/^#coach=([a-f0-9]{24})\.([a-f0-9]{32})\.([a-f0-9]{64})$/.exec(hash||'');if(!m)return false;
+  try{localStorage.setItem(CM_INV,JSON.stringify({id:m[1],inv:m[2],key:m[3],at:Date.now()}))}catch(e){}return true}
+const cmDrop=()=>{try{localStorage.removeItem(CM_INV)}catch(e){/* nothing kept */}};
+function cmFromAddress(){if(!cmKeep(location.hash))return false;history.replaceState(null,'',location.pathname+location.search);return true}
+cmFromAddress();
 function cmInvite(){try{const v=JSON.parse(localStorage.getItem(CM_INV)||'null');return v&&v.id?v:null}catch(e){return null}}
 const CM_SHARE=[['train',LA('Workouts, sets and lifts','التمارين والمجموعات والأوزان')],['whoop',LA('WHOOP recovery and sleep','استشفاء ونوم WHOOP')],['body',LA('Body weight','وزن الجسم')],['food',LA('Food you log','الأكل الذي تسجله')],['habits',LA('Habits','العادات')]];
 
 /* =========================== CLIENT SIDE =========================== */
+/* an invite can arrive at any moment: at start, in a page that is already open, from the iPhone app or pasted in */
+function cmTake(hash){if(!cmKeep(hash))return false;UI.cmShown=0;cmShow();return true}
+window.addEventListener('hashchange',()=>{if(cmFromAddress()){UI.cmShown=0;cmShow()}});
+/* show the invite as soon as nothing is in the way. The first screen says a coach is waiting until setup is done */
+let CM_WAIT=null;
+function cmShow(){clearTimeout(CM_WAIT);const v=cmInvite();if(!v||UI.cmShown)return;
+  if(S.coachLink&&S.coachLink.id===v.id&&!S.coachLink.ended){cmDrop();cmClientSheet();return}
+  cmOpened(v);const onb=document.getElementById('onb'),setup=onb&&!onb.classList.contains('hide');
+  if(setup&&UI.ob&&UI.ob.land&&!document.querySelector('#onb [data-cminv]'))drawOb();
+  if(setup||document.getElementById('intro')){CM_WAIT=setTimeout(cmShow,500);return}
+  UI.cmShown=1;cmJoinSheet()}
+/* tell the coach's phone the invite was opened, once; an invite that no longer works is dropped here */
+const cmDead=()=>{cmDrop();if(UI.ob&&UI.ob.land)drawOb();else if(document.querySelector('#panel [data-a="cmjoin"]'))closeSheet();toast(LA('This invite was already used or has expired. Ask your coach for a new one','هذه الدعوة مستخدمة أو منتهية. اطلب دعوة جديدة من مدربك'))};
+function cmOpened(v){if(UI.cmTold===v.id)return;UI.cmTold=v.id;
+  cmApi('POST','',null,{op:'open',id:v.id,inv:v.inv}).catch(e=>{if([403,404,409].includes(e.status)){const now=cmInvite();if(now&&now.id===v.id)cmDead()}else UI.cmTold=null})}
 function cmJoinSheet(){const v=cmInvite();if(!v)return;UI.cmShare=UI.cmShare||{train:1,whoop:1,body:1,food:1,habits:1};const sh=UI.cmShare;
-  openSheet(`<h4 class="disp">${LA('Your coach invited you','دعاك مدربك')}</h4>
+  const own=cmById(v.id),other=S.coachLink&&!S.coachLink.ended;
+  openSheet(`<h4 class="disp">${LA('Your coach invited you','دعاك مدربك')}</h4>${own?`<div class="note">${LA('You made this invite yourself. Your client opens it on their own phone. Join only to try it out.','أنت من أنشأ هذه الدعوة. يفتحها عميلك على هاتفه. انضم فقط للتجربة.')}</div>`:other?`<div class="note">${LA('You already have a coach. Joining this one ends that link.','لديك مدرب بالفعل. الانضمام إلى هذا المدرب ينهي ذلك الرابط.')}</div>`:''}
   <p class="muted u-fs-14 u-m-0-0-8">${LA('Your coach can send you plans and see what you choose below, plus your setup answers (goal, schedule, equipment, injuries and health check). It is encrypted; only you and your coach can read it. If your coach builds the plan with AI, your answers go to Anthropic’s Claude without your name. You can leave at any time.','يمكن لمدربك إرسال خطط لك ورؤية ما تختاره أدناه، وإجابات الإعداد (الهدف والجدول والمعدات والإصابات والفحص الصحي). كل شيء مشفّر ولا يقرؤه إلا أنت ومدربك. إذا بنى مدربك الخطة بالذكاء الاصطناعي، تُرسل إجاباتك إلى Claude من Anthropic دون اسمك. يمكنك المغادرة في أي وقت.')}</p>
   <label class="fl2">${LA('Share with your coach','شارك مع مدربك')}</label>${CM_SHARE.map(([k,l])=>tgl(l,sh[k],`data-a="cmsh" data-v="${k}"`)).join('')}
   <button class="cta u-c-ok" data-a="cmjoin">${LA('Join my coach','انضم إلى مدربي')}</button><button class="cta ghost" data-a="cmnojoin">${LA('Not now','ليس الآن')}</button>`)}
 async function cmJoin(){const v=cmInvite();if(!v)return;
-  try{const j=await cmApi('POST','',null,{op:'join',id:v.id,inv:v.inv});
+  try{const j=await cmApi('POST','',null,{op:'join',id:v.id,inv:v.inv}),old=S.coachLink;
+    if(old&&old.tok&&!old.ended)cmApi('DELETE','id='+old.id,old.tok).catch(()=>{});
     S.coachLink={id:v.id,key:v.key,tok:j.tok,share:Object.assign({},UI.cmShare||{}),joined:Date.now(),planAt:0,planV:0,lastPush:0};save();
-    localStorage.removeItem(CM_INV);closeSheet();toast(LA('You’re connected to your coach','أنت الآن متصل بمدربك'));
-    cmPush(true).catch(()=>{});rerender()}
-  catch(e){if(e.status===409||e.status===404||e.status===403){localStorage.removeItem(CM_INV);closeSheet();toast(LA('This invite was already used or has expired. Ask your coach for a new one','هذه الدعوة مستخدمة أو منتهية. اطلب دعوة جديدة من مدربك'))}
-    else toast(LA('Couldn’t join. Check your connection and try again','تعذر الانضمام. تحقق من الاتصال وحاول مجددًا'))}}
+    cmDrop();rerender();cmPush(true).catch(()=>{});
+    openSheet(`<h4 class="disp">${LA('You’re connected','أنت متصل الآن')}</h4><p class="u-fs-15">${LA('Your coach can see your progress. When they send a plan, it shows on Home.','يستطيع مدربك متابعة تقدمك. عندما يرسل خطة ستظهر في الرئيسية.')}</p><button class="cta u-c-ok" data-a="close">${LA('Done','تم')}</button>`)}
+  catch(e){if([403,404,409].includes(e.status))cmDead();
+    else{const b=document.querySelector('#panel [data-a="cmjoin"]');if(b)b.disabled=false;toast(LA('Couldn’t join. Check your connection and try again','تعذر الانضمام. تحقق من الاتصال وحاول مجددًا'))}}}
 
 /* what the client's phone sends: only what they chose to share, plus setup answers */
 function cmClientData(){const L=S.coachLink,sh=L.share||{},t=todayS(),days=[];for(let i=13;i>=0;i--)days.push(addD(t,-i));
@@ -92,7 +113,8 @@ function cmPlanSheet(){const L=S.coachLink;if(!L||!L.pending)return;const p=L.pe
   <p class="muted u-fs-13">${LA('It replaces your sessions from today. Your logs stay, and you can go back in Coaching.','تحل محل جلساتك من اليوم. تبقى سجلاتك ويمكنك العودة من التدريب.')}</p>
   <button class="cta u-c-ok" data-a="cmapply">${LA('Use it from today','استخدمها من اليوم')}</button><button class="cta ghost" data-a="close">${LA('Later','لاحقًا')}</button>`)}
 function cmClientSheet(){const L=S.coachLink;
-  if(!L){openSheet(`<h4 class="disp">${LA('Coaching','التدريب مع مدرب')}</h4><p class="muted u-fs-14">${LA('To connect with your coach, open the invite link they send you on this phone.','للاتصال بمدربك، افتح رابط الدعوة الذي يرسله لك على هذا الهاتف.')}</p><button class="cta ghost" data-a="cmhub">${LA('Back','رجوع')}</button>`);return}
+  if(!L){openSheet(`<h4 class="disp">${LA('Coaching','التدريب مع مدرب')}</h4><p class="muted u-fs-14">${LA('To connect with your coach, open the invite link they send you, or paste it here.','للاتصال بمدربك، افتح رابط الدعوة الذي يرسله لك أو الصقه هنا.')}</p>
+  <input id="cmpaste" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(LA('Invite link','رابط الدعوة'))}" aria-label="${esc(LA('Invite link','رابط الدعوة'))}" style="width:100%"><button class="cta u-c-ok" data-a="cmpaste">${LA('Open invite','افتح الدعوة')}</button><button class="cta ghost" data-a="cmhub">${LA('Back','رجوع')}</button>`);return}
   const sh=L.share||{};
   openSheet(`<h4 class="disp">${LA('My coach','مدربي')}</h4>
   ${L.ended?`<div class="note">${LA('Your coach ended this link. Your current plan stays as it is.','أنهى مدربك هذا الرابط. تبقى خطتك الحالية كما هي.')}</div>`:`<p class="muted u-fs-13">${LA('Connected','متصل')} · ${LA('last update sent','آخر تحديث أُرسل')} ${cmAgo(L.lastPush)}${L.applied?' · '+LA('plan in use from','الخطة مستخدمة منذ')+' '+cmAgo(L.applied):''}</p>`}
@@ -108,13 +130,22 @@ const cmById=id=>cmClients().find(c=>c.id===id);
 async function cmNewClient(label){const j=await cmApi('POST','',null,{op:'new'}),key=u82hex(crypto.getRandomValues(new Uint8Array(32)));
   const c={id:j.id,tok:j.tok,key,label:String(label||'').trim().slice(0,40)||LA('New client','عميل جديد'),created:Date.now(),url:cmBaseUrl()+'#coach='+j.id+'.'+j.inv+'.'+key,joined:false,planV:0};
   cmClients().push(c);save();return c}
-async function cmRefresh(force){const list=cmClients();if(!list.length)return;if(!force&&Date.now()-(UI.cmLast||0)<10*60e3)return;UI.cmLast=Date.now();let changed=false;
-  await Promise.all(list.map(async c=>{try{const st=await cmApi('GET','id='+c.id,c.tok);if(st.joined&&!c.joined){c.joined=true;delete c.url;changed=true}
+/* someone was invited in the last few days and hasn't joined yet: look more often */
+const cmPending=()=>cmClients().some(c=>!c.joined&&!c.gone&&Date.now()-c.created<3*864e5);
+async function cmRefresh(force){const list=cmClients();if(!list.length)return;if(!force&&Date.now()-(UI.cmLast||0)<(cmPending()?45e3:10*60e3))return;UI.cmLast=Date.now();let changed=false;const came=[];
+  await Promise.all(list.map(async c=>{try{const st=await cmApi('GET','id='+c.id,c.tok);if(st.joined&&!c.joined){c.joined=true;delete c.url;came.push(c);changed=true}
+    if(!c.joined&&st.openedAt&&st.openedAt!==c.opened){c.opened=st.openedAt;changed=true}
     if(st.dataAt&&st.dataAt>(c.dataAt||0)){const j=await cmApi('GET','id='+c.id+'&box=data',c.tok);c.data=await openState(j.enc,await cmKey(c.key));c.dataAt=j.at;changed=true}}
     catch(e){if(e.status===404||e.status===403){if(!c.gone){c.gone=true;changed=true}}}}));
-  if(changed){save();if(UI.tab==='home')rerender()}}
+  if(changed){save();if(UI.tab==='home')rerender();cmRedraw()}
+  if(came.length)toast(LA(`${came.map(cmName).join(', ')} joined`,`انضم ${came.map(cmName).join('، ')}`))}
+/* the coach's open sheet follows the news, but never while they are typing a name */
+function cmRedraw(){const pn=document.getElementById('panel'),m=pn&&pn.querySelector('[data-cm]');if(!m||document.getElementById('sheet').classList.contains('hide'))return;
+  const inp=document.getElementById('cmlabel');if(inp&&(inp.value||document.activeElement===inp))return;
+  const y=pn.scrollTop;if(m.dataset.cm==='list')cmClientsSheet();else cmClientDetail(m.dataset.cm);pn.scrollTop=y}
 const cmName=c=>(c.data&&c.data.name)||c.label;
-function cmFlags(c){const f=[];if(c.gone)return[LA('Link ended','انتهى الرابط')];if(!c.joined)return[LA('Invite not opened yet','لم تُفتح الدعوة بعد')];const d=c.data;if(!d)return[LA('No update yet','لا يوجد تحديث بعد')];
+function cmFlags(c){const f=[];if(c.gone)return[LA('Link ended','انتهى الرابط')];if(!c.joined)return[c.opened?LA('Invite opened, not joined yet','فُتحت الدعوة ولم ينضم بعد'):LA('Invite not opened yet','لم تُفتح الدعوة بعد')];const d=c.data;if(!d)return[LA('Joined, first update on its way','انضم، وأول تحديث في الطريق')];
+  if(!c.planV)f.push(LA('Ready for a first plan','جاهز لأول خطة'));
   if(d.ans&&(d.ans.health||[]).length&&!d.ans.cleared)f.push(LA('Health check flagged','الفحص الصحي يحتاج انتباهًا'));
   if(d.missed>=2)f.push(LA(`Missed ${d.missed} sessions in 2 weeks`,`فاتته ${d.missed} جلسات خلال أسبوعين`));
   const rec=(d.snap&&d.snap.rec)||[],l3=rec.slice(-3);if(l3.length===3&&l3.every(r=>r[1]!=null&&r[1]<34))f.push(LA('Red recovery 3 days in a row','استشفاء أحمر 3 أيام متتالية'));
@@ -122,8 +153,8 @@ function cmFlags(c){const f=[];if(c.gone)return[LA('Link ended','انتهى ال
   if(c.dataAt&&Date.now()-c.dataAt>3*864e5)f.push(LA('No update for 3+ days','لا تحديث منذ 3 أيام أو أكثر'));
   if(d.plan&&c.planV&&(d.plan.coachV||0)<c.planV)f.push(LA('Hasn’t used your latest plan yet','لم يستخدم خطتك الأخيرة بعد'));
   return f}
-function cmClientsSheet(){const list=cmClients();
-  openSheet(`<h4 class="disp">${LA('My clients','عملائي')}</h4>
+function cmClientsSheet(){const list=cmClients();UI.cmc=null;
+  openSheet(`<h4 class="disp" data-cm="list">${LA('My clients','عملائي')}</h4>
   ${list.length?`<div class="card">${list.map(c=>{const f=cmFlags(c);return`<div class="cmrow"><span><b>${esc(cmName(c))}</b><br>${f.length?f.map(x=>`<span class="cmflag">${esc(x)}</span>`).join(''):`<span class="cmflag ok">${LA('On track','على المسار')}</span>`}<br><span class="muted u-fs-12_5">${LA('Updated','حُدّث')} ${cmAgo(c.dataAt)}</span></span><button class="mini p" data-a="cmopen" data-v="${c.id}">${LA('Open','افتح')}</button></div>`}).join('')}</div>`:''}
   <label class="fl2">${LA('Client’s name (only on your phone)','اسم العميل (على هاتفك فقط)')}</label><input id="cmlabel" maxlength="40" placeholder="${esc(LA('e.g. Omar','مثلًا عمر'))}" style="width:100%">
   <button class="cta u-c-ok" data-a="cmnew">${LA('Make an invite link','أنشئ رابط دعوة')}</button><button class="cta ghost" data-a="cmrefresh">${LA('Check for updates','تحقق من التحديثات')}</button><button class="cta ghost" data-a="cmhub">${LA('Back','رجوع')}</button>`)}
@@ -131,7 +162,7 @@ function cmClientDetail(id){const c=cmById(id);if(!c)return;const d=c.data,a=d&&
   const recs=((d&&d.snap&&d.snap.rec)||[]).slice(-7).filter(r=>r[1]!=null),rAvg=recs.length?Math.round(recs.reduce((s,r)=>s+r[1],0)/recs.length):null;
   const wt=(d&&d.snap&&d.snap.wt)||[],food=(d&&d.food)||[],fP=food.length?Math.round(food.reduce((s,x)=>s+x[2],0)/food.length):null,fT=food.length?Math.round(food.reduce((s,x)=>s+x[4],0)/food.length):null;
   const GOAL={muscle:LA('Build muscle','بناء العضلات'),strength:LA('Get stronger','زيادة القوة'),fat:LA('Lose fat','خسارة الدهون'),health:LA('Health','الصحة')};
-  openSheet(`<h4 class="disp">${esc(cmName(c))}</h4>${f.map(x=>`<span class="cmflag">${esc(x)}</span>`).join('')}
+  openSheet(`<h4 class="disp" data-cm="${c.id}">${esc(cmName(c))}</h4>${f.map(x=>`<span class="cmflag">${esc(x)}</span>`).join('')}
   ${!c.joined&&c.url?`<div class="card"><b>${LA('Invite link','رابط الدعوة')}</b><p class="muted u-fs-13">${LA('Send this to your client. It works once, for 30 days.','أرسله لعميلك. يعمل مرة واحدة لمدة 30 يومًا.')}</p><input readonly id="cminv" value="${esc(c.url)}" style="width:100%;margin:6px 0" aria-label="${esc(LA('Invite link','رابط الدعوة'))}"><button class="cta u-m-0" data-a="cmsend" data-v="${c.id}">${LA('Send invite','أرسل الدعوة')}</button></div>`:''}
   ${a?`<div class="card"><b>${LA('Setup answers','إجابات الإعداد')}</b><p class="u-fs-13 u-m-0-0-4">${esc(GOAL[a.goal]||a.goal||'')} · ${(a.days||[]).length} ${LA('days a week','أيام أسبوعيًا')} · ${esc(String(a.len||60))} min · ${esc(a.equip==='gym'?LA('full gym','نادٍ كامل'):a.equip==='home'?LA('home','المنزل'):LA('bodyweight','وزن الجسم'))}${a.age?' · '+esc(String(a.age))+' '+LA('years','سنة'):''}${a.weight?' · '+esc(String(a.weight))+' kg':''}</p>
     ${(a.inj||[]).length?`<p class="u-fs-13 u-m-0-0-4">${LA('Injuries','الإصابات')}: ${(a.inj||[]).map(j=>esc(INJ[j]||j)).join(', ')}</p>`:''}${(a.health||[]).length?`<p class="u-fs-13 u-m-0-0-4 errtxt">${LA('Health check','الفحص الصحي')}: ${(a.health||[]).map(k=>esc(LA(...((IN_HEALTH.find(x=>x[0]===k)||[k,k,k]).slice(1))))).join(', ')}${a.cleared?' ('+LA('cleared by a doctor','بإذن الطبيب')+')':''}</p>`:''}
@@ -199,10 +230,11 @@ function cmSub(){const L=S.coachLink,n=cmClients().length;return L&&!L.ended?(L.
 function cmTick(){if(document.visibilityState!=='visible')return;
   if(S.coachLink&&!S.coachLink.ended){cmPull();cmPush(false).catch(()=>{})}
   if(cmClients().length)cmRefresh(false).catch(()=>{})}
-function cmBoot(){const onb=document.getElementById('onb');
-  if(cmInvite()&&!S.coachLink){if(onb&&!onb.classList.contains('hide')){setTimeout(cmBoot,2000);return}cmJoinSheet()}
-  cmTick()}
-setTimeout(cmBoot,900);
+setTimeout(()=>{cmShow();cmTick()},900);
+/* while IRON is open: a coach waiting for someone to join, and a client waiting for a first plan, hear soon */
+setInterval(()=>{if(document.visibilityState!=='visible')return;const L=S.coachLink,open=!!document.querySelector('#panel [data-cm]');
+  if(cmPending()&&(open||Date.now()-(UI.cmLast||0)>6e4))cmRefresh(true).catch(()=>{});
+  if(L&&!L.ended&&!L.pending&&Date.now()-(UI.cmPulled||0)>(L.planV||Date.now()-L.joined>7*864e5?6e5:6e4)){UI.cmPulled=Date.now();cmPull()}},15e3);
 document.addEventListener('visibilitychange',cmTick);
 
 document.addEventListener('input',ev=>{const el=ev.target;if(!el.dataset||el.dataset.in!=='cm'||!UI.cm)return;const p=UI.cm.pkg,n=p.nplan,f=el.dataset.f;
@@ -215,7 +247,7 @@ document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if
   else if(a==='cmme')cmClientSheet();
   else if(a==='cmsh'){UI.cmShare[v]=UI.cmShare[v]?0:1;cmJoinSheet()}
   else if(a==='cmjoin'){el.disabled=true;cmJoin()}
-  else if(a==='cmnojoin'){localStorage.removeItem(CM_INV);closeSheet();toast(LA('Invite closed. Open the link again any time','أُغلقت الدعوة. افتح الرابط مجددًا في أي وقت'))}
+  else if(a==='cmnojoin'){cmDrop();closeSheet();toast(LA('Invite closed. Open the link again any time','أُغلقت الدعوة. افتح الرابط مجددًا في أي وقت'))}
   else if(a==='cmsh2'&&S.coachLink){const sh=S.coachLink.share=S.coachLink.share||{};sh[v]=sh[v]?0:1;save();cmClientSheet()}
   else if(a==='cmpush'){el.disabled=true;cmPush(true).then(()=>{toast(LA('Update sent to your coach','أُرسل التحديث إلى مدربك'));cmClientSheet()}).catch(()=>{el.disabled=false;toast(LA('Couldn’t send. Check your connection','تعذر الإرسال. تحقق من الاتصال'))})}
   else if(a==='cmplan')cmPlanSheet();
@@ -223,8 +255,9 @@ document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if
   else if(a==='cmundo')cmUndo();
   else if(a==='cmleave'&&S.coachLink){const L=S.coachLink;if(!confirm(LA('Leave your coach? They will no longer see your progress. Your current plan stays.','مغادرة مدربك؟ لن يرى تقدمك بعد الآن. تبقى خطتك الحالية.')))return;
     cmApi('DELETE','id='+L.id,L.tok).catch(()=>{}).then(()=>{delete S.coachLink;save();closeSheet();rerender();toast(LA('You left your coach','غادرت مدربك'))})}
-  else if(a==='cmclients'){cmClientsSheet();cmRefresh(false).then(()=>{if(document.getElementById('cmlabel')&&!UI.cmc)cmClientsSheet()}).catch(()=>{})}
-  else if(a==='cmrefresh'){el.disabled=true;cmRefresh(true).then(cmClientsSheet).catch(()=>{el.disabled=false})}
+  else if(a==='cmclients'){cmClientsSheet();cmRefresh(true).catch(()=>{})}
+  else if(a==='cmpaste'){const m=/#coach=[a-f0-9.]+/.exec((document.getElementById('cmpaste')||{}).value||'');if(!m||!cmTake(m[0]))toast(LA('That isn’t an IRON invite link','هذا ليس رابط دعوة من IRON'))}
+  else if(a==='cmrefresh'){el.disabled=true;cmRefresh(true).then(()=>{cmClientsSheet();if(document.getElementById('toast').classList.contains('hide'))toast(LA('Up to date','كل شيء محدّث'))}).catch(()=>{el.disabled=false})}
   else if(a==='cmnew'){el.disabled=true;cmNewClient((document.getElementById('cmlabel')||{}).value).then(c=>cmClientDetail(c.id)).catch(()=>{el.disabled=false;toast(LA('Couldn’t make an invite. Check your connection','تعذر إنشاء الدعوة. تحقق من الاتصال'))})}
   else if(a==='cmopen'){UI.cm=null;cmClientDetail(v)}
   else if(a==='cmsend'){const c=cmById(v);if(!c||!c.url)return;if(navigator.share)navigator.share({title:LA('Join me on IRON','انضم إليّ على IRON'),url:c.url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(c.url).then(()=>toast(LA('Link copied','نُسخ الرابط'))).catch(()=>{})}
