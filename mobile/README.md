@@ -31,7 +31,7 @@ Both workflows in `codemagic.yaml` start by hand.
 
 ## The link between trainiron.com and the app
 
-Passkeys and coach links need `/.well-known/apple-app-site-association` live on trainiron.com, with IRON's Apple Team ID. Without it the app works, but passkeys fail.
+Passkeys and coach links need `/.well-known/apple-app-site-association` (in this repository, with IRON's Apple Team ID) live on trainiron.com. Until the web release that carries it, the app works, but passkeys fail.
 
 ## Apple's rules that shape the app
 

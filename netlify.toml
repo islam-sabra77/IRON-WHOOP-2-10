@@ -11,6 +11,12 @@
     Cache-Control = "no-cache"
 
 # The private reports page: never indexed, never cached.
+# links trainiron.com to the iPhone app: passkeys and coach links (Apple asks for JSON at this exact address)
+[[headers]]
+  for = "/.well-known/apple-app-site-association"
+  [headers.values]
+    Content-Type = "application/json"
+
 [[headers]]
   for = "/admin.html"
   [headers.values]

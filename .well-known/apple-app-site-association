@@ -1,0 +1,8 @@
+{
+  "webcredentials": { "apps": ["Y62MHT9S8H.com.trainiron.app"] },
+  "applinks": {
+    "details": [
+      { "appIDs": ["Y62MHT9S8H.com.trainiron.app"], "components": [{ "/": "/", "#": "coach=*", "comment": "coach links open in the app" }] }
+    ]
+  }
+}

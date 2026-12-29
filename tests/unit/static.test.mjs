@@ -81,3 +81,13 @@ test('the iPhone project: the app keeps its id, and its native side has every ca
   for (const m of has) assert.ok(swift.includes('@objc func ' + m + '('), m + ' is listed but not written');
   assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'mobile/capacitor.config.json'), 'utf8')).appId, 'com.trainiron.app');
 });
+
+test('trainiron.com is linked to the iPhone app', () => {
+  const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+  const link = JSON.parse(read('.well-known/apple-app-site-association'));
+  const id = link.webcredentials.apps[0];
+  assert.match(id, /^[A-Z0-9]{10}\./);
+  assert.ok(read('codemagic.yaml').includes('BUNDLE_ID: ' + id.slice(11)), 'the link names another app than codemagic.yaml');
+  assert.deepEqual(link.applinks.details[0].appIDs, [id]);
+  assert.match(read('netlify.toml'), /for = "\/\.well-known\/apple-app-site-association"\s+\[headers\.values\]\s+Content-Type = "application\/json"/);
+});
