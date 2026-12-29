@@ -4,8 +4,7 @@ name: iPhone app
 on:
   pull_request:
     paths: ['mobile/**', 'js/**', 'css/**', 'index.html', 'tests/dev-server.mjs', '.github/workflows/iphone.yml']
-  push:
-    branches: ['claude/iphone-app']
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
