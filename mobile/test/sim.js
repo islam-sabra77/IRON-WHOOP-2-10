@@ -83,7 +83,7 @@
       const coach = { ...(await cmApi('POST', '', null, { op: 'new' })), key: u82hex(crypto.getRandomValues(new Uint8Array(32))) }, link = (c) => 'https://trainiron.com/#coach=' + c.id + '.' + c.inv + '.' + c.key;
       const seen = () => cmApi('GET', 'id=' + coach.id, coach.tok), invited = () => $('#panel') && $('#panel').textContent.includes('Your coach invited you');
       settingsSheet(); await sleep(400); await pause('coach-link', link(coach));
-      await ok('an invite link shows in the open app', await until(invited, 90000), $('#panel').textContent.slice(0, 60)); await pause('coach-invite');
+      await ok('an invite link shows in the open app', await until(invited, 300000), $('#panel').textContent.slice(0, 60)); await pause('coach-invite');
       await ok('the coach sees it was opened', await until(async () => { const s = await seen(); return s.openedAt && !s.joined; }), JSON.stringify(await seen()));
       await tap('#panel [data-a="cmjoin"]'); await ok('the client joins', await until(() => S.coachLink && S.coachLink.lastPush > 0, 30000)); await pause('coach-joined');
       const got = await seen(), data = got.dataAt && await openState((await cmApi('GET', 'id=' + coach.id + '&box=data', coach.tok)).enc, await cmKey(coach.key));

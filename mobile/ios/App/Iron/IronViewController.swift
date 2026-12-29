@@ -18,10 +18,13 @@ class IronViewController: CAPBridgeViewController {
     private func addTestScripts() {
         let env = ProcessInfo.processInfo.environment
         guard let scripts = webView?.configuration.userContentController else { return }
-        if let api = env["IRON_API"] {
+        // a link can start IRON without the test tool, so what it said is kept for the next start
+        let saved = UserDefaults.standard
+        for name in ["IRON_API", "IRON_TEST_SCRIPT"] where env[name] != nil { saved.set(env[name], forKey: name) }
+        if let api = saved.string(forKey: "IRON_API") {
             scripts.addUserScript(WKUserScript(source: "window.IRON_API=\(Self.quoted(api));", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
-        if let path = env["IRON_TEST_SCRIPT"], let script = try? String(contentsOfFile: path, encoding: .utf8) {
+        if let path = saved.string(forKey: "IRON_TEST_SCRIPT"), let script = try? String(contentsOfFile: path, encoding: .utf8) {
             scripts.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         }
     }
