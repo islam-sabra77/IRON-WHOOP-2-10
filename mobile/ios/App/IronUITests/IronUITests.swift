@@ -62,7 +62,12 @@ final class IronUITests: XCTestCase {
         let it = springboard.buttons[button].firstMatch
         XCTAssertTrue(it.waitForExistence(timeout: 90), what)
         picture(name)
-        if it.exists { it.tap() }
+        // a tap while the dialog is still opening does nothing, so go on until it is gone
+        for _ in 0..<8 where it.exists {
+            it.tap()
+            if it.waitForNonExistence(timeout: 5) { break }
+        }
+        XCTAssertFalse(it.exists, "\(button) closes the dialog")
     }
 
     private func point(_ y: CGFloat) -> XCUICoordinate {

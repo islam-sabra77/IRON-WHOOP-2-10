@@ -39,7 +39,7 @@
       $('#acode').value = m.code; await tap('[data-a="acctverify"]');
       await ok('sign up with an emailed code', await until(() => acct() && acct().username === user));
       await until(() => $('[data-a="obquick"]')); await pause('questions'); await tap('[data-a="obquick"]');
-      for (let i = 0; i < 14 && UI.ob; i++) { const f = $('#onb [data-a="obfinish"]') || $('#onb [data-a="obnext"]'); if (!f) break; if (f.dataset.a === 'obfinish') { await pause('plan-ready'); next(1); } f.click(); await sleep(400); }
+      for (let i = 0; i < 14 && UI.ob; i++) { const f = $('#onb [data-a="obfinish"]') || $('#onb [data-a="obnext"]'); if (!f) break; if (f.dataset.a === 'obfinish') { await pause('plan-ready'); next(1); f.click(); return; } f.click(); await sleep(400); }
       return; // building the plan restarts the page
     }
     if (step === 1) {
