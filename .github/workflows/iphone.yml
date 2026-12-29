@@ -44,16 +44,18 @@ jobs:
           TEST_RUNNER_IRON_API: http://localhost:8790
           TEST_RUNNER_IRON_TEST_SCRIPT: ${{ github.workspace }}/mobile/test/sim.js
         run: |
-          node ${{ github.workspace }}/tests/dev-server.mjs 8790 > /tmp/server.log 2>&1 &
           SIM=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const l=Object.keys(d).filter(k=>/iOS/.test(k)).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).flatMap(k=>d[k]).filter(x=>/^iPhone \d+$/.test(x.name));console.log(l.at(-1).udid)')
           xcrun simctl boot "$SIM" || true; xcrun simctl bootstatus "$SIM" -b
-          # a slow Mac sometimes can't start the test tool at all; only then, before any check ran, try again
+          # A slow Mac sometimes can't start the test tool or take a picture. Only then, start over with a fresh app and server.
+          # An app that stops answering is never tried again, and any check that failed before the Mac gave up is still shown.
           for try in 1 2 3; do
-            rm -rf /tmp/iphone.xcresult
+            node ${{ github.workspace }}/tests/dev-server.mjs 8790 > /tmp/server.log 2>&1 & SERVER=$!
+            rm -rf /tmp/iphone.xcresult; xcrun simctl uninstall "$SIM" com.trainiron.app || true
             xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$SIM" -derivedDataPath build \
               -resultBundlePath /tmp/iphone.xcresult 2>&1 | tee /tmp/ui.log | grep -E "error:|Test Case|passed|failed" || true
-            grep -q "failed to initialize for UI testing" /tmp/ui.log || break
-            echo "The test tool didn't start (try $try)"
+            grep -qE "failed to initialize for UI testing|Failed to get screenshot" /tmp/ui.log || break
+            [ "$try" = 3 ] && break
+            echo "The Mac's test tool gave up (try $try)"; grep -v '^ok' /tmp/server.log || true; kill "$SERVER"; wait "$SERVER" 2>/dev/null || true
           done
           cat /tmp/server.log
           curl -s http://localhost:8790/__test/report > /tmp/report.json

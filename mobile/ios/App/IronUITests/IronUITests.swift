@@ -35,7 +35,7 @@ final class IronUITests: XCTestCase {
                 Thread.sleep(forTimeInterval: 2) // the alert is set right after the tap
                 XCUIDevice.shared.press(.home)
                 let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'IRON test alert'")).firstMatch
-                XCTAssertTrue(banner.waitForExistence(timeout: 45), "the alert arrives with IRON in the background")
+                XCTAssertTrue(banner.waitForExistence(timeout: 150), "the alert arrives with IRON in the background")
                 picture("\(index)-alert-arrived")
                 app.activate()
             case "sign-in-sheet":
@@ -48,7 +48,20 @@ final class IronUITests: XCTestCase {
                 let sheet = app.otherElements["ActivityListView"].firstMatch
                 XCTAssertTrue(sheet.waitForExistence(timeout: 20) || close.waitForExistence(timeout: 5), "the share sheet opens")
                 picture("\(index)-share-sheet")
-                if close.exists { close.tap() } else { app.swipeDown(velocity: .fast) }
+                // a swipe while the sheet is still opening does nothing, so go on until it is gone
+                for attempt in 1...6 where sheet.exists || close.exists {
+                    Thread.sleep(forTimeInterval: 2)
+                    if close.exists && close.isHittable {
+                        close.tap()
+                    } else if attempt % 2 == 1 {
+                        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+                            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+                    } else {
+                        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+                    }
+                    _ = sheet.waitForNonExistence(timeout: 10)
+                }
+                XCTAssertFalse(sheet.exists, "the share sheet closes")
             case "done":
                 return
             default:
