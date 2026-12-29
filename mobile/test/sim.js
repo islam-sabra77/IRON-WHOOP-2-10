@@ -1,13 +1,17 @@
-/* Runs inside a test build of the iPhone app on a simulated iPhone (see IronUITests.swift), against tests/dev-server.mjs.
-   It uses IRON the way a person does and reports each result. pause(name) shows a button that the outside test finds:
-   it takes a picture, does what only a finger can do (Apple's own dialogs), and taps the button to go on. */
+/* Runs inside a test build of the iPhone app on a simulated iPhone, against tests/dev-server.mjs.
+   It uses IRON the way a person does and reports each result. pause(name) waits while pictures.mjs takes a picture and,
+   where Apple shows its own dialog, until IronUITests.swift is ready to answer it as a finger would. */
 (async function () {
   const K = 'iron-sim', post = (o) => nCall('request', { url: window.IRON_API + '/__test/report', method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) });
   const ok = (name, good, info) => post({ name, ok: !!good, info: info == null ? '' : String(info).slice(0, 400) });
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (q) => document.querySelector(q);
   const until = async (f, ms) => { const end = Date.now() + (ms || 15000); for (;;) { let v = null; try { v = await f(); } catch (e) { /* not yet */ } if (v) return v; if (Date.now() > end) return null; await sleep(150); } };
   const tap = async (q, ms) => { const el = await until(() => { const e = $(q); return e && !e.disabled && e; }, ms); if (!el) { await ok('find ' + q, false); throw new Error('missing ' + q); } el.click(); return el; };
-  const pause = (name) => new Promise((go) => { const b = document.createElement('button'); b.textContent = '.'; b.setAttribute('aria-label', 'SIM:' + name); b.style.cssText = 'position:fixed;left:0;top:45%;width:26px;height:60px;z-index:9999;opacity:.02;border:0'; b.onclick = (e) => { e.stopPropagation(); b.remove(); go(); }; document.body.appendChild(b); });
+  const pause = async (name) => {
+    const stop = async (o) => JSON.parse((await nCall('request', { url: window.IRON_API + '/__test/stop', ...o })).body);
+    const { n } = await stop({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+    for (;;) { const s = await stop({}).catch(() => null); if (s && (s.n !== n || s.state === 'go')) return; await sleep(250); }
+  };
   /* how long the phone takes to draw a change: two frames after it */
   const drawn = async () => { const t = performance.now(); await Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), sleep(20000)]); return Math.round(performance.now() - t); };
   const show = async (tab) => { UI.tab = tab; rerender(); scrollTo(0, 0); await sleep(1500); };
@@ -62,7 +66,7 @@
       await ok('stopping the timer removes it', await until(async () => (await waiting()) === 0), await waiting());
       S.supps = S.supps && S.supps.length ? S.supps : [{ id: 'x', n: 'Creatine', d: '5 g' }]; remPrefs().supp.on = true; remPrefs().supp.t = '08:00'; remSync(true);
       await ok('reminders for the next days are set', await until(async () => (await waiting()) >= 7), await waiting());
-      await pause('alert-arrives'); await nAlertsSet('test', [{ at: Date.now() + 15000, title: 'IRON test alert', body: 'Set on the phone' }]);
+      await pause('alert-arrives'); await nAlertsSet('test', [{ at: Date.now() + 25000, title: 'IRON test alert', body: 'Set on the phone' }]);
       await ok('the test alert is waiting', (await waiting()) >= 8, await waiting());
 
       /* sign-in sheet, sharing, permission for AI */

@@ -46,23 +46,25 @@ jobs:
         run: |
           SIM=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const l=Object.keys(d).filter(k=>/iOS/.test(k)).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).flatMap(k=>d[k]).filter(x=>/^iPhone \d+$/.test(x.name));console.log(l.at(-1).udid)')
           xcrun simctl boot "$SIM" || true; xcrun simctl bootstatus "$SIM" -b
-          # A slow Mac sometimes can't start the test tool or take a picture. Only then, start over with a fresh app and server.
+          # A slow Mac sometimes can't start Apple's test tool. Only then, start over with a fresh app and server.
           # An app that stops answering is never tried again, and any check that failed before the Mac gave up is still shown.
           for try in 1 2 3; do
             node ${{ github.workspace }}/tests/dev-server.mjs 8790 > /tmp/server.log 2>&1 & SERVER=$!
+            rm -rf /tmp/pictures; node ${{ github.workspace }}/mobile/test/pictures.mjs "$SIM" /tmp/pictures > /tmp/pictures.log 2>&1 & PICTURES=$!
             rm -rf /tmp/iphone.xcresult; xcrun simctl uninstall "$SIM" com.trainiron.app || true
             xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$SIM" -derivedDataPath build \
               -resultBundlePath /tmp/iphone.xcresult 2>&1 | tee /tmp/ui.log | grep -E "error:|Test Case|passed|failed" || true
-            grep -qE "failed to initialize for UI testing|Failed to get screenshot" /tmp/ui.log || break
+            grep -qE "failed to initialize for UI testing|Timed out while evaluating" /tmp/ui.log || break
             [ "$try" = 3 ] && break
-            echo "The Mac's test tool gave up (try $try)"; grep -v '^ok' /tmp/server.log || true; kill "$SERVER"; wait "$SERVER" 2>/dev/null || true
+            echo "The Mac's test tool gave up (try $try)"; grep -v '^ok' /tmp/server.log || true; kill "$SERVER" "$PICTURES" || true; sleep 2
           done
           cat /tmp/server.log
           curl -s http://localhost:8790/__test/report > /tmp/report.json
-          mkdir -p /tmp/pictures && xcrun xcresulttool export attachments --path /tmp/iphone.xcresult --output-path /tmp/pictures || true
+          kill "$PICTURES" || true; cat /tmp/pictures.log
           # small copies of the pictures go in the log too
-          node -e 'const m=JSON.parse(require("fs").readFileSync("/tmp/pictures/manifest.json"));for(const t of m)for(const a of t.attachments){const n=(a.suggestedHumanReadableName||"").split("_")[0];if(/^\d\d?-/.test(n))console.log(a.exportedFileName+" "+n)}' | while read -r f n; do
-            sips -s format jpeg -s formatOptions 55 -Z 1100 "/tmp/pictures/$f" --out /tmp/p.jpg > /dev/null 2>&1 && base64 -i /tmp/p.jpg | fold -w 4000 | sed "s/^/PIC $n /"
+          for f in /tmp/pictures/*.png; do
+            n=$(basename "$f" .png)
+            sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out /tmp/p.jpg > /dev/null 2>&1 && base64 -i /tmp/p.jpg | fold -w 4000 | sed "s/^/PIC $n /"
           done || true
           node -e 'const r=JSON.parse(require("fs").readFileSync("/tmp/report.json"));const bad=r.filter(x=>!x.ok);console.log(r.length+" checks, "+bad.length+" failed");if(bad.length||r.length<18){console.log(JSON.stringify(bad,null,1));process.exit(1)}'
           grep -q "TEST EXECUTE SUCCEEDED" /tmp/ui.log || { grep -m1 -A60 "stopped answering" /tmp/ui.log; tail -40 /tmp/ui.log; exit 1; }

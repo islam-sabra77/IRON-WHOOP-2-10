@@ -11,7 +11,7 @@ const port = +(process.argv[2] || process.env.PORT || 8790);
 process.env.IRON_NO_LIMITS = process.env.IRON_NO_LIMITS || '1';
 // accounts: a test secret, and emails kept in memory instead of sent (tests read them from /__test/mail)
 process.env.ACCOUNT_SECRET = process.env.ACCOUNT_SECRET || 'local-test-secret-0123456789';
-const MAILS = [], REPORTS = []; globalThis.__ironMail = async (m) => { MAILS.push(m); };
+const MAILS = [], REPORTS = []; let STOP = { n: 0, name: '', state: 'go' }, SNAP = ''; globalThis.__ironMail = async (m) => { MAILS.push(m); };
 // the same security policy as production (netlify.toml), minus the https upgrade that localhost can't use
 const CSP = (fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'netlify.toml'), 'utf8').match(/Content-Security-Policy = "([^"]+)"/) || [])[1].replace(/;\s*upgrade-insecure-requests/, '');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
@@ -45,6 +45,16 @@ http.createServer(async (req, res) => {
   if (url.pathname === '/__test/report') {
     if (req.method === 'POST') { const b = []; for await (const c of req) b.push(c); const r = JSON.parse(Buffer.concat(b).toString()); REPORTS.push(r); console.log((r.ok ? 'ok    ' : 'FAILED ') + r.name + (r.info ? '  [' + r.info + ']' : '')); }
     res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(REPORTS)); return;
+  }
+  // stops of that run: the app waits at each one until pictures.mjs has its picture and, where Apple asks something, the UI test is ready
+  if (url.pathname === '/__test/stop') {
+    if (req.method === 'POST') { const b = []; for await (const c of req) b.push(c); STOP = { n: STOP.n + 1, name: JSON.parse(Buffer.concat(b).toString()).name, state: 'picture' }; }
+    const to = url.searchParams.get('state'); if (to && +url.searchParams.get('n') === STOP.n) STOP.state = to;
+    res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(STOP)); return;
+  }
+  if (url.pathname === '/__test/snap') {
+    if (url.searchParams.get('want')) SNAP = url.searchParams.get('want'); if (url.searchParams.get('done')) SNAP = '';
+    res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end(SNAP); return;
   }
   if (url.pathname === '/__test/signin') { res.writeHead(302, { Location: 'trainiron://back?whoop=connected' }); res.end(); return; }
   if (fns[url.pathname]) {
