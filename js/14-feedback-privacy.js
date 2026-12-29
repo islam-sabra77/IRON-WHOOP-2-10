@@ -13,14 +13,18 @@ function privacySheet(){const so=typeof syncOn==='function'&&syncOn();openSheet(
   <li><b>Reminders and alerts</b> store only the notification text and time until it is sent.</li></ul>
   <a class="cta ghost" style="text-decoration:none;display:flex;align-items:center;justify-content:center" href="${LA('privacy.html','privacy-ar.html')}" target="_blank" rel="noopener">Read the full privacy policy</a>
   <a class="cta ghost" style="text-decoration:none;display:flex;align-items:center;justify-content:center" href="${LA('terms.html','terms-ar.html')}" target="_blank" rel="noopener">Terms of use</a>
+  ${aiPermRow()}
   <button class="cta ghost" data-a="bkfile">Download all my data</button>
   <button class="cta u-c-bad" data-a="wipe1">Delete my data</button>
   <button class="cta ghost" data-a="close">Close</button>`)}
 async function wipeAll(){
-  toast('Deleting…');
+  toast('Deleting…');if(NATIVE)await nQuiet('alertsClear');
   try{if(syncOn()){const{token}=await syncKeys(S.sync.key);await fetch('/api/sync',{method:'DELETE',headers:{'x-iron-sync':token}})}}catch(e){}
   try{const sub=PUSH_SUB||JSON.parse(localStorage.getItem(PUSH_LS)||'null');if(sub)await fetch('/api/push?step=reminders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:remDevice(),sub,items:[]})})}catch(e){}
   try{if(S.whoop&&S.whoop.connected)await fetch('/api/whoop-logout',{method:'POST',headers:{'x-iron-key':S.whoop.key||''}})}catch(e){}
+  try{if(S.oura&&S.oura.connected)await fetch('/api/oura-data',{method:'DELETE',headers:{'x-iron-key':wKey()}})}catch(e){}
+  try{if(S.coach)await fetch('/api/share?id='+S.coach.id,{method:'DELETE',headers:{'x-share-del':S.coach.del}})}catch(e){}
+  for(const L of[S.coachLink,...(typeof cmClients==='function'?cmClients():[])])if(L&&L.id&&L.tok)try{await cmApi('DELETE','id='+L.id,L.tok)}catch(e){/* already ended */}
   try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg){const s=await reg.pushManager.getSubscription();s&&await s.unsubscribe()}}catch(e){}
   try{localStorage.clear();sessionStorage.clear()}catch(e){}
   try{if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}

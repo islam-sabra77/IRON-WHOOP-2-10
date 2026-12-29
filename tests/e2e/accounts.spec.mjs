@@ -100,3 +100,30 @@ test('Home Screen help: shows on a phone browser, stays away once installed, and
   expect(await page.evaluate(() => instSettingsHTML())).toBe('');
   noErrors(page); await ctx.close();
 });
+
+test('a passkey made while signed in signs in to the account on a new phone, and goes with the account', async ({ page, request }) => {
+  test.setTimeout(90_000);
+  const cdp = await page.context().newCDPSession(page); await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } }); // no key sealing on this one: the account brings the backup key
+  await openApp(page); await page.evaluate(() => { ACCT_ON = true; });
+  const user = uniq(), email = user + '@example.com', pw = 'blue horse 42 runs';
+  await page.evaluate(() => { S.logs['2026-12-02'] = { 's0-0': { ex: 'incDB', sets: [{ w: '30', r: '8', d: 1 }] } }; save(); acctSheet('signup'); });
+  await page.fill('#aupuser', user); await page.fill('#aupemail', email); await page.fill('#auppw', pw); await page.click('[data-a="acctup"]');
+  await expect(page.locator('#acode')).toBeVisible({ timeout: 20_000 });
+  await page.fill('#acode', await lastCode(request, email, 'verify')); await page.click('[data-a="acctverify"]');
+  await expect(page.locator('#panel')).toContainText('Signed in as ' + user);
+  await expect.poll(() => page.evaluate(() => !!(S.sync && S.sync.at))).toBe(true);
+  await page.click('[data-a="pkreg"]');
+  await expect.poll(() => page.evaluate(() => !!(S.sync.pk))).toBe(true);
+  // a new phone with the same passkey
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('iron-acct-on', JSON.stringify({ v: true, t: Date.now() })); });
+  await page.reload();
+  await Promise.all([page.waitForEvent('load', { timeout: 30_000 }), page.click('[data-a="pksignin"] >> nth=0')]);
+  await expect.poll(() => page.evaluate(() => typeof S !== 'undefined' && !!S.logs['2026-12-02'] && acct() && acct().username)).toBe(user);
+  // delete the account: the passkey stops working
+  await page.evaluate(() => acctSheet('del')); await page.fill('#adelpw', pw);
+  await Promise.all([page.waitForEvent('load', { timeout: 30_000 }), page.click('[data-a="acctdel"]')]);
+  await page.evaluate(() => passkeySignIn());
+  await expect(page.locator('#toast')).toContainText('isn’t linked');
+  expect(await page.evaluate(() => !!acct())).toBe(false);
+});

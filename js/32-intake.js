@@ -109,17 +109,18 @@ function aiToPkg(plan,a,P){const S2=inCheckSessions(plan.sessions,a,P);if(!S2.us
 
 /* ---------- asking the server ---------- */
 async function aiPlanBuild(){const o=UI.ob;if(!o||o.aiBusy)return;const a=inBool(inFill(o.a)),P=buildPlan(a);o.aiBusy=true;o.aiErr='';o.aiSig=JSON.stringify(a);drawOb();
-  try{const r=await fetch('/api/plan-ai',{method:'POST',headers:aiHeaders(),body:JSON.stringify({req:aiPlanReq(a,P)})});
+  try{const r=await aiFetch('/api/plan-ai',{method:'POST',headers:aiHeaders(),body:JSON.stringify({req:aiPlanReq(a,P)})});
     const j=await r.json().catch(()=>({}));aiuNote(j);
-    if(!r.ok)throw new Error(j.error==='allowance'?'allowance':r.status===501?'off':r.status===429?'limit':'fail');
+    if(!r.ok)throw new Error(j.error==='allowance'?'allowance':j.error==='consent'?'consent':r.status===501?'off':r.status===429?'limit':'fail');
     const pkg=aiToPkg(j.plan||{},a,P);if(!pkg)throw new Error('fail');
     o.ai=pkg;o.aiTries=(o.aiTries||0)+1;o.useAI=true}
-  catch(e){o.aiErr=e.message==='allowance'?aiLimitMsg()+' '+LA('Your standard plan is ready.','خطتك العادية جاهزة.'):e.message==='off'?LA('AI plans aren’t switched on yet. Your standard plan is ready.','خطط الذكاء الاصطناعي غير مفعلة بعد. خطتك العادية جاهزة.'):e.message==='limit'?LA('You’ve reached today’s limit for AI plans. Your standard plan is ready.','وصلت إلى حد اليوم لخطط الذكاء الاصطناعي. خطتك العادية جاهزة.'):LA('Couldn’t build an AI plan just now. Your standard plan is ready.','تعذر بناء خطة بالذكاء الاصطناعي الآن. خطتك العادية جاهزة.');if(e.message==='off')o.aiOff=true}
+  catch(e){o.aiErr=e.message==='consent'?aiNoMsg()+' '+LA('Your standard plan is ready.','خطتك العادية جاهزة.'):e.message==='allowance'?aiLimitMsg()+' '+LA('Your standard plan is ready.','خطتك العادية جاهزة.'):e.message==='off'?LA('AI plans aren’t switched on yet. Your standard plan is ready.','خطط الذكاء الاصطناعي غير مفعلة بعد. خطتك العادية جاهزة.'):e.message==='limit'?LA('You’ve reached today’s limit for AI plans. Your standard plan is ready.','وصلت إلى حد اليوم لخطط الذكاء الاصطناعي. خطتك العادية جاهزة.'):LA('Couldn’t build an AI plan just now. Your standard plan is ready.','تعذر بناء خطة بالذكاء الاصطناعي الآن. خطتك العادية جاهزة.');if(e.message==='off')o.aiOff=true}
   o.aiBusy=false;if(UI.ob===o)drawOb()}
 
 /* ---------- the AI card on the review step ---------- */
 function aiReviewHTML(a){const o=UI.ob;if(!o)return'';inBool(inFill(a));if(o.ai&&!o.aiBusy&&o.aiSig!==JSON.stringify(a)){o.ai=null;o.useAI=false}/* answers changed since: build again */
   if(inMinor(a))return'';
+  if(typeof aiHidden==='function'&&aiHidden())return'';
   if(typeof aiOn==='function'&&!aiOn())return`<div class="card aiplan"><h4 class="disp u-fs-22 u-m-0-0-6">${LA('AI-built plan','خطة بالذكاء الاصطناعي')} ${aiSoonPill()}</h4><p class="muted u-fs-13">${esc(aiSoonLine())}</p></div>`;
   if(inHealthFlag(a))return`<div class="card"><h4 class="disp u-fs-22 u-m-0-0-6">${LA('AI-built plan','خطة بالذكاء الاصطناعي')}</h4><p class="muted u-fs-13">${LA('Available once your doctor clears you to exercise. You can say so on the health check step.','متاحة بعد أن يسمح لك طبيبك بالتمرين. يمكنك ذكر ذلك في خطوة الفحص الصحي.')}</p></div>`;
   const pk=o.ai;
@@ -154,5 +155,5 @@ function obFinishExtra(a,P){inBool(inFill(a));const o=UI.ob||{};
   if(a.habits==='starter'&&(a.habWish||[]).length){const add=(a.habWish||[]).filter(k=>!['water','steps','sleep'].includes(k)).slice(0,2).map((k,i)=>({id:'hw'+Date.now()+i,n:LA(...(IN_HABITS.find(x=>x[0]===k)||[k,k,k]).slice(1)),e:{protein:'🍗',veg:'🥗',sugar:'🍬',screen:'📵',stretch:'🧘'}[k]||'✅',c:HAB_COLORS[(i+3)%HAB_COLORS.length]}));S.habits=(S.habits||[]).concat(add)}}
 
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;
-  if(a==='aiplan'&&UI.ob)aiPlanBuild();
+  if(a==='aiplan'&&UI.ob){const o=UI.ob,P=buildPlan(inBool(inFill(o.a)));planAiScene(aiPlanBuild,P.map,P.tpls,()=>UI.ob===o&&o.ai&&!o.aiErr?o.ai.tpls:null)}
   else if(a==='aiuse'&&UI.ob){UI.ob.useAI=el.dataset.v==='1';drawOb()}});

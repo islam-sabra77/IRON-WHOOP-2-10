@@ -10,7 +10,7 @@ export default async (req) => {
   const url = new URL(req.url), k = url.searchParams.get('k') || '';
   if (k.length < 32) return new Response('Open Oura connect from inside IRON (Settings → Recovery source).', { status: 400 });
   const state = crypto.randomUUID().replace(/-/g, '');
-  await getStore('oura').setJSON('state:' + state, { k, t: Date.now() });
+  await getStore('oura').setJSON('state:' + state, { k, t: Date.now(), ...(url.searchParams.get('app') === '1' ? { app: 1 } : {}) });
   const auth = new URL('https://cloud.ouraring.com/oauth/authorize');
   auth.search = new URLSearchParams({ client_id: process.env.OURA_CLIENT_ID, redirect_uri: url.origin + '/api/oura-callback', response_type: 'code', scope: 'daily heartrate personal', state }).toString();
   return new Response(null, { status: 302, headers: { Location: auth.toString() } });

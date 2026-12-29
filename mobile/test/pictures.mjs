@@ -1,0 +1,23 @@
+// Runs on the Mac beside the simulated iPhone: takes the picture at each stop of sim.js, then lets the app go on.
+// Stops where Apple asks something (FINGER) are handed to IronUITests.swift. Usage: node pictures.mjs SIMULATOR FOLDER [SERVER]
+import { execFile } from 'node:child_process';
+import fs from 'node:fs';
+const [sim, dir, api = 'http://localhost:8790'] = process.argv.slice(2);
+const FINGER = ['ask-alerts', 'alert-arrives', 'sign-in-sheet', 'share', 'done'];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const get = async (path) => { const r = await fetch(api + path); return r.text(); };
+// a picture that can't be taken is only missed, it never stops the run
+const picture = (name) => new Promise((r) => execFile('xcrun', ['simctl', 'io', sim, 'screenshot', `${dir}/${name}.png`], { timeout: 60000 }, (e) => { if (e) console.log('no picture of ' + name); r(); }));
+fs.mkdirSync(dir, { recursive: true });
+let last = 0, num = '00';
+for (;;) {
+  try {
+    const want = await get('/__test/snap'); if (want) { await picture(num + '-' + want); await get('/__test/snap?done=1'); }
+    const s = JSON.parse(await get('/__test/stop'));
+    if (s.n !== last && s.state === 'picture') {
+      last = s.n; num = String(s.n).padStart(2, '0'); await picture(num + '-' + s.name);
+      await get(`/__test/stop?n=${s.n}&state=${FINGER.includes(s.name) ? 'finger' : 'go'}`);
+    }
+  } catch (e) { /* the server isn't up yet */ }
+  await sleep(200);
+}

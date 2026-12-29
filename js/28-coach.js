@@ -37,12 +37,12 @@ const AIR_ERR={limit:'You’ve reached today’s limit for coach reviews. Try ag
 async function airGo(ws){
   if(UI.air&&UI.air.busy)return;
   if(!navigator.onLine){toast('You’re offline. Connect to get your coach review.');return}
-  S.aiOk=1;UI.air={ws,busy:1,err:''};airRedraw(ws);
+  UI.air={ws,busy:1,err:''};airRedraw(ws);
   let err='';
-  try{const r=await fetch('/api/coach',{method:'POST',headers:aiHeaders(),body:JSON.stringify({week:airWeek(ws)})});
+  try{const r=await aiFetch('/api/coach',{method:'POST',headers:aiHeaders(),body:JSON.stringify({week:airWeek(ws)})});
     const j=await r.json().catch(()=>({}));aiuNote(j);
     if(r.ok&&j.review){airStore()[ws]={at:todayS(),v:AIR_V,r:j.review};save()}
-    else{if(j.error==='not_configured')UI.airOff=1;err=j.error==='allowance'?'':AIR_ERR[j.error]||'Couldn’t write the review. Try again in a minute.'}
+    else{if(j.error==='not_configured')UI.airOff=1;err=j.error==='allowance'?'':j.error==='consent'?aiNoMsg():AIR_ERR[j.error]||'Couldn’t write the review. Try again in a minute.'}
   }catch(e){err='Couldn’t reach the coach. Check your connection and try again.'}
   UI.air={ws,busy:0,err};airRedraw(ws)}
 /* redraw only the card, so the report doesn't jump while you read it */
@@ -57,10 +57,11 @@ function airCard(ws){
     return head+`<p class="airline" data-raw>${esc(rv.r.headline)}</p>${sec('What went well',rv.r.wins,'var(--ok)')}${sec('Keep an eye on',rv.r.watch,'var(--warn)')}${sec('Next week',rv.r.next,'var(--upper)')}${err}
     <p class="muted airfoot">Written by AI from this week’s numbers on ${short(rv.at)}. A guide, not medical advice.${stale&&!UI.airOff?` <button class="linkbtn" data-a="airgo" data-v="${ws}">Update</button>`:''}</p></div>`}
   if(UI.airOff)return head+`<p class="muted u-m-0">${AIR_ERR.not_configured}</p></div>`;
+  if(typeof aiHidden==='function'&&aiHidden())return'';
   if(typeof aiOn==='function'&&!aiOn())return head.replace('<span class="pill u-c-upper">AI</span>',aiSoonPill())+`<p class="muted u-m-0">${esc(aiSoonLine())}</p></div>`;
   if(!has)return head+`<p class="muted u-m-0">${LA('Log a session this week first.','سجّل جلسة هذا الأسبوع أولًا.')}</p></div>`;
   return head+`${err}${aiuHintHTML()}
-  <button class="cta u-c-upper u-m-0-0-8" data-a="airgo" data-v="${ws}">${S.aiOk?'Write my review':'Agree and write my review'}</button>
+  <button class="cta u-c-upper u-m-0-0-8" data-a="airgo" data-v="${ws}">Write my review</button>
   <p class="muted airfoot">Sends this week’s numbers (sessions, lifts, recovery, sleep, weight, nutrition totals and active injury areas) to Anthropic’s Claude to write the review. Your name, notes and photos are never sent, and IRON\u2019s server stores nothing.</p></div>`}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a="airgo"]');if(el)airGo(el.dataset.v)});
 if(typeof AR==='object')Object.assign(AR,{'Coach review':'مراجعة المدرّب','What went well':'ما سار جيدًا','Keep an eye on':'انتبه إلى','Next week':'الأسبوع القادم','Write my review':'اكتب مراجعتي','Agree and write my review':'أوافق، اكتب مراجعتي','Update':'تحديث'});

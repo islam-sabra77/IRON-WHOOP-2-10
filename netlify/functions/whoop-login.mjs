@@ -13,7 +13,7 @@ export default async (req) => {
   const url = new URL(req.url), k = url.searchParams.get('k') || '';
   if (k.length < 32) return new Response('Open WHOOP connect from inside IRON (Settings → WHOOP).', { status: 400 });
   const state = crypto.randomUUID().replace(/-/g, '');
-  await getStore('whoop').setJSON('state:' + state, { k, t: Date.now() });
+  await getStore('whoop').setJSON('state:' + state, { k, t: Date.now(), ...(url.searchParams.get('app') === '1' ? { app: 1 } : {}) });
   const auth = new URL('https://api.prod.whoop.com/oauth/oauth2/auth');
   auth.search = new URLSearchParams({ client_id: id, redirect_uri: url.origin + '/api/whoop-callback', response_type: 'code', scope: 'offline read:recovery read:cycles read:sleep read:workout read:body_measurement read:profile', state }).toString();
   return new Response(null, { status: 302, headers: { Location: auth.toString() } });

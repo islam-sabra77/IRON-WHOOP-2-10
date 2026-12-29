@@ -8,11 +8,12 @@
    On iPhone this needs IRON added to the Home Screen and notifications allowed.
    ===================================================================== */
 const PUSH_LS='iron-push-sub';
-const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol!=='file:';
+const pushSupported=()=>NATIVE||'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol!=='file:';
 function b64uToU8(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
 let PUSH_SUB=null;
 async function pushSub(ask){
   if(!pushSupported()||!prefs().alerts)return null;
+  if(NATIVE)return nAlertsOn(ask);
   if(PUSH_SUB)return PUSH_SUB;
   if(Notification.permission==='default'&&ask){try{await Notification.requestPermission()}catch(e){}}
   if(Notification.permission!=='granted')return null;
@@ -25,18 +26,21 @@ function timerItems(){if(!TM||TM.paused)return[];const out=[];let t=TM.end;for(l
   out.push({at:t,title:i===TM.phases.length-1?TM.title+' is over':TM.phases[i].l+' done',body:i===TM.phases.length-1?(TM.phases[i].l||'Time to go'):'Next: '+nx.l,tag:'iron-rest'})}return out}
 let PUSH_Q=Promise.resolve();
 function timerChanged(){const tm=TM;PUSH_Q=PUSH_Q.then(async()=>{
+  /* the iPhone app sets its own alerts: exact to the second, with no server and no connection */
+  if(NATIVE){const on=tm&&tm===TM&&!tm.paused&&prefs().alerts&&N_ALERTS==='granted';await nAlertsSet('timer',on?timerItems():[]);if(on)tm.pushOk=true;return}
   if(tm&&tm.pushId){const id=tm.pushId;tm.pushId=null;tm.pushOk=false;fetch('/api/push?step=cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})}).catch(()=>{})}
   if(!tm||tm!==TM||tm.paused)return;const sub=await pushSub(false);if(!sub||tm!==TM)return;
   const items=timerItems();if(!items.length)return;const id='t'+Date.now()+Math.random().toString(36).slice(2,8);
   try{const r=await fetch('/api/push?step=schedule',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,sub,items})});if(r.ok&&tm===TM){tm.pushId=id;tm.pushOk=true}}catch(e){}
 }).catch(()=>{})}
 
-function pushStatus(){if(!pushSupported())return/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone?'Add IRON to your Home Screen (Share → Add to Home Screen), open it from there, then turn on alerts.':'This browser can’t receive alerts in the background.';
+function pushStatus(){if(NATIVE)return N_ALERTS==='denied'?LA('Notifications are off. Allow them for IRON in iPhone Settings.','الإشعارات متوقفة. فعّلها لتطبيق IRON من إعدادات iPhone.'):N_ALERTS==='granted'?LA('Alerts are on, even with the phone locked','التنبيهات مفعّلة، حتى والهاتف مقفل'):LA('Alerts are off with the phone locked','التنبيهات متوقفة والهاتف مقفل');
+  if(!pushSupported())return/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone?'Add IRON to your Home Screen (Share → Add to Home Screen), open it from there, then turn on alerts.':'This browser can’t receive alerts in the background.';
   if(Notification.permission==='denied')return'Notifications are blocked. Allow them for IRON in your phone’s settings.';if(Notification.permission!=='granted')return LA('Alerts are off with the phone locked','التنبيهات متوقفة والهاتف مقفل');
   return LA('Alerts are on, even with the phone locked','التنبيهات مفعّلة، حتى والهاتف مقفل')}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;
-  if(el.dataset.a==='pushon'){prefs().alerts=true;save();pushSub(true).then(s=>{toast(s?'Background alerts are on':'Alerts couldn’t be turned on here');settingsSheet()})}
-  if(el.dataset.a==='pushtest'){pushSub(true).then(async sub=>{if(!sub){toast('Turn on alerts first');return}const r=await fetch('/api/push?step=schedule',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:'test'+Date.now(),sub,items:[{at:Date.now()+10000,title:'IRON test alert',body:'Background alerts work. Lock your phone next time to try it.',tag:'iron-test'}]})});toast(r.ok?'Test alert coming in 10 seconds. Lock your phone or switch apps.':'Couldn’t schedule the test')})}
+  if(el.dataset.a==='pushon'){prefs().alerts=true;save();pushSub(true).then(s=>{if(!s&&NATIVE&&N_ALERTS==='denied'){nQuiet('phoneSettings');return}toast(s?'Background alerts are on':'Alerts couldn’t be turned on here');settingsSheet()})}
+  if(el.dataset.a==='pushtest'){pushSub(true).then(async sub=>{if(!sub){toast('Turn on alerts first');return}if(NATIVE){await nAlertsSet('test',[{at:Date.now()+10000,title:'IRON test alert',body:'Background alerts work. Lock your phone next time to try it.'}]);toast('Test alert coming in 10 seconds. Lock your phone or switch apps.');return}const r=await fetch('/api/push?step=schedule',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:'test'+Date.now(),sub,items:[{at:Date.now()+10000,title:'IRON test alert',body:'Background alerts work. Lock your phone next time to try it.',tag:'iron-test'}]})});toast(r.ok?'Test alert coming in 10 seconds. Lock your phone or switch apps.':'Couldn’t schedule the test')})}
 });
 navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',ev=>{if(ev.data&&ev.data.type==='push'&&ev.data.m&&ev.data.m.tag!=='iron-rest')toast(ev.data.m.title+(ev.data.m.body?': '+ev.data.m.body:''))});
 
@@ -55,6 +59,7 @@ let REM_T=null;
 function remSync(ask){clearTimeout(REM_T);REM_T=setTimeout(async()=>{
   const R=remPrefs(),any=REM_KINDS.some(([k])=>R[k].on);if(!any&&!prefs().remSent)return;
   const sub=await pushSub(!!ask);if(!sub)return;
+  if(NATIVE){try{await nAlertsSet('rem',remItems());prefs().remSent=any?Date.now():0;save()}catch(e){}return}
   try{const r=await fetch('/api/push?step=reminders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:remDevice(),sub,items:remItems()})});if(r.ok){prefs().remSent=any?Date.now():0;save()}}catch(e){}
 },ask?0:1500)}
 function remCard(){const R=remPrefs();return`<div class="card u-mt-12" id="remcard"><h4 class="disp u-fs-22">Reminders</h4>

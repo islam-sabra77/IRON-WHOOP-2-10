@@ -79,7 +79,7 @@ function renderNutrition() {
 
 /* ---------- the add-food sheet ---------- */
 function nAddSheet() {
-  const q = UI.nadd, tabs = [['search', 'Search'], ['scan', 'Barcode'], ['photo', 'Photo'], ['recent', 'Recent'], ['manual', 'Manual']];
+  const q = UI.nadd, tabs = [['search', 'Search'], ['scan', 'Barcode'], ['photo', 'Photo'], ['recent', 'Recent'], ['manual', 'Manual']].filter((x) => x[0] !== 'photo' || !aiHidden());
   let body = '';
   if (q.pick) { const it = q.pick, g = q.g, m = scaled(it, g), sv = it.serving;
     body = `<div class="npick"><b>${esc(it.name)}</b>${it.brand ? `<small class="muted">${esc(it.brand)}</small>` : ''}<span class="muted">Per 100 g: ${it.per100.kcal} kcal · P ${it.per100.p} · C ${it.per100.c} · F ${it.per100.f}</span>
@@ -95,7 +95,7 @@ function nAddSheet() {
     ${term.length >= 2 ? `<button class="cta ghost" data-a="nremote">${q.busy ? 'Searching…' : q.remote ? LA('Search again', 'ابحث مجددًا') : LA('Search online', 'ابحث عبر الإنترنت')}</button>` : ''}`;
   } else if (q.tab === 'scan') {
     const can = 'BarcodeDetector' in window;
-    body = `${can ? `<div class="nscan"><video id="nvid" playsinline muted></video><i></i></div>` : `<p class="note">${LA('This browser can’t scan barcodes. Type the number instead.', 'لا يستطيع هذا المتصفح مسح الباركود. اكتب الرقم بدلًا من ذلك.')}</p>`}
+    body = `${NATIVE ? `<button class="cta u-c-ok" data-a="nscan">${esc(LA('Scan a barcode', 'امسح الباركود'))}</button>` : can ? `<div class="nscan"><video id="nvid" playsinline muted></video><i></i></div>` : `<p class="note">${LA('This browser can’t scan barcodes. Type the number instead.', 'لا يستطيع هذا المتصفح مسح الباركود. اكتب الرقم بدلًا من ذلك.')}</p>`}
     <label class="fl2">Barcode number</label><div class="nstep"><input id="ncode" inputmode="numeric" placeholder="e.g. 5000159407236" value="${esc(q.code || '')}"><button class="mini p" data-a="ncode">Look up</button></div>${q.msg ? `<p class="note">${esc(q.msg)}</p>` : ''}`;
   } else if (q.tab === 'photo') {
     body = q.est ? `<p class="muted u-fs-13 u-m-0-0-6">Estimated from your photo (${esc(q.est.confidence)} confidence).</p>
@@ -113,7 +113,7 @@ function nAddSheet() {
   openSheet(`<h4 class="disp">Add to ${MEALS.find((x) => x[0] === q.meal)[1]}</h4><div class="chipsrow nmealpick">${MEALS.map(([m, l]) => `<button class="mini ${q.meal === m ? 'on' : ''}" data-a="nmeal" data-v="${m}">${l}</button>`).join('')}</div>
   ${q.pick ? '' : `<div class="ntabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${q.tab === k}" class="${q.tab === k ? 'on' : ''}" data-a="ntab" data-v="${k}">${l}</button>`).join('')}</div>`}${body}
   ${q.pick ? '' : '<button class="cta ghost" data-a="close">Done</button>'}`);
-  if (q.tab === 'scan' && !q.pick && 'BarcodeDetector' in window) nScanStart();
+  if (q.tab === 'scan' && !q.pick && !NATIVE && 'BarcodeDetector' in window) nScanStart();
   else nScanStop();
 }
 let NSTREAM = null, NSCAN = null;
@@ -126,6 +126,8 @@ async function nScanStart() {
   } catch (e) { UI.nadd.msg = 'Camera unavailable. Type the barcode number instead.'; nScanStop(); nAddSheet(); }
 }
 function nScanStop() { clearInterval(NSCAN); NSCAN = null; if (NSTREAM) { NSTREAM.getTracks().forEach((t) => t.stop()); NSTREAM = null; } }
+/* the iPhone app scans with the phone's own scanner */
+document.addEventListener('click', (ev) => { const el = ev.target.closest('[data-a="nscan"]'); if (!el) return; nQuiet('scan').then((r) => { if (r && r.code) nLookup(r.code); else if (!r && UI.nadd) { UI.nadd.msg = LA('Camera unavailable. Type the barcode number instead.', 'الكاميرا غير متاحة. اكتب رقم الباركود بدلًا من ذلك.'); nAddSheet(); } }); });
 async function nLookup(code) {
   const q = UI.nadd; code = String(code || '').replace(/\D/g, ''); q.code = code; if (code.length < 6) { q.msg = 'That number looks too short.'; nAddSheet(); return; }
   q.msg = 'Looking up ' + code + '…'; nAddSheet();
@@ -143,10 +145,11 @@ async function nRemote() {
 function nPhotoPick() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
   inp.onchange = async () => { const f = inp.files && inp.files[0]; if (!f) return; const q = UI.nadd; q.busy = 1; q.msg = ''; q.est = null; nAddSheet();
-    try { const data = await shrinkImage(f), r = await fetch('/api/meal-photo', { method: 'POST', headers: aiHeaders(), body: JSON.stringify({ data, media_type: 'image/jpeg' }) }), j = await r.json().catch(() => ({}));
+    try { const data = await shrinkImage(f), r = await aiFetch('/api/meal-photo', { method: 'POST', headers: aiHeaders(), body: JSON.stringify({ data, media_type: 'image/jpeg' }) }), j = await r.json().catch(() => ({}));
       aiuNote(j);
       if (r.ok && j.ok) q.est = j.meal;
       else if (j.error === 'allowance') q.msg = aiLimitMsg(j.ai);
+      else if (j.error === 'consent') q.msg = aiNoMsg();
       else q.msg = { not_configured: 'Meal photos aren’t set up on this site yet (the ANTHROPIC_API_KEY setting is missing).', limit: 'Daily photo limit reached. Try again tomorrow.', not_food: 'That doesn’t look like food. Try another photo.', busy: 'Busy right now. Try again in a minute.', rate_limited: 'Too many photos at once. Wait a minute.' }[j.error] || 'Couldn’t read that photo. Try a clearer one from above.';
     } catch (e) { q.msg = navigator.onLine ? 'Couldn’t read that photo.' : 'Meal photos need an internet connection.'; }
     q.busy = 0; nAddSheet(); };

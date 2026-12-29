@@ -69,14 +69,14 @@ function recSourceCard() {
   <div class="srcrow ${o.connected ? 'on' : ''}"><span><b>Oura</b><small>${!WH_ON ? 'Works once IRON is online' : o.connected ? 'Connected · last sync ' + (o.last ? new Date(o.last).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : 'never') : o.pending ? 'Waiting for Oura approval' : LA('Not connected', 'غير متصل')}</small></span>
   ${!WH_ON ? '' : o.connected ? `<button class="mini" data-a="osync">Sync</button><button class="mini u-tc-bad" data-a="odisconnect">Disconnect</button>` : `<button class="mini p" data-a="oconnect">${o.pending ? 'Check' : 'Connect'}</button>`}</div>
   <div class="srcrow ${!recLive() ? 'on' : ''}"><span><b>Morning check-in</b><small>${LA('No wearable', 'بدون جهاز')}</small></span><button class="mini" data-a="rcopen">Check in</button></div>
-  ${soon('Apple Health, Health Connect, Garmin')}</div>`;
+  ${NATIVE ? '' : soon('Apple Health, Health Connect, Garmin')}</div>`;
 }
 
 document.addEventListener('click', (ev) => { const el = ev.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a;
   if (a === 'mcset' && UI.mc) { UI.mc.rhr = (document.getElementById('mcrhr') || {}).value || UI.mc.rhr; UI.mc[el.dataset.f] = +el.dataset.v; morningSheet(UI.mc.d); }
   if (a === 'mcsl' && UI.mc) { UI.mc.rhr = (document.getElementById('mcrhr') || {}).value || UI.mc.rhr; UI.mc.sleep = Math.max(2, Math.min(12, UI.mc.sleep + +el.dataset.v)); morningSheet(UI.mc.d); }
   if (a === 'mcsave' && UI.mc) checkinSave();
-  if (a === 'oconnect') { S.oura = S.oura || {}; if (S.oura.pending) { ouraSync(true); return; } S.oura.pending = Date.now(); save(); location.href = '/api/oura-login?k=' + wKey(); }
+  if (a === 'oconnect') { S.oura = S.oura || {}; if (S.oura.pending) { ouraSync(true); return; } S.oura.pending = Date.now(); save(); if (NATIVE) { nSignIn('/api/oura-login?k=' + wKey()).then((q) => { if (q && q.get('oura') === 'connected') ouraSync(true); else { S.oura.pending = 0; save(); } }); return; } location.href = '/api/oura-login?k=' + wKey(); }
   if (a === 'osync') ouraSync(true);
   if (a === 'recsrc') { settingsSheet(); setTimeout(() => { const c = document.getElementById('set-rec'); c && c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 120); }
   if (a === 'odisconnect') { (async () => { try { await fetch('/api/oura-data', { method: 'DELETE', headers: { 'x-iron-key': wKey() } }); } catch (e) { /* offline: forget locally */ } S.oura = { connected: false }; save(); closeSheet(); rerender(); toast('Oura disconnected'); })(); } });

@@ -247,7 +247,7 @@ function openPlayer(ex){UI.pl={ex};drawPlayer()}
 function drawPlayer(){
   const ex=UI.pl.ex,e=E[ex],id=ytId(ex),c=playerColor();
   openSheet(`<h4 class="disp">${esc(e.n)}</h4>
-  <div class="stage vid">${id?`<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1" title="${esc(e.n)} demo" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`:`<p class="u-p-24 u-tc-fff">${LA('No video yet.','لا يوجد فيديو بعد.')} <a style="color:#fff;text-decoration:underline" href="${esc(vidUrl(ex))}" target="_blank" rel="noopener">Find one on YouTube</a></p>`}</div>
+  <div class="stage vid">${id?`<iframe src="${NATIVE?SITE+'/api/player?v='+id:`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1`}" title="${esc(e.n)} demo" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`:`<p class="u-p-24 u-tc-fff">${LA('No video yet.','لا يوجد فيديو بعد.')} <a style="color:#fff;text-decoration:underline" href="${esc(vidUrl(ex))}" target="_blank" rel="noopener">Find one on YouTube</a></p>`}</div>
   <div class="cue u-mt-10 u-fs-15">${esc(cueOf(e))}${sideNote(e,1)}</div>${e.p?`<span class="chipinj" style="--c:${c}">Protects: ${esc(protOf(e))}</span>`:''}${muscleMap(ex,c)}
   <div class="pctl" style="--c:${c};margin-top:12px"><button data-a="vidchange" data-e="${ex}">Use a different video</button>${S.vids[ex]?`<button data-a="vidreset" data-e="${ex}">Back to default</button>`:''}</div>
   ${id?`<div class="pnote"><a href="https://www.youtube.com/shorts/${id}" target="_blank" rel="noopener">${LA('Open on YouTube','افتح على يوتيوب')}</a></div>`:''}
@@ -412,31 +412,40 @@ async function syncLink(code,skipConfirm){
    encrypted with a key that comes from the passkey itself (WebAuthn PRF), so only your passkey can unlock it. */
 const b64u=u=>u82b64(u).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),unb64u=s=>b642u8(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4));
 let PRF_SALT=null;async function prfSalt(){return PRF_SALT||(PRF_SALT=new Uint8Array(await crypto.subtle.digest('SHA-256',TXT.encode('iron-passkey-prf-v1'))))}
-const pkSupported=()=>!!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext);
+const pkSupported=()=>NATIVE||!!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext);
 async function prfKey(out){const ikm=await crypto.subtle.importKey('raw',out,'HKDF',false,['deriveKey']);return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:TXT.encode('iron-wrap-v1'),info:TXT.encode('wrap')},ikm,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function wrapCode(out,code){const k=await prfKey(out),iv=crypto.getRandomValues(new Uint8Array(12));return{iv:u82b64(iv),ct:u82b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,TXT.encode(code)))}}
 async function unwrapCode(out,w){const k=await prfKey(out);return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b642u8(w.iv)},k,b642u8(w.ct)))}
-async function pkPost(step,body){const r=await fetch('/api/passkey?step='+step,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||('http '+r.status)),{code:j.error});return j}
+/* a passkey made while signed in belongs to the account, so it signs in to it as well */
+async function pkPost(step,body){const h={'Content-Type':'application/json'},a=typeof acct==='function'&&acct();if(a&&a.token)h['x-iron-session']=a.token;if(NATIVE)h.Origin=SITE;
+  const r=await fetch('/api/passkey?step='+step,{method:'POST',headers:h,body:JSON.stringify(body||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||('http '+r.status)),{code:j.error});return j}
 function credJSON(c){const r=c.response,o={id:c.id,rawId:b64u(c.rawId),type:c.type,clientExtensionResults:{},authenticatorAttachment:c.authenticatorAttachment||undefined,response:{clientDataJSON:b64u(r.clientDataJSON)}};
   if(r.attestationObject){o.response.attestationObject=b64u(r.attestationObject);o.response.transports=r.getTransports?r.getTransports():[]}
   else{o.response.authenticatorData=b64u(r.authenticatorData);o.response.signature=b64u(r.signature);if(r.userHandle)o.response.userHandle=b64u(r.userHandle)}return o}
-async function pkAssert(extraWrapped){const{options:o}=await pkPost('auth-options');const salt=await prfSalt();
+const pkOut=x=>x?b642u8(x).buffer:null;
+/* the phone's own passkey sheet (Face ID) */
+async function nPk(kind,o,salt){try{return await nCall(kind,{rpId:o.rpId||o.rp.id,challenge:o.challenge,userId:o.user&&o.user.id,userName:o.user&&o.user.name,salt:u82b64(salt)})}
+  catch(e){throw e&&e.code==='CANCELED'?new DOMException('cancelled','NotAllowedError'):e}}
+async function pkAssert(){const{options:o}=await pkPost('auth-options');const salt=await prfSalt();
+  if(NATIVE){const r=await nPk('passkeyGet',o,salt);return{json:r.credential,out:pkOut(r.prf)}}
   const c=await navigator.credentials.get({publicKey:{challenge:unb64u(o.challenge),rpId:o.rpId,timeout:o.timeout,userVerification:o.userVerification||'preferred',allowCredentials:[],extensions:{prf:{eval:{first:salt}}}}});
   const ext=c.getClientExtensionResults?c.getClientExtensionResults():{},out=ext.prf&&ext.prf.results&&ext.prf.results.first;
-  return{c,out}}
+  return{json:credJSON(c),out}}
 async function passkeyRegister(){
   if(!pkSupported()){toast('Passkeys aren’t supported in this browser');return}if(!syncOn()){toast('Turn on cloud backup first');return}
-  try{const{options:o}=await pkPost('reg-options');const salt=await prfSalt();
-    const c=await navigator.credentials.create({publicKey:{challenge:unb64u(o.challenge),rp:o.rp,user:{id:unb64u(o.user.id),name:o.user.name,displayName:o.user.displayName},pubKeyCredParams:o.pubKeyCredParams,timeout:o.timeout,attestation:'none',authenticatorSelection:o.authenticatorSelection,excludeCredentials:[],extensions:{prf:{eval:{first:salt}}}}});
-    const ext=c.getClientExtensionResults?c.getClientExtensionResults():{};let out=ext.prf&&ext.prf.results&&ext.prf.results.first;
-    const wrapped=out?await wrapCode(out,S.sync.key):null;await pkPost('reg-verify',{response:credJSON(c),wrapped});
-    if(!out&&ext.prf&&ext.prf.enabled){toast('One more tap to finish setting up the passkey');const a=await pkAssert();if(a.out){await pkPost('auth-verify',{response:credJSON(a.c),wrapped:await wrapCode(a.out,S.sync.key)});out=a.out}}
-    S.sync.pk={at:Date.now(),prf:!!out};save();syncSheet();toast(out?'Passkey ready. Use it to sign in on a new phone.':'Passkey saved, but this device can’t lock the code to it. Keep your sync code too.');
+  try{const{options:o}=await pkPost('reg-options');const salt=await prfSalt();let json,out,later;
+    if(NATIVE){const r=await nPk('passkeyCreate',o,salt);json=r.credential;out=pkOut(r.prf);later=r.prfOn}
+    else{const c=await navigator.credentials.create({publicKey:{challenge:unb64u(o.challenge),rp:o.rp,user:{id:unb64u(o.user.id),name:o.user.name,displayName:o.user.displayName},pubKeyCredParams:o.pubKeyCredParams,timeout:o.timeout,attestation:'none',authenticatorSelection:o.authenticatorSelection,excludeCredentials:[],extensions:{prf:{eval:{first:salt}}}}});
+    const ext=c.getClientExtensionResults?c.getClientExtensionResults():{};json=credJSON(c);out=ext.prf&&ext.prf.results&&ext.prf.results.first;later=ext.prf&&ext.prf.enabled}
+    const wrapped=out?await wrapCode(out,S.sync.key):null;const saved=await pkPost('reg-verify',{response:json,wrapped});
+    if(!out&&later){toast('One more tap to finish setting up the passkey');const a=await pkAssert();if(a.out){await pkPost('auth-verify',{response:a.json,wrapped:await wrapCode(a.out,S.sync.key)});out=a.out}}
+    S.sync.pk={at:Date.now(),prf:!!out||!!saved.account};save();syncSheet();toast(out||saved.account?'Passkey ready. Use it to sign in on a new phone.':'Passkey saved, but this device can’t lock the code to it. Keep your sync code too.');
   }catch(e){if(e&&e.name==='NotAllowedError')return;toast('Couldn’t create the passkey'+(e&&e.code?' ('+e.code+')':''))}
 }
 async function passkeySignIn(){
   if(!pkSupported()){toast('Passkeys aren’t supported in this browser');return}
-  try{const a=await pkAssert();const j=await pkPost('auth-verify',{response:credJSON(a.c)});
+  try{const a=await pkAssert();const j=await pkPost('auth-verify',{response:a.json});
+    if(j.token){toast(LA('Signed in','تم تسجيل الدخول'));if(UI.ob)UI.ob.auth='signin';await acctSignedIn(j,j.syncKey);return}
     if(!a.out||!j.wrapped){toast('This passkey can’t unlock your backup on this device. Enter your sync code instead.');return}
     const code=await unwrapCode(a.out,j.wrapped);await syncLink(code,false);
   }catch(e){if(e&&e.name==='NotAllowedError')return;toast(e&&e.code==='unknown_passkey'?'That passkey isn’t linked to a backup':'Passkey sign-in failed')}
@@ -450,8 +459,8 @@ function syncSheet(){
   <p class="muted u-fs-13 u-m-4-0-0">${LA('Keep this code private, like a password: it is the key to your encrypted backup.','احتفظ بهذا الرمز سرًا مثل كلمة المرور: فهو مفتاح نسختك المشفّرة.')}</p>
   <div class="grid2 u-mt-8"><button class="cta ghost u-m-0" data-a="synccopy">Copy code</button><button class="cta ghost u-m-0" data-a="syncnow">Back up now</button></div>
   <button class="cta ghost u-tc-bad" data-a="syncoff">Turn off cloud backup</button>`
-  :`<p class="u-fs-14">${LA('Your training lives only in this browser. Turn on backup so you never lose your logs.','بيانات تدريبك موجودة في هذا المتصفح فقط. فعّل النسخ الاحتياطي حتى لا تفقدها.')}</p><button class="cta u-c-ok" data-a="syncon">Turn on cloud backup</button>`}
-  ${on&&pkSupported()?`<label class="fl2 u-mt-14">Passkey</label>${sy.pk?`<div class="note u-c-ok"><b>Passkey added ${short(ds(new Date(sy.pk.at)))}.</b> ${sy.pk.prf?'':LA('This device can’t lock the code to the passkey, so keep your sync code as well.','لا يستطيع هذا الجهاز ربط الرمز بمفتاح المرور، فاحتفظ برمز المزامنة أيضًا.')}</div>`:''}<button class="cta ghost" data-a="pkreg">${sy.pk?'Add another passkey':'Create a passkey'}</button>`:''}
+  :`<p class="u-fs-14">${LA('Your training lives only on this phone. Turn on backup so you never lose your logs.','بيانات تدريبك موجودة على هذا الهاتف فقط. فعّل النسخ الاحتياطي حتى لا تفقدها.')}</p><button class="cta u-c-ok" data-a="syncon">Turn on cloud backup</button>`}
+  ${on&&pkSupported()?`<label class="fl2 u-mt-14">${LA('Passkey','مفتاح المرور')}</label>${sy.pk?`<div class="note u-c-ok"><b>Passkey added ${short(ds(new Date(sy.pk.at)))}.</b> ${sy.pk.prf?'':LA('This device can’t lock the code to the passkey, so keep your sync code as well.','لا يستطيع هذا الجهاز ربط الرمز بمفتاح المرور، فاحتفظ برمز المزامنة أيضًا.')}</div>`:''}<button class="cta ghost" data-a="pkreg">${sy.pk?'Add another passkey':'Create a passkey'}</button>`:''}
   ${on?`<p class="muted u-fs-12 u-m-8-0-0">${IC.check} Encrypted on this phone before upload.${typeof acct==='function'&&acct()?' Your account keeps a locked copy of the key, so signing in or a password reset can restore your backup.':' The server can’t read your data.'}</p>`:''}
   <label class="fl2 u-mt-14">Bring data from another device</label><input type="text" id="synclink" placeholder="${LA('Sync code','رمز المزامنة')}" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="btnrow even"><button class="cta ghost" data-a="synclink">${LA('Link with code','اربط بالرمز')}</button>${pkSupported()?`<button class="cta ghost" data-a="pksignin">${LA('Use passkey','استخدم مفتاح المرور')}</button>`:''}</div>
   <label class="fl2 u-mt-14">Backup file</label><div class="grid2"><button class="cta ghost u-m-0" data-a="bkfile">${LA('Download','تنزيل')}</button><button class="cta ghost u-m-0" data-a="bkload">${LA('Restore','استعادة')}</button></div>

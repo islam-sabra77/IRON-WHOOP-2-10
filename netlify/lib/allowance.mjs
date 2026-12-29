@@ -103,3 +103,10 @@ export async function shared(getStore, feature, usd) {
   rec.usd = Math.round(((rec.usd || 0) + usd) * 1e6) / 1e6; rec.by[feature] = (rec.by[feature] || 0) + 1; rec.kind = 'shared';
   await store.setJSON(key, rec).catch(() => {});
 }
+
+// Forget one person when their account is deleted: their counts for this and past months, plan changes and free-plan mark.
+export async function dropUsage(store, id) {
+  const now = new Date();
+  for (let i = 0; i < 24; i++) await store.delete('m:' + new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)).toISOString().slice(0, 7) + ':' + id);
+  await store.delete('o:' + id); await store.delete('f:' + id);
+}

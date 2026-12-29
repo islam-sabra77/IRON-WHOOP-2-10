@@ -46,8 +46,8 @@ function drawPlates(){
 }
 /* keep the screen on during a session, and alert when rest ends even if the app is in the background */
 let WAKE=null;
-async function wakeOn(){if(!prefs().wake||!('wakeLock' in navigator)||document.hidden)return;try{if(!WAKE){WAKE=await navigator.wakeLock.request('screen');WAKE.addEventListener('release',()=>{WAKE=null})}}catch(e){}}
-function wakeOff(){try{WAKE&&WAKE.release()}catch(e){}WAKE=null}
+async function wakeOn(){if(NATIVE){nQuiet('awake',{on:!!prefs().wake});return}if(!prefs().wake||!('wakeLock' in navigator)||document.hidden)return;try{if(!WAKE){WAKE=await navigator.wakeLock.request('screen');WAKE.addEventListener('release',()=>{WAKE=null})}}catch(e){}}
+function wakeOff(){if(NATIVE)nQuiet('awake',{on:false});try{WAKE&&WAKE.release()}catch(e){}WAKE=null}
 function askAlerts(){if(typeof pushSub==='function'&&prefs().alerts&&pushSupported()){pushSub(true)}if(prefs().alerts&&'Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission()}catch(e){}}}
 function restAlert(title,body){if(!prefs().alerts||(TM&&TM.pushOk))return;try{if('Notification' in window&&Notification.permission==='granted'){if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(title,{body,tag:'iron-rest',renotify:true,vibrate:[200,100,200],icon:'icon-512.png'}));else new Notification(title,{body,tag:'iron-rest'})}}catch(e){}}
 let BGT=null;
@@ -114,7 +114,7 @@ function convText(t){
     .replace(/^kg$/,'lb').replace(/^kg total$/,'lb total');
 }
 /* Arabic interface labels (exercise descriptions and the supplement guide stay in English) */
-const AR={'Home':'الرئيسية','Train':'التمرين','Plan':'الخطة','Builder':'المُنشئ','Progress':'التقدّم','Supps':'المكمّلات','Habits':'العادات','Travel':'السفر',
+const AR={'Home':'الرئيسية','Train':'التمرين','Plan':'الخطة','Builder':'المُنشئ','Progress':'التقدّم','Supps':'المكمّلات','Habits':'العادات','Travel':'السفر','More':'المزيد','Take the app tour':'خذ جولة في التطبيق','Jump to today':'الانتقال إلى اليوم','done':'منجز',
  'Settings':'الإعدادات','Close':'إغلاق','Cancel':'إلغاء','Save':'حفظ','Done':'تم','Back':'رجوع','Next':'التالي','Undo':'تراجع','Add':'إضافة','Upload':'رفع','Sync now':'مزامنة الآن','↻ Sync':'↻ مزامنة',
  'Good morning':'صباح الخير','Good afternoon':'مساء الخير','Good evening':'مساء الخير','Today':'اليوم','This week':'هذا الأسبوع','Last workout':'آخر تمرين','Recovery':'التعافي','Sleep':'النوم','Strain':'الإجهاد','Workouts':'التمارين',
  'Volume this week':'الحجم هذا الأسبوع','Top lift':'أفضل رفعة','Strength':'القوة','Supplements':'المكمّلات','Streaks':'السلاسل','Body weight':'وزن الجسم','Weekly report':'التقرير الأسبوعي','Start session ›':'ابدأ الجلسة ›','Continue ›':'تابع ›','Rest day ›':'يوم راحة ›',
@@ -129,7 +129,14 @@ const AR={'Home':'الرئيسية','Train':'التمرين','Plan':'الخطة'
  'Body':'الجسم','InBody':'InBody','Trends':'الاتجاهات','Insights':'رؤى','Steps ›':'الخطوات ›','Sleep ›':'النوم ›','Strain ›':'الإجهاد ›','Calories ›':'السعرات ›','HRV':'تقلب نبض القلب',
  'Build or improve my stack':'أنشئ أو حسّن مكمّلاتي','Supplement guide':'دليل المكمّلات','Morning':'الصباح','Pre-workout':'قبل التمرين','Post-workout':'بعد التمرين','With meals':'مع الوجبات','Evening':'المساء',
  'Workout summary':'ملخص التمرين','Share image':'مشاركة الصورة','Save image':'حفظ الصورة','Copy as text':'نسخ كنص','Nice':'رائع','Session done':'انتهت الجلسة'};
-const AR_PART=[[/^Cycle (\d+) · week (\d+)\/(\d+)$/,'الدورة $1 · الأسبوع $2/$3'],[/^(\d+) of (\d+) sessions$/,'$1 من $2 جلسات'],[/^Set (\d+) of (\d+)/,'المجموعة $1 من $2']];
+/* the setup's last page */
+Object.assign(AR,{'Build my plan':'أنشئ خطتي','Assessment':'التقييم','Balance':'التوازن','Average':'متوسط','Good':'جيد','Needs work':'يحتاج إلى عمل','Beginner':'مبتدئ','Intermediate':'متوسط','Advanced':'متقدم','Rest':'راحة',
+ 'Sunday':'الأحد','Monday':'الاثنين','Tuesday':'الثلاثاء','Wednesday':'الأربعاء','Thursday':'الخميس','Friday':'الجمعة','Saturday':'السبت'});
+const AR_PART=[[/^Cycle (\d+) · week (\d+)\/(\d+)$/,'الدورة $1 · الأسبوع $2/$3'],[/^(\d+) of (\d+) sessions$/,'$1 من $2 جلسات'],[/^Set (\d+) of (\d+)/,'المجموعة $1 من $2'],
+ [/^Week (\d+) of (\d+) · Cycle (\d+), wk (\d+)\/(\d+)$/,'الأسبوع $1 من $2 · الدورة $3، أسبوع $4/$5'],[/^About (\d+) min$/,'نحو $1 دقيقة']];
+/* full dates: "Monday, 28 December" */
+const AR_DAY=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],AR_MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+AR_PART.push([new RegExp(`^(${DN.join('|')}), (\\d{1,2}) (${MN.join('|')})$`),(m,d,n,mo)=>`${AR_DAY[DN.indexOf(d)]}، ${n} ${AR_MON[MN.indexOf(mo)]}`]);
 function trText(t){if(!isAr())return t;const k=t.trim();if(!k)return t;if(AR[k])return t.replace(k,AR[k]);for(const[re,to]of AR_PART)if(re.test(k))return t.replace(k,k.replace(re,to));if(typeof arDyn==='function'){const d=arDyn(k);if(d)return t.replace(k,d)}return t}
 const ICON_LABEL={close:'Close',tstop:'Stop timer',tpause:'Pause or resume timer',tadj:'Adjust timer',set:'Mark set done',tset:'Start set timer',mob:'Mark done',excol:'Show or hide details',col:'Show or hide section',wk:'Change week',day:'Open day',demo:'Play video',settings:'Settings',swap:'Replace exercise',bdmove:'Move',bddel:'Remove',fxadj:'Adjust',pl8w:'Adjust weight',rpe:'Rate set',supp:'Mark taken',habday:'Toggle day',sdaytoggle:'Toggle day',habm:'Change month',sm:'Change month',hcol:'Color',hemo:'Emoji'};
 function localizeNode(root){
@@ -198,7 +205,7 @@ document.addEventListener('click',ev=>{
   case'wmet':UI.wmet=el.dataset.v;renderWhoop();break;
   case'wrange':UI.wrange=+el.dataset.v;renderWhoop();break;
   case'wdemo':UI.wdemo=!UI.wdemo;UI.wday=null;rerender();break;
-  case'wconnect':S.whoop.pending=Date.now();save();location.href='/api/whoop-login?k='+wKey();break;
+  case'wconnect':S.whoop.pending=Date.now();save();if(NATIVE){nSignIn('/api/whoop-login?k='+wKey()).then(q=>{if(!q||q.get('whoop')!=='connected'){S.whoop.pending=0;save();if(q)toast(LA('WHOOP connection failed. Try again.','تعذّر ربط WHOOP. حاول مجددًا.'));return}S.whoop.last=0;whoopSync(true)});break}location.href='/api/whoop-login?k='+wKey();break;
   case'wdisconnect':(async()=>{try{await fetch('/api/whoop-logout',{method:'POST',headers:{'x-iron-key':S.whoop.key||''}})}catch(e){}S.whoop.connected=false;S.whoop.key='';save();closeSheet();rerender();toast('WHOOP disconnected')})();break;
   case'wauto':S.whoop.auto=!S.whoop.auto;save();rerender();settingsSheet();break;
   case'mob':{const on=!isChk(d,k);setChk(d,k,on);markStart(d);save();delete UI.exo[k];if(!checkComplete(d))rerender();break}
@@ -291,7 +298,7 @@ document.addEventListener('click',ev=>{
   case'close':closeSheet();break;
   case'tadj':if(TM){const dv=+el.dataset.v;if(TM.paused)TM.left=Math.max(1,TM.left+dv);else TM.end=Math.max(Date.now()+1000,TM.end+dv*1000);drawTimer();timerChanged()}break;
   case'tpause':if(TM){if(TM.paused){TM.end=Date.now()+TM.left*1000;TM.paused=false}else{TM.left=(TM.end-Date.now())/1000;TM.paused=true}drawTimer();timerChanged()}break;
-  case'tstop':{const old=TM;TM=null;drawTimer();if(old&&old.pushId){TM=old;timerChanged();TM=null}}break;
+  case'tstop':{const old=TM;TM=null;drawTimer();if(old&&(old.pushId||NATIVE)){TM=old;timerChanged();TM=null}}break;
   case'prefset':{prefs()[el.dataset.f]=el.dataset.v;save();applyDisplay();rerender();settingsSheet();break}
   case'preftog':{const p2=prefs(),f2=el.dataset.f;p2[f2]=!p2[f2];if(f2==='alerts'&&p2.alerts)askAlerts();if(f2==='wake'&&!p2.wake)wakeOff();save();settingsSheet();break}
   case'plates':plateSheet(el.dataset.e,el.dataset.w);break;

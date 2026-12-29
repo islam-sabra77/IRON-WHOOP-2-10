@@ -7,15 +7,17 @@ const CLIENT_SECRET = process.env.WHOOP_CLIENT_SECRET; // set in Netlify → Env
 
 const TOKEN = 'https://api.prod.whoop.com/oauth/oauth2/token';
 const hash = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map(b => b.toString(16).padStart(2, '0')).join('');
-const back = (q) => new Response(null, { status: 302, headers: { Location: '/?' + q } });
+// the iPhone app opened this sign-in, so hand the result back to the app; otherwise back to the site
+const backTo = (app) => (q) => new Response(null, { status: 302, headers: { Location: (app ? 'trainiron://back?' : '/?') + q } });
 export default async (req) => {
   { const lim = await rateLimit(getStore('limits'), req, 'whoop-callback', 10, 50); if (lim) return lim; }
   const url = new URL(req.url), store = getStore('whoop');
+  const state = url.searchParams.get('state'), pending = state && /^[a-f0-9]{32}$/.test(state) ? await store.get('state:' + state, { type: 'json' }) : null;
+  const back = backTo(pending && pending.app);
   if (!CLIENT_SECRET) return back('whoop=error&reason=missing_secret_in_netlify');
   const err = url.searchParams.get('error');
   if (err) return back('whoop=error&reason=' + encodeURIComponent(err));
-  const code = url.searchParams.get('code'), state = url.searchParams.get('state');
-  const pending = state ? await store.get('state:' + state, { type: 'json' }) : null;
+  const code = url.searchParams.get('code');
   if (!code || !pending || Date.now() - pending.t > 15 * 60 * 1000) return back('whoop=error&reason=state');
   await store.delete('state:' + state);
   const r = await fetch(TOKEN, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

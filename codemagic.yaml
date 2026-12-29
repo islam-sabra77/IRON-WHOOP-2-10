@@ -1,0 +1,57 @@
+# Builds the iPhone app on Codemagic's Macs. Both workflows start only by hand; steps are in mobile/README.md.
+# "Codemagic" is the name of the App Store Connect key saved in Codemagic (Team integrations > Developer Portal).
+definitions:
+  iphone: &iphone
+    max_build_duration: 45
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Codemagic
+workflows:
+  iphone-setup:
+    name: "1. One-time setup: register IRON with Apple"
+    <<: *iphone
+    environment:
+      vars:
+        BUNDLE_ID: com.trainiron.app # can't be changed once the app exists on the App Store
+    scripts:
+      - name: Register the app ID and make its App Store profile
+        script: |
+          set -euo pipefail
+          id_of() { app-store-connect bundle-ids list --bundle-id-identifier "$BUNDLE_ID" --strict-match-identifier --json --silent | jq -r '.[0].id // empty'; }
+          ID=$(id_of || true)
+          if [ -z "$ID" ]; then app-store-connect bundle-ids create "$BUNDLE_ID" --name "IRON" --platform IOS; ID=$(id_of); fi
+          app-store-connect bundle-ids enable-capabilities "$ID" --capability "Associated Domains"
+          CERTS=$(app-store-connect certificates list --type DISTRIBUTION --json --silent | jq -r '.[].id' | tr '\n' ' ')
+          test -n "$CERTS" || { echo "Make the Apple Distribution certificate in Codemagic first."; exit 1; }
+          app-store-connect profiles create "$ID" --certificate-ids $CERTS --type IOS_APP_STORE --name "IRON App Store"
+          echo "Your Apple Team ID (for trainiron.com's link to the app):"
+          app-store-connect bundle-ids get "$ID" --json --silent | jq -r '.attributes.seedId'
+  iphone-testflight:
+    name: "2. Test build for TestFlight"
+    <<: *iphone
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.trainiron.app
+      vars:
+        BUNDLE_ID: com.trainiron.app
+      node: 24
+      xcode: latest
+    scripts:
+      - name: Put IRON's screens in the app
+        script: cd mobile && npm ci && npm run sync
+      - name: Sign with IRON's profile
+        script: xcode-project use-profiles --project mobile/ios/App/App.xcodeproj
+      - name: Give this build its own number
+        script: sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $PROJECT_BUILD_NUMBER;/" mobile/ios/App/App.xcodeproj/project.pbxproj
+      - name: Build
+        script: xcode-project build-ipa --project mobile/ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      # Uploads the build only. Nothing goes to Apple's review or to testers outside the account from here.
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false

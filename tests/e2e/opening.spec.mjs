@@ -18,6 +18,17 @@ test('first screen: create an account or sign in, with no way past it without on
   // the logo is centered and nothing runs off the side
   const mid = await page.locator('#onb .lp-logo').evaluate((e) => { const r = e.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - document.documentElement.clientWidth / 2); });
   expect(mid).toBeLessThan(2);
+  // iPhone Safari with its bars showing: everything fits, with the same space above and below the headline
+  const size = page.viewportSize();
+  for (const [width, height] of [[393, 647], [375, 553]]) {
+    await page.setViewportSize({ width, height });
+    const g = await page.evaluate(() => { const r = (q) => document.querySelector('#onb ' + q).getBoundingClientRect(), o = document.getElementById('onb'); return { above: r('.lp-title').top - r('.lp-logo').bottom, below: r('.lp-actions').top - r('.lp-sub').bottom, over: o.scrollHeight - o.clientHeight }; });
+    expect(Math.abs(g.above - g.below)).toBeLessThan(2);
+    expect(g.over).toBeLessThanOrEqual(1);
+  }
+  await page.setViewportSize(size);
+  // a blurred layer behind the logo shows as a darker box in iPhone Safari
+  expect(await page.locator('#onb, #onb *').evaluateAll((els) => els.filter((e) => getComputedStyle(e).filter.includes('blur')).length)).toBe(0);
   await page.click('[data-a="acctsignup"]');
   await expect(page.locator('#onb .auth-seg button.on')).toHaveText('Create account');
   await expect(page.locator('#aupuser')).toBeVisible();

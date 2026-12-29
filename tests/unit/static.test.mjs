@@ -65,3 +65,29 @@ test('the legal pages name who runs IRON, in both languages, with no placeholder
     assert.match(read(ar), new RegExp('href="' + en + '"'));
   }
 });
+
+test('every AI request goes through the permission question', () => {
+  const ai = /[^i]fetch\('\/api\/(ask|coach|meal-photo|inbody-read|plan-ai)'/;
+  for (const f of jsFiles) assert.ok(!ai.test(fs.readFileSync(path.join(root, 'js', f), 'utf8')), 'js/' + f + ' must use aiFetch');
+});
+
+test('the iPhone project: the app keeps its id, and its native side has every call the screens make', () => {
+  const swift = fs.readFileSync(path.join(root, 'mobile/ios/App/Iron/IronPlugin.swift'), 'utf8');
+  const has = new Set([...swift.matchAll(/CAPPluginMethod\(name: "(\w+)"/g)].map((m) => m[1]));
+  const js = jsFiles.map((f) => fs.readFileSync(path.join(root, 'js', f), 'utf8')).join('\n');
+  const used = new Set([...js.matchAll(/n(?:Call|Quiet|Pk)\('(\w+)'/g)].map((m) => m[1]));
+  assert.ok(used.size > 10);
+  for (const m of used) assert.ok(has.has(m), 'IronPlugin.swift is missing ' + m);
+  for (const m of has) assert.ok(swift.includes('@objc func ' + m + '('), m + ' is listed but not written');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'mobile/capacitor.config.json'), 'utf8')).appId, 'com.trainiron.app');
+});
+
+test('trainiron.com is linked to the iPhone app', () => {
+  const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+  const link = JSON.parse(read('.well-known/apple-app-site-association'));
+  const id = link.webcredentials.apps[0];
+  assert.match(id, /^[A-Z0-9]{10}\./);
+  assert.ok(read('codemagic.yaml').includes('BUNDLE_ID: ' + id.slice(11)), 'the link names another app than codemagic.yaml');
+  assert.deepEqual(link.applinks.details[0].appIDs, [id]);
+  assert.match(read('netlify.toml'), /for = "\/\.well-known\/apple-app-site-association"\s+\[headers\.values\]\s+Content-Type = "application\/json"/);
+});

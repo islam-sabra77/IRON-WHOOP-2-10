@@ -44,16 +44,16 @@ function drawOb(){
     <label class="fl2 u-mt-10">Habits</label>${ch('habits','empty','Start empty')}${ch('habits','starter','Starter habits',LA('Water, 8,000 steps, 7 h sleep','ماء، 8,000 خطوة، نوم 7 ساعات'))}${!UI.fresh?ch('habits','keep','Keep my current habits'):''}`;
   if(st==='suppq'){if(!a.sq)a.sq=sqDefaults();h=head('Your supplement stack')+sqForm(a.sq,['obsqpick','obsqtog'])}
   if(st==='review'){const P=buildPlan(a),sc=P.sc;UI.ob.preview=P;const bar=(l,v,t)=>`<div class="obscore"><span>${l}</span><div class="bar2"><span style="width:${v/3*100}%;background:${v<1.7?'var(--bad)':v<2.5?'var(--warn)':'var(--ok)'}"></span></div><em>${t}</em></div>`;const tx=v=>v<1.7?'Needs work':v<2.5?'Average':'Good';
-    h=head(`${a.name?a.name+', y':'Y'}our plan is ready`,'')+`<div class="card"><h4 class="disp u-fs-22 u-m-0-0-8">Assessment</h4>${bar('Strength',sc.st,tx(sc.st))}${bar('Core',sc.core,tx(sc.core))}${bar('Mobility',sc.mob,tx(sc.mob))}${bar('Balance',sc.bal,tx(sc.bal)+(sc.asym?', uneven sides':''))}
-    <p class="muted u-fs-13 u-m-8-0-0">Starting level: <b>${['','Beginner','Intermediate','Advanced'][sc.lvl]}</b>${sc.lvl<(+a.exp)?LA(', to build a base first','، لبناء الأساس أولًا'):''}. Extra focus: ${sc.focus.length?sc.focus.map(f=>({lb:'lower back',sh:'shoulders',kn:'knees',el:'elbows',wr:'wrists',hp:'hips',an:'ankles',ham:'hamstrings',overhead:'overhead mobility',ankle:'ankles',hip:'hips',balance:'balance'})[f]||f).join(', '):'none needed'}.</p></div>
+    h=head(`${LA(`${a.name?a.name+', y':'Y'}our plan is ready`,`خطتك جاهزة${a.name?' يا '+a.name:''}`)}`,'')+`<div class="card"><h4 class="disp u-fs-22 u-m-0-0-8">Assessment</h4>${bar('Strength',sc.st,tx(sc.st))}${bar('Core',sc.core,tx(sc.core))}${bar('Mobility',sc.mob,tx(sc.mob))}${bar('Balance',sc.bal,tx(sc.bal)+(sc.asym?', uneven sides':''))}
+    <p class="muted u-fs-13 u-m-8-0-0">${LA('Starting level','المستوى المبدئي')}: <b>${['','Beginner','Intermediate','Advanced'][sc.lvl]}</b>${sc.lvl<(+a.exp)?LA(', to build a base first','، لبناء الأساس أولًا'):''}. ${LA('Extra focus','تركيز إضافي')}: ${sc.focus.length?sc.focus.map(f=>({lb:LA('lower back','أسفل الظهر'),sh:LA('shoulders','الكتفان'),kn:LA('knees','الركبتان'),el:LA('elbows','المرفقان'),wr:LA('wrists','الرسغان'),hp:LA('hips','الورك'),an:LA('ankles','الكاحلان'),ham:LA('hamstrings','أوتار الركبة'),overhead:LA('overhead mobility','مرونة رفع الذراعين'),ankle:LA('ankles','الكاحلان'),hip:LA('hips','الورك'),balance:LA('balance','التوازن')})[f]||f).join(LA(', ','، ')):LA('none needed','لا حاجة')}.</p></div>
     <div class="card"><h4 class="disp u-fs-22 u-m-0-0-6">Your week</h4>${DN.map((x,i)=>{const k=P.map[i];const t=k==='rest'?null:k==='long'?{n:'Long cardio',f:'Zone 2 active recovery'}:P.tpls[k];return`<div class="hrow" style="grid-template-columns:96px 1fr"><b>${x}</b><span>${t?`<b>${t.n}</b> · ${t.f}${t.blocks?`<br><span class="muted u-fs-13">${t.blocks.map(b=>b.i.map(it=>E[it[0]].n).join(' + ')).slice(0,3).join(' · ')}…</span>`:''}`:'<span class="muted">Rest</span>'}</span></div>`}).join('')}
-    <p class="muted u-fs-13 u-m-8-0-0">${a.weeks} weeks from ${nice(a.start)}</p></div>
+    <p class="muted u-fs-13 u-m-8-0-0">${LA(`${a.weeks} weeks from ${nice(a.start)}`,`${a.weeks} ${+a.weeks<=10?'أسابيع':'أسبوعًا'} ابتداءً من ${trText(nice(a.start))}`)}</p></div>
     ${a.supps==='quiz'&&a.sq?(()=>{const R=sqRecommend(a.sq);return`<div class="card"><h4 class="disp u-fs-22 u-m-0-0-6">Your supplement stack</h4>${R.list.length?R.list.map(x=>`<div class="hrow" style="grid-template-columns:1fr auto"><span><b>${esc(x.e.n)}</b><br><span class="muted u-fs-13">For ${esc(x.why.slice(0,2).join(', '))}</span></span><span class="muted u-fs-13 u-ta-right">${esc(x.e.s)}</span></div>`).join(''):'<p class="muted">No supplements matched your answers.</p>'}${R.blocked.length?`<p class="muted u-fs-13 u-m-6-0-0">Left out for safety: ${R.blocked.map(x=>esc(x.e.n)).join(', ')}.</p>`:''}<p class="muted u-fs-12 u-m-6-0-0">General guidance, not medical advice. Check with your doctor if you take medicine.</p></div>`})():''}
     ${typeof aiReviewHTML==='function'?aiReviewHTML(a):''}
     ${!UI.fresh?'<div class="note"><b>This replaces your current program</b> from the start date. Your logs, WHOOP and history stay, and you can restore the previous plan in Settings.</div>':''}`}
   const last=UI.ob.step===n-1,first=UI.ob.step===0;
   const onb=document.getElementById('onb');onb.classList.remove('onb-dark');
-  onb.innerHTML=`<div class="obwrap">${h}<div class="obnav">${first?(UI.fresh?(typeof acct==='function'&&acct()?'':`<button class="cta ghost" data-a="obland">${LA('Back','رجوع')}</button>`):'<button class="cta ghost" data-a="obclose">Cancel</button>'):`<button class="cta ghost" data-a="obback">${LA('Back','رجوع')}</button>`}<button class="cta u-c-upper" data-a="${last?'obfinish':'obnext'}">${first?LA('Start full setup','ابدأ الإعداد الكامل'):last?'Build my plan':'Next'}</button></div>${first&&!UI.fresh?'<p class="obterms">By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> and confirm you are 16 or older. IRON gives general fitness guidance, not medical advice.</p>':''}</div>`;
+  onb.innerHTML=`<div class="obwrap">${h}<div class="obnav">${first?(UI.fresh?(typeof acct==='function'&&acct()?'':`<button class="cta ghost" data-a="obland">${LA('Back','رجوع')}</button>`):'<button class="cta ghost" data-a="obclose">Cancel</button>'):`<button class="cta ghost" data-a="obback">${LA('Back','رجوع')}</button>`}<button class="cta u-c-upper" data-a="${last?'obfinish':'obnext'}">${first?LA('Start full setup','ابدأ الإعداد الكامل'):last?'Build my plan':'Next'}</button></div>${first&&!UI.fresh?OB_TERMS():''}</div>`;
   onb.scrollTop=0;
 }
 /* ---------- the first screen a new person sees: create an account or sign in ----------
@@ -65,13 +65,13 @@ const IRON_TAG={en:'Know when to push.',ar:'أقصى جهد. في الوقت ا�
 const OB_TERMS=()=>`<p class="obterms">${LA('By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> and confirm you are 16 or older. General fitness guidance, not medical advice: check with a doctor before any medical decision.','بالمتابعة فإنك توافق على <a href="terms-ar.html" target="_blank" rel="noopener">شروط الاستخدام</a> و<a href="privacy-ar.html" target="_blank" rel="noopener">سياسة الخصوصية</a> وتؤكد أن عمرك 16 عامًا أو أكثر. إرشادات لياقة عامة وليست نصيحة طبية: استشر طبيبًا قبل أي قرار طبي.')}</p>`;
 function obLanding(){
   const on=typeof acctOn==='function'&&acctOn(),gate=!!(UI.ob&&UI.ob.gate),onb=document.getElementById('onb');onb.classList.add('onb-dark');
-  onb.innerHTML=`<div class="lp"><div class="lp-glow" aria-hidden="true"></div><div class="lp-glow lp-glow2" aria-hidden="true"></div>
-  <div class="lp-head"><img src="img/logo-white.svg" alt="IRON" class="lp-logo"></div>
+  onb.innerHTML=`<div class="lp lp-home">
+  <div class="lp-head"><img src="img/logo-white.svg" alt="IRON" class="lp-logo" width="110" height="42"></div>
   <div class="lp-hero">${gate?`<h1 class="disp lp-title lp-title-xl lp-title-long">${LA('You’re just<br><em>Warming Up.</em>','هذا مجرد<br><em>إحماء.</em>')}</h1>
     <p class="lp-sub">${LA('Your best lifts are still ahead.','أقوى رفعاتك لم تأتِ بعد.')}</p>`:`<h1 class="disp lp-title lp-title-xl">${LA('Know when<br>to <em>push.</em>','أقصى جهد.<br><em>في الوقت الصح.</em>')}</h1>
     <p class="lp-sub">${LA('Your body sets the pace.<br>IRON builds the plan.','جسمك يحدد الإيقاع.<br>وIRON يبني الخطة.')}</p>`}</div>
   <div class="lp-actions">${on?`<button class="cta lp-primary" data-a="acctsignup">${LA('Create account','إنشاء حساب')}</button><button class="cta lp-second" data-a="acctsignin">${LA('Sign in','تسجيل الدخول')}</button>`
-    :`<button class="cta lp-primary" data-a="obstart">${LA('Get started','ابدأ')}</button>`}
+    :`<button class="cta lp-primary" data-a="obstart">${LA('Get started','ابدأ')}</button>`}${on&&!gate&&NATIVE&&NAPP.guests?`<button class="linkbtn lp-guest" data-a="obstart">${LA('Continue without an account','المتابعة بدون حساب')}</button>`:''}
     ${gate?'':`<div class="lp-alt"><button data-a="pksignin">${LA('Use a passkey','مفتاح المرور')}</button><button data-a="oblink">${LA('Use a sync code','رمز المزامنة')}</button>${on?'':`<button data-a="obskip">${LA('Try the sample plan','جرّب الخطة النموذجية')}</button>`}</div>`}
     ${OB_TERMS()}</div></div>`;
   onb.scrollTop=0;
@@ -81,8 +81,8 @@ function obAuth(view){if(!UI.ob)return;UI.ob.land=false;UI.ob.auth=view;acctShee
 function obAuthDraw(v,title,body){
   const onb=document.getElementById('onb');onb.classList.add('onb-dark');
   const tabs=v==='signup'||v==='signin';
-  onb.innerHTML=`<div class="lp lp-auth"><div class="lp-glow" aria-hidden="true"></div>
-  <div class="lp-head lp-head-row"><button class="lp-backbtn" data-a="obland" aria-label="${LA('Back','رجوع')}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><img src="img/logo-white.svg" alt="IRON" class="lp-logo lp-logo-sm"><span></span></div>
+  onb.innerHTML=`<div class="lp lp-auth">
+  <div class="lp-head lp-head-row"><button class="lp-backbtn" data-a="obland" aria-label="${LA('Back','رجوع')}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><img src="img/logo-white.svg" alt="IRON" class="lp-logo lp-logo-sm" width="73" height="28"><span></span></div>
   <div class="lp-authhead"><h1 class="disp lp-title lp-title-md">${esc(title)}</h1>${v==='signup'&&UI.ob.gate?`<p class="lp-sub">${LA('Everything you’ve logged stays with you.','كل ما سجّلته يبقى معك.')}</p>`:''}</div>
   <div class="auth-card">${tabs?`<div class="auth-seg" role="tablist"><button role="tab" class="${v==='signup'?'on':''}" aria-selected="${v==='signup'}" data-a="acctview" data-v="signup">${LA('Create account','إنشاء حساب')}</button><button role="tab" class="${v==='signin'?'on':''}" aria-selected="${v==='signin'}" data-a="acctview" data-v="signin">${LA('Sign in','تسجيل الدخول')}</button></div>`:''}${body}</div></div>`;
   onb.scrollTop=0;const f=onb.querySelector('.auth-card input');if(f&&!('ontouchstart' in window))f.focus();
@@ -101,7 +101,7 @@ function obFinish(){
   if(a.habits==='empty')S.habits=[];
   if(a.habits==='starter')S.habits=[{id:'h1',n:'Drink 3 L of water',e:'💧',c:'#00A3FF'},{id:'h2',n:'8,000+ steps',e:'👟',c:'#FF6A13',link:{k:'steps',t:8000}},{id:'h3',n:'Sleep 7h or more',e:'🌙',c:'#7B4DFF',link:{k:'sleep',t:7}}];
   if(typeof obFinishExtra==='function')obFinishExtra(a,P);
-  save();location.reload();
+  save();if(UI.ob.useAI&&UI.ob.ai)location.reload();else planReload(P.map,P.tpls);/* an AI plan already had its moment while it was built */
 }
 function restorePlan(){const b=S.planBackup;if(!b)return;S.map=b.map;S.start=b.start;S.end=b.end;S.moves=b.moves||{};S.ext=b.ext||[];S.prof=b.prof||null;delete S.planBackup;save();location.reload()}
 

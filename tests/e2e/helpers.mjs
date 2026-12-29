@@ -7,6 +7,7 @@ export async function localPhone(page) {
     if (window.top !== window) return; // not inside video frames
     try { if (sessionStorage.getItem('iron-test-init')) return; sessionStorage.setItem('iron-test-init', '1'); } catch (e) { return; }
     const d = new Date(), next = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString().slice(0, 10);
+    localStorage.setItem('iron-ai-perm', '2026-01-01'); // permission for AI already given; ai-permission.spec tests the question
     localStorage.setItem('iron-acct-on', JSON.stringify({ v: false, t: Date.now() }));
     localStorage.setItem('iron-ai-use', JSON.stringify({ plan: 'paid', used: 0, limit: 60, left: 60, resets: next, firstPlanFree: true, tiers: { guest: 0, free: 0, paid: 60 }, t: Date.now(), u: '' }));
   });

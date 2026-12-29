@@ -1,0 +1,102 @@
+/* Runs inside a test build of the iPhone app on a simulated iPhone, against tests/dev-server.mjs.
+   It uses IRON the way a person does and reports each result. pause(name) waits while pictures.mjs takes a picture and,
+   where Apple shows its own dialog, until IronUITests.swift is ready to answer it as a finger would. */
+(async function () {
+  const K = 'iron-sim', post = (o) => nCall('request', { url: window.IRON_API + '/__test/report', method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) });
+  const ok = (name, good, info) => post({ name, ok: !!good, info: info == null ? '' : String(info).slice(0, 400) });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (q) => document.querySelector(q);
+  const until = async (f, ms) => { const end = Date.now() + (ms || 15000); for (;;) { let v = null; try { v = await f(); } catch (e) { /* not yet */ } if (v) return v; if (Date.now() > end) return null; await sleep(150); } };
+  const tap = async (q, ms) => { const el = await until(() => { const e = $(q); return e && !e.disabled && e; }, ms); if (!el) { await ok('find ' + q, false); throw new Error('missing ' + q); } el.click(); return el; };
+  const pause = async (name) => {
+    const stop = async (o) => JSON.parse((await nCall('request', { url: window.IRON_API + '/__test/stop', ...o })).body);
+    const { n } = await stop({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+    for (;;) { const s = await stop({}).catch(() => null); if (s && (s.n !== n || s.state === 'go')) return; await sleep(250); }
+  };
+  /* how long the phone takes to draw a change: two frames after it */
+  const drawn = async () => { const t = performance.now(); await Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), sleep(20000)]); return Math.round(performance.now() - t); };
+  const show = async (tab) => { UI.tab = tab; rerender(); scrollTo(0, 0); await sleep(1500); };
+  const step = +(localStorage.getItem(K) || 0), next = (n) => localStorage.setItem(K, n);
+  const user = 'sim_' + (localStorage.getItem('sim-u') || Date.now().toString(36)), mail = user + '@example.com', pw = 'a long simulator phrase';
+  try {
+    if (step === 0) {
+      localStorage.setItem('sim-u', user.slice(4));
+      await sleep(3500);
+      await ok('runs as the iPhone app', NATIVE && typeof nCall === 'function', location.href);
+      await ok('encryption works in the app', window.isSecureContext && !!(crypto && crypto.subtle), 'secure ' + window.isSecureContext);
+      await ok('compression works in the app', typeof CompressionStream !== 'undefined');
+      await document.fonts.ready;
+      await Promise.all([document.fonts.load('850 20px Archivo'), document.fonts.load('700 20px Cairo', 'تمرين')]);
+      await ok('fonts come from inside the app', [...document.fonts].filter((f) => f.status === 'loaded').length >= 2, [...document.fonts].map((f) => f.family + ':' + f.status).join(' '));
+      await ok('accounts are on', await until(() => acctOn() && $('[data-a="acctsignup"]')));
+      await ok('an account is optional', !!$('.lp-guest'));
+      const ms = await drawn(); await ok('the first screen is drawn', ms < 20000, ms + ' ms');
+      await pause('landing');
+      await tap('[data-a="acctsignup"]'); await until(() => $('#aupuser'));
+      $('#aupuser').value = user; $('#aupemail').value = mail; $('#auppw').value = pw;
+      await pause('sign-up');
+      await tap('[data-a="acctup"]'); await until(() => $('#acode'), 30000);
+      const m = await until(async () => { const r = await nCall('request', { url: window.IRON_API + '/__test/mail?to=' + encodeURIComponent(mail) }); const l = JSON.parse(r.body); return l.length && l[l.length - 1]; });
+      $('#acode').value = m.code; await tap('[data-a="acctverify"]');
+      await ok('sign up with an emailed code', await until(() => acct() && acct().username === user));
+      await until(() => $('[data-a="obquick"]')); await pause('questions'); await tap('[data-a="obquick"]');
+      for (let i = 0; i < 14 && UI.ob; i++) { const f = $('#onb [data-a="obfinish"]') || $('#onb [data-a="obnext"]'); if (!f) break; if (f.dataset.a === 'obfinish') { await pause('plan-ready'); next(1); f.click(); return; } f.click(); await sleep(400); }
+      return; // building the plan restarts the page
+    }
+    if (step === 1) {
+      const pb = $('#intro.pb'), t0 = performance.now(), bars = pb ? pb.querySelectorAll('.pb-d:not(.off)').length : 0;
+      await ok('the plan animation plays with the person’s own week', pb && bars >= 2, bars + ' training days');
+      await ok('it ends by itself', await until(() => !$('#intro'), 12000), Math.round(performance.now() - t0) + ' ms');
+      const still = document.createElement('div'); still.className = 'intro pb'; still.innerHTML = planScene({ d: pbDays(S.map, T), m: 'Building your week', h: 'It’s <em>go time.</em>' }); document.body.append(still); await sleep(4500); await pause('plan-animation'); still.remove();
+      await ok('the plan is built', await until(() => S.prof && !UI.ob));
+      await sleep(3000); await pause('tour'); closeSheet(); await sleep(400);
+      await show('home'); await pause('home');
+      const go = async (tab, title) => { await tap(`#tabs [data-v="${tab}"]`); const ms = await drawn(); await sleep(2500); const h = $('#view h2.pagetitle'); await ok('the ' + title + ' page opens', UI.tab === tab && (tab === 'train' ? $('#view').textContent.includes('Mobility') : h && h.textContent.trim() === title), UI.tab + ' ' + (h && h.textContent) + ', drawn in ' + ms + ' ms'); };
+      await go('whoop', 'Body'); await pause('body'); await go('train', 'Train'); await pause('train'); await go('more', 'More'); await pause('more');
+      settingsSheet(); await sleep(500); await pause('settings'); closeSheet();
+      await ok('backed up to the account', await until(() => S.sync && S.sync.at && !S.sync.err), S.sync && S.sync.err);
+
+      /* alerts set on the phone */
+      await pause('ask-alerts'); const g = await nAlertsOn(true);
+      await ok('alerts allowed', g && N_ALERTS === 'granted', N_ALERTS);
+      const waiting = async () => (await nCall('alertsStatus')).waiting;
+      startTimer('Rest', [{ l: 'Rest', s: 90 }]);
+      await ok('a rest timer sets an alert', await until(async () => (await waiting()) === 1), await waiting());
+      await sleep(500); await pause('timer');
+      await tap('#timer [data-a="tstop"]');
+      await ok('stopping the timer removes it', await until(async () => (await waiting()) === 0), await waiting());
+      S.supps = S.supps && S.supps.length ? S.supps : [{ id: 'x', n: 'Creatine', d: '5 g' }]; remPrefs().supp.on = true; remPrefs().supp.t = '08:00'; remSync(true);
+      await ok('reminders for the next days are set', await until(async () => (await waiting()) >= 7), await waiting());
+      await pause('alert-arrives'); await nAlertsSet('test', [{ at: Date.now() + 25000, title: 'IRON test alert', body: 'Set on the phone' }]);
+      await ok('the test alert is waiting', (await waiting()) >= 8, await waiting());
+
+      /* sign-in sheet, sharing, permission for AI */
+      await pause('sign-in-sheet'); const q = await nSignIn('/__test/signin?k=1');
+      await ok('the sign-in sheet hands back to the app', q && q.get('whoop') === 'connected', q && q.toString());
+      await pause('share'); let shared = 'done'; try { await navigator.share({ text: 'IRON', files: [new File(['x'], 'iron.txt', { type: 'text/plain' })] }); } catch (e) { shared = e.name; }
+      await ok('the share sheet opens and closes', ['done', 'AbortError'].includes(shared), shared);
+      const asked = aiFetch('/api/ask', { method: 'POST', body: '{}' }); await sleep(400); await pause('ai-permission'); $('[data-aiperm="0"]').click();
+      await ok('nothing goes to AI without permission', (await (await asked).json()).error === 'consent' && !aiAllowed());
+      const soon = []; for (const t of ['home', 'train', 'whoop', 'plan', 'progress', 'supps', 'food', 'more']) { UI.tab = t; rerender(); if (/coming soon/i.test(document.body.innerText)) soon.push(t); }
+      await ok('nothing says Coming soon', !soon.length, soon.join(' '));
+
+      /* Arabic, dark */
+      S.prefs.lang = 'ar'; document.documentElement.setAttribute('data-theme', 'dark'); applyDisplay(); save(); await show('home'); await sleep(800); await pause('home-arabic-dark'); await show('train'); await pause('train-arabic-dark');
+      S.prefs.lang = 'en'; document.documentElement.removeAttribute('data-theme'); applyDisplay(); save();
+      next(2); location.reload(); return;
+    }
+    if (step === 2) {
+      await ok('everything is still there after a restart', S.prof && acct() && acct().username === user && syncOn());
+      await sleep(3500); closeSheet();
+      acctSheet('me'); await sleep(400); await pause('account'); await tap('[data-a="acctview"][data-v="del"]'); await until(() => $('#adelpw')); await pause('delete-account');
+      $('#adelpw').value = pw; const name = acct().username; next(3);
+      const clear = Storage.prototype.clear; Storage.prototype.clear = function () { clear.call(this); if (this === localStorage) { localStorage.setItem(K, 3); localStorage.setItem('sim-u', name.slice(4)); } };
+      $('[data-a="acctdel"]').click(); return;
+    }
+    await ok('deleting the account empties the app', await until(() => !acct() && !S.prof && $('[data-a="acctsignup"]'), 90000));
+    const r = await nCall('request', { url: window.IRON_API + '/api/account?step=login', method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, verifier: await pwVerifier(user, pw) }) });
+    await ok('the deleted account can’t sign in', r.status === 401, r.status);
+    await ok('no alerts are left', (await nCall('alertsStatus')).waiting === 0);
+    await ok('no errors in the app', errList().length === 0, JSON.stringify(errList().map((e) => e.msg)));
+  } catch (e) { await ok('the run finished', false, (e && e.stack) || e); }
+  await pause('done');
+})();

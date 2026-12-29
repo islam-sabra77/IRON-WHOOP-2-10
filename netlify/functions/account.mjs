@@ -18,39 +18,26 @@
 import { getStore } from '@netlify/blobs';
 import { rateLimit } from '../lib/guard.mjs';
 import crypto from 'node:crypto';
+import { HEX64, DAY, sha, rand, userKey, pub, seal, open, newSession, fromSession } from '../lib/acct-core.mjs';
+import { dropPasskeys } from '../lib/passkey-core.mjs';
+import { dropUsage } from '../lib/allowance.mjs';
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 const scrypt = (pw, salt) => new Promise((ok, no) => crypto.scrypt(pw, salt, 32, { N: 16384, r: 8, p: 1 }, (e, k) => (e ? no(e) : ok(k.toString('hex')))));
 const same = (a, b) => { const x = Buffer.from(String(a), 'hex'), y = Buffer.from(String(b), 'hex'); return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y); };
-const rand = (n = 32) => crypto.randomBytes(n).toString('hex');
 
 const USER_RE = /^[a-z0-9][a-z0-9_.]{2,19}$/;
 const RESERVED = new Set(['admin', 'administrator', 'iron', 'support', 'root', 'help', 'owner', 'coach', 'system', 'trainiron']);
-const HEX64 = /^[a-f0-9]{64}$/, SYNC = /^[a-f0-9]{48,128}$/;
-const MIN = 60_000, DAY = 86_400_000;
-const CODE_TTL = 30 * MIN, CODE_TRIES = 5, SENDS_PER_HOUR = 5, FAILS = 5, LOCK = 15 * MIN, SESSION = 90 * DAY, PENDING_TTL = DAY, TICKET_TTL = 15 * MIN;
+const SYNC = /^[a-f0-9]{48,128}$/;
+const MIN = 60_000;
+const CODE_TTL = 30 * MIN, CODE_TRIES = 5, SENDS_PER_HOUR = 5, FAILS = 5, LOCK = 15 * MIN, PENDING_TTL = DAY, TICKET_TTL = 15 * MIN;
 
-const userKey = (u) => 'acct:' + u;
 const emailKey = (e) => 'email:' + sha(e);
 const normUser = (u) => String(u || '').trim().toLowerCase();
 const normEmail = (e) => String(e || '').trim().toLowerCase();
 const okEmail = (e) => e.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 
 const enabled = () => !!(process.env.ACCOUNT_SECRET && process.env.ACCOUNT_SECRET.length >= 16 && (process.env.RESEND_API_KEY || globalThis.__ironMail));
-
-// The extra copy of the sync code, locked with a key made from ACCOUNT_SECRET and the username.
-function lockKey(u) { return Buffer.from(crypto.hkdfSync('sha256', process.env.ACCOUNT_SECRET, 'iron-account-v1', 'escrow:' + u, 32)); }
-function seal(u, syncKey) {
-  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', lockKey(u), iv);
-  const ct = Buffer.concat([c.update(syncKey, 'utf8'), c.final()]);
-  return { iv: iv.toString('base64'), ct: ct.toString('base64'), tag: c.getAuthTag().toString('base64') };
-}
-function open(u, box) {
-  const d = crypto.createDecipheriv('aes-256-gcm', lockKey(u), Buffer.from(box.iv, 'base64'));
-  d.setAuthTag(Buffer.from(box.tag, 'base64'));
-  return Buffer.concat([d.update(Buffer.from(box.ct, 'base64')), d.final()]).toString('utf8');
-}
 
 // ---------- email ----------
 const MAIL = {
@@ -95,26 +82,10 @@ async function useCode(store, purpose, u, code) {
 }
 
 // ---------- sessions ----------
-async function newSession(store, acct) {
-  const token = rand(), h = sha(token), now = Date.now();
-  await store.setJSON('sess:' + h, { u: acct.u, exp: now + SESSION, at: now });
-  acct.sess = [...(acct.sess || []), h].slice(-20);
-  return token;
-}
 async function endSessions(store, acct, keep) {
   for (const h of acct.sess || []) if (h !== keep) await store.delete('sess:' + h);
   acct.sess = keep ? [keep] : [];
 }
-async function fromSession(store, req) {
-  const t = (req.headers.get('x-iron-session') || '').trim();
-  if (!HEX64.test(t)) return null;
-  const h = sha(t), s = await store.get('sess:' + h, { type: 'json' });
-  if (!s || Date.now() > s.exp) return null;
-  const acct = await store.get(userKey(s.u), { type: 'json' });
-  if (!acct || !(acct.sess || []).includes(h)) return null;
-  return { acct, h };
-}
-const pub = (a) => ({ username: a.name || a.u, email: a.email });
 
 // An account that never confirmed its email frees its username and email after a day.
 async function loadUser(store, u) {
@@ -249,7 +220,9 @@ export default async (req) => {
       acct.fails = (acct.fails || 0) + 1; if (acct.fails >= FAILS) { acct.lock = Date.now() + LOCK; acct.fails = 0; }
       await store.setJSON(userKey(acct.u), acct); return json({ error: 'wrong' }, 401);
     }
-    if (step === 'delete') { await dropAccount(store, acct); return json({ ok: true }); }
+    // everything the server keeps under this account goes: passkeys, AI use counts, then the account itself.
+    // The phone deletes the rest (backup, WHOOP, Oura, coach links), because only it holds those keys.
+    if (step === 'delete') { await dropPasskeys(getStore('passkeys'), acct.u); await dropUsage(getStore('aiuse'), 'u:' + acct.u); await dropAccount(store, acct); return json({ ok: true }); }
     if (!HEX64.test(String(b.next || ''))) return json({ error: 'bad_body' }, 400);
     acct.salt = rand(16); acct.hash = await scrypt(b.next, acct.salt); acct.fails = 0;
     await endSessions(store, acct, h); // every other phone signs out

@@ -1,0 +1,103 @@
+import XCTest
+
+/// Opens the real app on a simulated iPhone and answers Apple's own dialogs, which only a finger can.
+/// mobile/test/sim.js runs inside the app and does what a person would; mobile/test/pictures.mjs takes the pictures.
+/// This side never looks into IRON's pages: on a slow Mac that alone can take minutes.
+final class IronUITests: XCTestCase {
+    private var api = "http://localhost:8790"
+    private lazy var springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    func testIronAsAPersonUsesIt() throws {
+        continueAfterFailure = true // one missed step doesn't hide the rest
+        let env = ProcessInfo.processInfo.environment
+        api = env["IRON_API"] ?? api
+        let app = XCUIApplication()
+        app.launchEnvironment["IRON_API"] = api
+        app.launchEnvironment["IRON_TEST_SCRIPT"] = env["IRON_TEST_SCRIPT"] ?? ""
+        app.launch()
+
+        var last = 0, since = Date()
+        while Date().timeIntervalSince(since) < 300 {
+            Thread.sleep(forTimeInterval: 0.3)
+            guard let data = get("/__test/stop").data(using: .utf8),
+                  let stop = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+                  let number = stop["n"] as? Int, let name = stop["name"] as? String else { continue }
+            if number != last { last = number; since = Date() }
+            guard stop["state"] as? String == "finger" else { continue }
+            if name == "done" { return }
+            _ = get("/__test/stop?n=\(number)&state=go")
+            switch name {
+            case "ask-alerts":
+                answer("Allow", picture: "ask-alerts-dialog", "the phone asks about alerts")
+            case "alert-arrives":
+                XCTAssertTrue(wait(20) { self.get("/__test/report").contains("the test alert is waiting") }, "the alert is set")
+                XCUIDevice.shared.press(.home)
+                let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'IRON test alert'")).firstMatch
+                XCTAssertTrue(banner.waitForExistence(timeout: 150), "the alert arrives with IRON in the background")
+                picture("alert-arrived")
+                app.activate()
+            case "sign-in-sheet":
+                answer("Continue", picture: "sign-in-dialog", "the phone asks before opening the sign-in sheet")
+            case "share":
+                // sim.js checks that the sheet opened and was closed; it goes on by itself once it is gone
+                Thread.sleep(forTimeInterval: 5)
+                picture("share-sheet")
+                for attempt in 0..<12 {
+                    if attempt % 2 == 0 {
+                        point(0.6).press(forDuration: 0.1, thenDragTo: point(0.98))
+                    } else {
+                        point(0.2).tap()
+                    }
+                    if wait(6, { !self.get("/__test/stop").contains("\"n\":\(number),") }) { break }
+                }
+            default:
+                break
+            }
+            since = Date()
+        }
+        XCTFail("the app stopped answering after \(last) stops")
+    }
+
+    private func answer(_ button: String, picture name: String, _ what: String) {
+        let it = springboard.buttons[button].firstMatch
+        XCTAssertTrue(it.waitForExistence(timeout: 90), what)
+        picture(name)
+        // a tap while the dialog is still opening does nothing, so go on until it is gone
+        for _ in 0..<8 where it.exists {
+            it.tap()
+            if it.waitForNonExistence(timeout: 5) { break }
+        }
+        XCTAssertFalse(it.exists, "\(button) closes the dialog")
+    }
+
+    private func point(_ y: CGFloat) -> XCUICoordinate {
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: y))
+    }
+
+    /// pictures.mjs takes it; a picture that doesn't come is only missed
+    private func picture(_ name: String) {
+        _ = get("/__test/snap?want=\(name)")
+        _ = wait(30) { self.get("/__test/snap").isEmpty }
+    }
+
+    private func wait(_ seconds: TimeInterval, _ done: () -> Bool) -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            if done() { return true }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        return false
+    }
+
+    private func get(_ path: String) -> String {
+        let answered = DispatchSemaphore(value: 0)
+        var text = ""
+        let task = URLSession.shared.dataTask(with: URL(string: api + path)!) { data, _, _ in
+            text = data.flatMap { String(data: $0, encoding: .utf8) } ?? "?"
+            answered.signal()
+        }
+        task.resume()
+        if answered.wait(timeout: .now() + 15) == .timedOut { task.cancel(); return "?" }
+        return text
+    }
+}
