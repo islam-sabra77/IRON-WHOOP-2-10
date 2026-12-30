@@ -40,8 +40,9 @@ function renderHome(){
   h+=`</section>`;
   if(typeof missedCard==='function')h+=missedCard();
   if(typeof cmCard==='function')h+=cmCard();
-  /* one card at a time: a missing backup first (its Later lasts two weeks), then guides and tips */
-  for(const f of [protectCard,...(homeOn('tips')?[fwCard,instCard,recapBanner]:[])]){const card=f();if(card){h+=card;break}}
+  /* one guide or tip at a time. The backup reminder shows as soon as there is training to lose, and never pushes the first-week guide away */
+  {let tip='';if(homeOn('tips'))for(const f of [fwCard,instCard,recapBanner]){tip=f();if(tip)break}
+   if(!tip||Object.keys(S.logs||{}).length)h+=protectCard();h+=tip}
   // day picker
   if(!homeOn('week'))UI.hday=t;
   let days='';for(let i=0;i<7;i++){const d=addD(ws,i),k=tplOf(d),tt=k&&T[k],on=d===UI.hday,dot=S.done[d]?'var(--ok)':tt?KCOLOR(tt.k):'var(--ln)';
