@@ -205,7 +205,7 @@ function mobRow(d,m,c){
   let h=`<div class="mv ${on?'done':''} ${shut?'shut':''}" style="--c:${c}">
     <div class="mvh"><button class="tick ${on?'on':''}" data-a="mob" data-k="${m.slot}" aria-label="Mark ${esc(e.n)} done">${IC.check}</button>
     <div class="mi" data-a="excol" data-k="${m.slot}" data-s="${shut?1:0}" role="button" aria-expanded="${!shut}"><b>${esc(e.n)}</b><span class="xmline"><span>${doseTxt(e.t?{...m,dose:timeDone(d,'mv|'+m.slot)}:m)}${sw?', swapped':''}</span>${typeof xmTarget==='function'&&xmTarget(m.ex)?` <span class="xmt">${esc(xmTarget(m.ex))}</span>`:''}</span>${(()=>{const wy=m.why&&typeof xmWhy==='function'?xmWhy(d,m):'';return wy?`<span class="xmwhy">${esc(wy)}</span>`:''})()}</div>
-    ${e.t?`<button class="mini play" data-a="mtimer" data-k="${m.slot}" aria-label="Start ${m.dose} second timer">${IC.play}${m.dose>=60?fmtT(m.dose):m.dose+'s'}</button>`:''}
+    ${e.t?`<button class="mini play" data-a="mtimer" data-k="${m.slot}" aria-label="Start ${timeAim(d,'mv|'+m.slot)} second timer">${IC.play}${timeAim(d,'mv|'+m.slot)>=60?fmtT(timeAim(d,'mv|'+m.slot)):timeAim(d,'mv|'+m.slot)+'s'}</button>`:''}
     <button class="chevbtn" data-a="excol" data-k="${m.slot}" data-s="${shut?1:0}" aria-label="${shut?'Expand':'Collapse'}">${CHEV}</button></div>`;
   if(!shut){
     h+=`<div class="mvb">${e.t?timeRow(d,'mv|'+m.slot):''}${thumb(m.ex,c)}<div class="cue">${esc(cueOf(e))}${sideNote(e)}</div>${typeof muscleMap==='function'&&typeof XM==='object'&&XM[m.ex]?muscleMap(m.ex,c):''}${e.p?`<span class="chipinj" style="--c:${c}">${esc(protOf(e))}</span>`:''}${injNote(UI.date,m)}

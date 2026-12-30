@@ -324,6 +324,7 @@ test('WHOOP connector for Claude: MCP protocol, read-only tools, and the same di
     j = await (await rpc('tools/call', { name: 'whoop_today', arguments: {} })).json();
     assert.ok(!j.result.isError, JSON.stringify(j));
     assert.match(j.result.content[0].text, /"level": "yellow"/);
+    assert.match(j.result.content[0].text, /"whoop_color": "green"/); // the score keeps WHOOP's own color
     // A WHOOP outage keeps the login; a revoked login removes it
     tokenMode = 'down'; await store.setJSON(id, { rt: 'rt-0', at: 'at-0', exp: Date.now() - 1 });
     j = await (await rpc('tools/call', { name: 'whoop_body', arguments: {} })).json();
