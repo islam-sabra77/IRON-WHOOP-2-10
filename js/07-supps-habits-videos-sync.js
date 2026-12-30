@@ -379,8 +379,9 @@ async function syncFetch(code){const{aes,token}=await syncKeys(code);
   if(r.ok){const j=await r.json();return{updated:j.updated,state:j.state,legacy:true}}
   if(r.status!==404)throw new Error('get '+r.status);return null}
 function syncSoon(){if(!syncOn()||!navigator.onLine)return;clearTimeout(SYNC_T);SYNC_T=setTimeout(()=>syncNow(false),4000)}
+/* answers true once this phone's latest copy is stored */
 async function syncNow(manual){
-  if(!syncOn()||SYNC_BUSY)return;SYNC_BUSY=true;const key=S.sync.key;
+  if(!syncOn()||SYNC_BUSY||PHONE_OFF)return false;SYNC_BUSY=true;const key=S.sync.key;
   try{
     const{aes,token}=await syncKeys(key);const remote=await syncFetch(key);
     let changed=false;
@@ -391,12 +392,13 @@ async function syncNow(manual){
     const upd=Math.max(S._u||Date.now(),(remote&&remote.updated)||0);S._u=upd;
     const enc=await sealState(Object.assign({},S,{sync:{on:true,key}}),aes);
     const p=await fetch('/api/sync',{method:'PUT',headers:{'Content-Type':'application/json','x-iron-sync':token},body:JSON.stringify({updated:upd,enc})});
-    if(p.status===409&&!manual){SYNC_BUSY=false;return syncNow(true)}
+    if(p.status===409&&!manual){SYNC_BUSY=false;return await syncNow(true)}
     if(!p.ok)throw new Error('put '+p.status);
     if(remote&&remote.legacy)fetch('/api/sync',{method:'DELETE',headers:{'x-iron-sync':key}}).catch(()=>{});
-    S.sync.last=upd;S.sync.at=Date.now();S.sync.err=null;S.sync.e2e=true;localStorage.setItem(KEY,JSON.stringify(S));
+    S.sync.last=upd;S.sync.at=Date.now();S.sync.err=null;S.sync.e2e=true;if(PHONE_OFF)return true;localStorage.setItem(KEY,JSON.stringify(S));
     if(changed){applyCustom&&applyCustom();rerender();if(manual)toast('Synced. Changes from your other device are in.')}else if(manual)toast('Backed up (encrypted)');
-  }catch(e){S.sync.err=String(e&&e.message||e);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}if(manual)toast(location.protocol==='file:'?'Cloud backup works on your Netlify site':'Backup failed. It retries automatically.')}
+    return true;
+  }catch(e){S.sync.err=String(e&&e.message||e);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}if(manual)toast(location.protocol==='file:'?'Cloud backup works on your Netlify site':'Backup failed. It retries automatically.');return false}
   finally{SYNC_BUSY=false}
 }
 function syncTurnOn(){S.sync=Object.assign({on:true,key:S.sync&&S.sync.key||newSyncKey(),last:0},S.sync,{on:true});save();syncNow(true);syncSheet()}

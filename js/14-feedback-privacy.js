@@ -26,7 +26,7 @@ async function wipeAll(){
   try{if(S.coach)await fetch('/api/share?id='+S.coach.id,{method:'DELETE',headers:{'x-share-del':S.coach.del}})}catch(e){}
   for(const L of[S.coachLink,...(typeof cmClients==='function'?cmClients():[])])if(L&&L.id&&L.tok)try{await cmApi('DELETE','id='+L.id,L.tok)}catch(e){/* already ended */}
   try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg){const s=await reg.pushManager.getSubscription();s&&await s.unsubscribe()}}catch(e){}
-  try{localStorage.clear();sessionStorage.clear()}catch(e){}
+  PHONE_OFF=true;try{localStorage.clear();sessionStorage.clear()}catch(e){}
   try{if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}
   location.replace(location.pathname)}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;

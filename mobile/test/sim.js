@@ -108,6 +108,20 @@
       await ok('an invite link shows when it starts the app', await until(() => $('#panel') && $('#panel').textContent.includes('Your coach invited you'), 30000), $('#panel').textContent.slice(0, 60));
       await ok('it warns that there is a coach already', $('#panel').textContent.includes('You already have a coach')); await pause('coach-invite-closed');
       await tap('#panel [data-a="cmnojoin"]');
+      /* sign out: the phone is emptied and the first screen opens. The test's own notes are put back after the wipe */
+      const name = acct().username, wipe = Storage.prototype.clear; Storage.prototype.clear = function () { wipe.call(this); if (this === localStorage) { localStorage.setItem(K, 2.7); localStorage.setItem('sim-u', name.slice(4)); } };
+      S.logs['2026-12-01'] = { 's0-0': { ex: 'incDB', sets: [{ w: '30', r: '8', d: 1 }] } }; save();
+      acctSheet('me'); await sleep(300); await pause('account'); await tap('[data-a="acctview"][data-v="out"]'); await sleep(300); await pause('sign-out'); await tap('[data-a="acctout"]'); return;
+    }
+    if (step === 2.7) {
+      await ok('signing out empties the phone and opens the first screen', await until(() => $('#onb [data-a="acctsignup"]') && $('#onb .lp-guest') && !acct() && !S.prof && !syncOn() && !Object.keys(S.logs).length), JSON.stringify({ acct: acct(), logs: Object.keys(S.logs) }));
+      await ok('signing out clears the alerts', (await nCall('alertsStatus')).waiting === 0);
+      await sleep(1500); await pause('signed-out'); await tap('#onb [data-a="acctsignin"]'); await until(() => $('#ainuser')); await ok('a passkey can sign in from the sign-in page', !!$('#onb .auth-card [data-a="pksignin"]')); await pause('sign-in');
+      $('#ainuser').value = user; $('#ainpw').value = pw; next(2.8); await tap('[data-a="acctin"]');
+      await sleep(60000); await ok('signing in restarts IRON with the backup', false, $('#acctmsg') && $('#acctmsg').textContent); return;
+    }
+    if (step === 2.8) {
+      await ok('signing in brings everything back', await until(() => acct() && acct().username === user && S.prof && S.logs['2026-12-01'] && S.coachLink), JSON.stringify(Object.keys(S.logs)));
       await sleep(3500); closeSheet();
       acctSheet('me'); await sleep(400); await pause('account'); await tap('[data-a="acctview"][data-v="del"]'); await until(() => $('#adelpw')); await pause('delete-account');
       $('#adelpw').value = pw; const name = acct().username; next(3);

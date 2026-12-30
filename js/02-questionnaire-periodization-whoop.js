@@ -64,7 +64,7 @@ function drawOb(){
 const IRON_TAG={en:'Know when to push.',ar:'أقصى جهد. في الوقت الصح.'};
 const OB_TERMS=()=>`<p class="obterms">${LA('By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> and confirm you are 16 or older. General fitness guidance, not medical advice: check with a doctor before any medical decision.','بالمتابعة فإنك توافق على <a href="terms-ar.html" target="_blank" rel="noopener">شروط الاستخدام</a> و<a href="privacy-ar.html" target="_blank" rel="noopener">سياسة الخصوصية</a> وتؤكد أن عمرك 16 عامًا أو أكثر. إرشادات لياقة عامة وليست نصيحة طبية: استشر طبيبًا قبل أي قرار طبي.')}</p>`;
 function obLanding(){
-  const on=typeof acctOn==='function'&&acctOn(),gate=!!(UI.ob&&UI.ob.gate),inv=typeof cmInvite==='function'&&!!cmInvite(),onb=document.getElementById('onb');onb.classList.add('onb-dark');
+  const on=typeof acctOn==='function'&&acctOn(),gate=!!(UI.ob&&UI.ob.gate),from=!!(UI.ob&&UI.ob.from),inv=typeof cmInvite==='function'&&!!cmInvite(),onb=document.getElementById('onb');onb.classList.add('onb-dark');
   onb.innerHTML=`<div class="lp lp-home">
   <div class="lp-head"><img src="img/logo-white.svg" alt="IRON" class="lp-logo" width="110" height="42"></div>
   <div class="lp-hero">${inv?`<h1 class="disp lp-title lp-title-xl" data-cminv>${LA('Your coach<br><em>is waiting.</em>','مدربك<br><em>بانتظارك.</em>')}</h1>
@@ -72,8 +72,8 @@ function obLanding(){
     <p class="lp-sub">${LA('Your best lifts are still ahead.','أقوى رفعاتك لم تأتِ بعد.')}</p>`:`<h1 class="disp lp-title lp-title-xl">${LA('Know when<br>to <em>push.</em>','أقصى جهد.<br><em>في الوقت الصح.</em>')}</h1>
     <p class="lp-sub">${LA('Your body sets the pace.<br>IRON builds the plan.','جسمك يحدد الإيقاع.<br>وIRON يبني الخطة.')}</p>`}</div>
   <div class="lp-actions">${on?`<button class="cta lp-primary" data-a="acctsignup">${LA('Create account','إنشاء حساب')}</button><button class="cta lp-second" data-a="acctsignin">${LA('Sign in','تسجيل الدخول')}</button>`
-    :`<button class="cta lp-primary" data-a="obstart">${LA('Get started','ابدأ')}</button>`}${on&&!gate&&NATIVE&&NAPP.guests?`<button class="linkbtn lp-guest" data-a="obstart">${LA('Continue without an account','المتابعة بدون حساب')}</button>`:''}
-    ${gate?'':`<div class="lp-alt"><button data-a="pksignin">${LA('Use a passkey','مفتاح المرور')}</button><button data-a="oblink">${LA('Use a sync code','رمز المزامنة')}</button>${on?'':`<button data-a="obskip">${LA('Try the sample plan','جرّب الخطة النموذجية')}</button>`}</div>`}
+    :`<button class="cta lp-primary" data-a="obstart">${LA('Get started','ابدأ')}</button>`}${on&&!gate&&!from&&NATIVE&&NAPP.guests?`<button class="linkbtn lp-guest" data-a="obstart">${LA('Continue without an account','المتابعة بدون حساب')}</button>`:''}
+    ${from?`<button class="linkbtn lp-guest" data-a="obclose">${NATIVE&&NAPP.guests?LA('Continue without an account','المتابعة بدون حساب'):LA('Not now','ليس الآن')}</button>`:''}${gate?'':`<div class="lp-alt"><button data-a="pksignin">${LA('Use a passkey','مفتاح المرور')}</button><button data-a="oblink">${LA('Use a sync code','رمز المزامنة')}</button>${on?'':`<button data-a="obskip">${LA('Try the sample plan','جرّب الخطة النموذجية')}</button>`}</div>`}
     ${OB_TERMS()}</div></div>`;
   onb.scrollTop=0;
 }
@@ -84,12 +84,12 @@ function obAuthDraw(v,title,body){
   const tabs=v==='signup'||v==='signin';
   onb.innerHTML=`<div class="lp lp-auth">
   <div class="lp-head lp-head-row"><button class="lp-backbtn" data-a="obland" aria-label="${LA('Back','رجوع')}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><img src="img/logo-white.svg" alt="IRON" class="lp-logo lp-logo-sm" width="73" height="28"><span></span></div>
-  <div class="lp-authhead"><h1 class="disp lp-title lp-title-md">${esc(title)}</h1>${v==='signup'&&UI.ob.gate?`<p class="lp-sub">${LA('Everything you’ve logged stays with you.','كل ما سجّلته يبقى معك.')}</p>`:''}</div>
+  <div class="lp-authhead"><h1 class="disp lp-title lp-title-md">${esc(title)}</h1>${v==='signup'&&(UI.ob.gate||UI.ob.from)?`<p class="lp-sub">${LA('Everything you’ve logged stays with you.','كل ما سجّلته يبقى معك.')}</p>`:''}</div>
   <div class="auth-card">${tabs?`<div class="auth-seg" role="tablist"><button role="tab" class="${v==='signup'?'on':''}" aria-selected="${v==='signup'}" data-a="acctview" data-v="signup">${LA('Create account','إنشاء حساب')}</button><button role="tab" class="${v==='signin'?'on':''}" aria-selected="${v==='signin'}" data-a="acctview" data-v="signin">${LA('Sign in','تسجيل الدخول')}</button></div>`:''}${body}</div></div>`;
   onb.scrollTop=0;const f=onb.querySelector('.auth-card input');if(f&&!('ontouchstart' in window))f.focus();
 }
 /* signed in or confirmed from the setup screen: carry on to the questions (unless a backup already reloaded the app) */
-function obAuthDone(){if(!UI.ob)return;if(UI.ob.gate){closeOnboarding();rerender();return}UI.ob.auth=null;UI.ob.land=false;UI.ob.step=0;drawOb()}
+function obAuthDone(){if(!UI.ob)return;if(UI.ob.gate||UI.ob.from){closeOnboarding();rerender();return}UI.ob.auth=null;UI.ob.land=false;UI.ob.step=0;drawOb()}
 function obFinish(){
   const a=UI.ob.a,P=buildPlan(a);
   if(!UI.fresh&&!S.planBackup)S.planBackup={map:clone(S.map),start:S.start,end:S.end,moves:clone(S.moves),ext:clone(S.ext),prof:clone(S.prof)};

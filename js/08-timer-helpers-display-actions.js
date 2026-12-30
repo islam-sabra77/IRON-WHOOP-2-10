@@ -1,8 +1,8 @@
 "use strict";
 /* ---------- timer ---------- */
-let TM=null,AC=null;
+let TM=null,AC=null,TM_N=0;
 function beep(f,len,n){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();for(let i=0;i<(n||1);i++){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f||880;o.connect(g);g.connect(AC.destination);const t0=AC.currentTime+i*0.22;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.35,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+(len||0.18));o.start(t0);o.stop(t0+(len||0.18)+0.02)}}catch(e){}try{navigator.vibrate&&navigator.vibrate(n>1?[120,80,120]:80)}catch(e){}}
-function startTimer(title,phases,done){TM={id:Date.now()+''+Math.random(),title,phases,i:0,end:Date.now()+phases[0].s*1000,paused:false,left:0,done};beep(660,.08,1);drawTimer();if(typeof timerChanged==='function')timerChanged();}
+function startTimer(title,phases,done){TM={id:Date.now()+''+Math.random(),n:TM_N++,title,phases,i:0,end:Date.now()+phases[0].s*1000,paused:false,left:0,done};beep(660,.08,1);drawTimer();if(typeof timerChanged==='function')timerChanged();}
 /* The timer bar is built once per phase and afterwards only its text and ring are updated.
    Rebuilding it several times a second made iPhone Safari drop taps anywhere on the page. */
 function drawTimer(){
@@ -17,7 +17,7 @@ function drawTimer(){
 }
 setInterval(()=>{if(!TM||TM.paused)return;const rem=(TM.end-Date.now())/1000;
   if(rem<=3.05&&rem>0&&Math.ceil(rem)!==TM.lastBeep){TM.lastBeep=Math.ceil(rem);beep(520,.07,1)}
-  if(rem<=0){if(TM.i<TM.phases.length-1){TM.i++;TM.end=Date.now()+TM.phases[TM.i].s*1000;TM.lastBeep=null;beep(880,.25,2)}else{const f=TM.done,tl=TM.title,pl=TM.phases[TM.i].l;TM=null;beep(990,.3,3);if(document.hidden)restAlert(tl+' is over',pl);drawTimer();if(UI.fx)fxTimer();f&&f();return}}
+  if(rem<=0){if(TM.i<TM.phases.length-1){TM.i++;TM.end=Date.now()+TM.phases[TM.i].s*1000;TM.lastBeep=null;beep(880,.25,2)}else{const f=TM.done,w=timerWords(TM,TM.i);TM=null;beep(990,.3,3);if(document.hidden)restAlert(w.title,w.body);drawTimer();if(UI.fx)fxTimer();f&&f();return}}
   drawTimer()},200);
 
 /* =====================================================================
@@ -51,7 +51,7 @@ function wakeOff(){if(NATIVE)nQuiet('awake',{on:false});try{WAKE&&WAKE.release()
 function askAlerts(){if(typeof pushSub==='function'&&prefs().alerts&&pushSupported()){pushSub(true)}if(prefs().alerts&&'Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission()}catch(e){}}}
 function restAlert(title,body){if(!prefs().alerts||(TM&&TM.pushOk))return;try{if('Notification' in window&&Notification.permission==='granted'){if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(title,{body,tag:'iron-rest',renotify:true,vibrate:[200,100,200],icon:'icon-512.png'}));else new Notification(title,{body,tag:'iron-rest'})}}catch(e){}}
 let BGT=null;
-document.addEventListener('visibilitychange',()=>{clearTimeout(BGT);if(document.hidden&&TM&&!TM.paused){const ms=TM.end-Date.now(),ph=TM.phases[TM.i];if(ms>0)BGT=setTimeout(()=>restAlert(TM?TM.title+' is over':'Time is up',ph&&ph.l||''),ms)}if(!document.hidden&&(TM||(S.logs[todayS()]&&S.logs[todayS()]._t0&&!S.done[todayS()])))wakeOn()});
+document.addEventListener('visibilitychange',()=>{clearTimeout(BGT);if(document.hidden&&TM&&!TM.paused){const ms=TM.end-Date.now(),w=timerWords(TM,TM.i);if(ms>0)BGT=setTimeout(()=>restAlert(w.title,w.body),ms)}if(!document.hidden&&(TM||(S.logs[todayS()]&&S.logs[todayS()]._t0&&!S.done[todayS()])))wakeOn()});
 /* RPE: how hard the set felt, 6 (easy) to 10 (nothing left) */
 const RPE_L={6:'Easy, 4+ left',7:'3 left',8:'2 left',9:'1 left',10:'Max'};
 function rpeRow(k,s){return`<div class="rperow" role="group" aria-label="How hard was that set?"><span>How hard?</span>${[6,7,8,9,10].map(v=>`<button class="${+s.e===v?'on':''}" data-a="rpe" data-k="${k}" data-v="${v}" title="${RPE_L[v]}">${v}</button>`).join('')}<button class="rpex" data-a="rpe" data-k="${k}" data-v="0" aria-label="Skip">✕</button></div>`}
@@ -299,7 +299,7 @@ document.addEventListener('click',ev=>{
   case'tadj':if(TM){const dv=+el.dataset.v;if(TM.paused)TM.left=Math.max(1,TM.left+dv);else TM.end=Math.max(Date.now()+1000,TM.end+dv*1000);drawTimer();timerChanged()}break;
   case'tpause':if(TM){if(TM.paused){TM.end=Date.now()+TM.left*1000;TM.paused=false}else{TM.left=(TM.end-Date.now())/1000;TM.paused=true}drawTimer();timerChanged()}break;
   case'tstop':{const old=TM;TM=null;drawTimer();if(old&&(old.pushId||NATIVE)){TM=old;timerChanged();TM=null}}break;
-  case'prefset':{prefs()[el.dataset.f]=el.dataset.v;save();applyDisplay();rerender();settingsSheet();break}
+  case'prefset':{prefs()[el.dataset.f]=el.dataset.v;save();applyDisplay();rerender();settingsSheet();if(el.dataset.f==='lang')remSync(false);break}
   case'preftog':{const p2=prefs(),f2=el.dataset.f;p2[f2]=!p2[f2];if(f2==='alerts'&&p2.alerts)askAlerts();if(f2==='wake'&&!p2.wake)wakeOff();save();settingsSheet();break}
   case'plates':plateSheet(el.dataset.e,el.dataset.w);break;
   case'pl8w':UI.pl8.w=Math.max(0,Math.round((+UI.pl8.w+(imperial()?(+el.dataset.v>0?5:-5)/LB:+el.dataset.v))*100)/100);drawPlates();break;

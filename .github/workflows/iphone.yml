@@ -5,6 +5,8 @@ on:
   pull_request:
     paths: ['mobile/**', 'js/**', 'css/**', 'index.html', 'tests/dev-server.mjs', '.github/workflows/iphone.yml']
   workflow_dispatch:
+  push:
+    branches: ['claude/iphone-round-2']
 permissions:
   contents: read
 concurrency:
@@ -65,7 +67,7 @@ jobs:
             n=$(basename "$f" .png)
             sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out /tmp/p.jpg > /dev/null 2>&1 && base64 -i /tmp/p.jpg | fold -w 4000 | sed "s/^/PIC $n /"
           done || true
-          node -e 'const r=JSON.parse(require("fs").readFileSync("/tmp/report.json"));const bad=r.filter(x=>!x.ok);console.log(r.length+" checks, "+bad.length+" failed");if(bad.length||r.length<35){console.log(JSON.stringify(bad,null,1));process.exit(1)}'
+          node -e 'const r=JSON.parse(require("fs").readFileSync("/tmp/report.json"));const bad=r.filter(x=>!x.ok);console.log(r.length+" checks, "+bad.length+" failed");if(bad.length||r.length<41){console.log(JSON.stringify(bad,null,1));process.exit(1)}'
           grep -q "TEST EXECUTE SUCCEEDED" /tmp/ui.log || { grep -m1 -A60 "stopped answering" /tmp/ui.log; tail -40 /tmp/ui.log; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()

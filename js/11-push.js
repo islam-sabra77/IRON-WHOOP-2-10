@@ -21,9 +21,25 @@ async function pushSub(ask){
     if(!sub){const r=await fetch('/api/push?step=key',{cache:'no-store'});if(!r.ok)return null;const{publicKey}=await r.json();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToU8(publicKey)})}
     PUSH_SUB=sub.toJSON();try{localStorage.setItem(PUSH_LS,JSON.stringify(PUSH_SUB))}catch(_){}return PUSH_SUB}catch(e){logError&&logError('push subscribe: '+(e&&e.message),'push');return null}
 }
+/* ---------- what the alerts say ----------
+   Short, modern and motivating, in the phone's language. Each kind has a few versions that take turns. */
+const turn=(list,n)=>list[((n%list.length)+list.length)%list.length];
+/* the timer's phase i has just ended: say what to do now */
+function timerWords(tm,i){
+  const p=tm.phases[i]||{l:''},nx=tm.phases[i+1],n=tm.n||0,set=/^Set (\d+)/.exec(p.l),name=x=>trText(String(x||'').replace(/ \(?\d+\/\d+\)?$/,''));
+  if(nx){const l=name(nx.l),hard=/^Hard/.test(nx.l),easy=/^(Easy|Cool)/.test(nx.l);
+    return hard?{title:LA('Push now.','ادفع الآن.'),body:LA(nx.l.replace(/^Hard /,'Round ')+'. Give it everything.','الجولة '+nx.l.replace(/^Hard /,'')+'. أعطها كل ما لديك.')}
+      :easy?{title:LA('Breathe.','خذ نفسًا.'),body:LA('You earned this one.','تستحق هذه الراحة.')}
+      :/ side$/.test(nx.l)?{title:LA('Switch sides.','بدّل الجانب.'),body:LA(nx.l+'. Same focus.',l+'. بنفس التركيز.')}
+      :{title:LA(l+'. Go.',l+'. يلا.'),body:LA('Keep the rhythm.','حافظ على الإيقاع.')}}
+  if(tm.title==='Rest'){const title=turn([LA('Back to it.','يلا نكمّل.'),LA('Your turn.','دورك الآن.'),LA('Rest’s done. You’re not.','انتهت الراحة. وأنت لسه.'),LA('Go again.','مرة ثانية.')],n);
+    return{title,body:set?turn([LA(`Set ${set[1]}. Make it count.`,`المجموعة ${set[1]}. خلّها تُحسب.`),LA(`Set ${set[1]} is all yours.`,`المجموعة ${set[1]} لك.`),LA(`Set ${set[1]}. Strong and clean.`,`المجموعة ${set[1]}. بقوة وإتقان.`)],n):LA('Next exercise. Keep the momentum.','التمرين التالي. حافظ على حماسك.')}}
+  if(tm.title==='Transition')return{title:LA('Next up.','التالي.'),body:LA(p.l.replace(/^Go to /,'')+'. Let’s go.',name(p.l.replace(/^Go to /,''))+'. يلا.')};
+  if(/cardio/i.test(tm.title))return{title:LA('Cardio done.','انتهى الكارديو.'),body:LA('Strong finish. Take the win.','نهاية قوية. فوز جديد لك.')};
+  return{title:LA('Time. Nice work.','انتهى الوقت. أحسنت.'),body:name(tm.title)}}
 /* items for the current timer, from the phase it is on */
-function timerItems(){if(!TM||TM.paused)return[];const out=[];let t=TM.end;for(let i=TM.i;i<TM.phases.length&&out.length<60;i++){if(i>TM.i)t+=TM.phases[i].s*1000;const nx=TM.phases[i+1];
-  out.push({at:t,title:i===TM.phases.length-1?TM.title+' is over':TM.phases[i].l+' done',body:i===TM.phases.length-1?(TM.phases[i].l||'Time to go'):'Next: '+nx.l,tag:'iron-rest'})}return out}
+function timerItems(){if(!TM||TM.paused)return[];const out=[];let t=TM.end;for(let i=TM.i;i<TM.phases.length&&out.length<60;i++){if(i>TM.i)t+=TM.phases[i].s*1000;
+  out.push(Object.assign({at:t,tag:'iron-rest'},timerWords(TM,i)))}return out}
 let PUSH_Q=Promise.resolve();
 function timerChanged(){const tm=TM;PUSH_Q=PUSH_Q.then(async()=>{
   /* the iPhone app sets its own alerts: exact to the second, with no server and no connection */
@@ -40,7 +56,7 @@ function pushStatus(){if(NATIVE)return N_ALERTS==='denied'?LA('Notifications are
   return LA('Alerts are on, even with the phone locked','التنبيهات مفعّلة، حتى والهاتف مقفل')}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;
   if(el.dataset.a==='pushon'){prefs().alerts=true;save();pushSub(true).then(s=>{if(!s&&NATIVE&&N_ALERTS==='denied'){nQuiet('phoneSettings');return}toast(s?'Background alerts are on':'Alerts couldn’t be turned on here');settingsSheet()})}
-  if(el.dataset.a==='pushtest'){pushSub(true).then(async sub=>{if(!sub){toast('Turn on alerts first');return}if(NATIVE){await nAlertsSet('test',[{at:Date.now()+10000,title:'IRON test alert',body:'Background alerts work. Lock your phone next time to try it.'}]);toast('Test alert coming in 10 seconds. Lock your phone or switch apps.');return}const r=await fetch('/api/push?step=schedule',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:'test'+Date.now(),sub,items:[{at:Date.now()+10000,title:'IRON test alert',body:'Background alerts work. Lock your phone next time to try it.',tag:'iron-test'}]})});toast(r.ok?'Test alert coming in 10 seconds. Lock your phone or switch apps.':'Couldn’t schedule the test')})}
+  if(el.dataset.a==='pushtest'){pushSub(true).then(async sub=>{if(!sub){toast('Turn on alerts first');return}if(NATIVE){await nAlertsSet('test',[{at:Date.now()+10000,title:LA('You’re all set.','كل شيء جاهز.'),body:LA('This is how IRON calls you back.','هكذا يناديك IRON.')}]);toast('Test alert coming in 10 seconds. Lock your phone or switch apps.');return}const r=await fetch('/api/push?step=schedule',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:'test'+Date.now(),sub,items:[{at:Date.now()+10000,title:LA('You’re all set.','كل شيء جاهز.'),body:LA('This is how IRON calls you back.','هكذا يناديك IRON.'),tag:'iron-test'}]})});toast(r.ok?'Test alert coming in 10 seconds. Lock your phone or switch apps.':'Couldn’t schedule the test')})}
 });
 navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',ev=>{if(ev.data&&ev.data.type==='push'&&ev.data.m&&ev.data.m.tag!=='iron-rest')toast(ev.data.m.title+(ev.data.m.body?': '+ev.data.m.body:''))});
 
@@ -48,12 +64,22 @@ navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',ev=>
 const REM_KINDS=[['work','Workout','17:30','A reminder on training days with the session name'],['supp','Supplements','08:00','What to take today'],['bed','Bedtime','22:30','Wind down for 7+ hours of sleep']];
 function remPrefs(){const p=prefs();p.rem=p.rem||{};REM_KINDS.forEach(([k,,t])=>{p.rem[k]=p.rem[k]||{on:false,t}});return p.rem}
 function remDevice(){let id='';try{id=localStorage.getItem('iron-dev')||''}catch(e){}if(!id){id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);try{localStorage.setItem('iron-dev',id)}catch(e){}}return id}
+/* the words of one day's reminder; the versions change from day to day */
+function remWords(kind,d){
+  const n=Math.floor(pd(d).getTime()/864e5),k=tplOf(d),t=k&&T[k],name=t&&trText(t.n),focus=t&&trText(t.f);
+  if(kind==='work'){if(readyOf(d)==='r')return{title:LA('Go light today.','خفّفها اليوم.'),body:LA(`${name}, at recovery pace. It still counts.`,`${name} بإيقاع التعافي. وما زال يُحسب.`)};
+    if(t.k==='long')return{title:turn([LA('Time to move.','وقت الحركة.'),LA('Easy pace. Big engine.','إيقاع هادئ. لياقة أعلى.')],n),body:`${name}. ${focus}.`};
+    return{title:turn([LA('It’s go time.','حان الوقت.'),LA(`${name} day.`,`يوم ${name}.`),LA('Your session is waiting.','جلستك بانتظارك.'),LA('Show up. Lift. Repeat.','احضر. ارفع. كرّر.'),LA('Just start. The rest follows.','ابدأ فقط. والباقي يأتي.'),LA('Make today count.','خلّ اليوم يُحسب.'),LA('Future you says thanks.','نسختك القادمة تشكرك.')],n),body:`${name}. ${focus}.`}}
+  if(kind==='supp')return{title:turn([LA('Fuel up.','وقت الوقود.'),LA('Easy win, right here.','فوز سهل، هنا.'),LA('Small habit. Every day.','عادة صغيرة. كل يوم.'),LA('Stack time.','وقت المكملات.')],n),body:S.supps.slice(0,6).map(s=>s.n+(s.d?' '+s.d:'')).join(', ').slice(0,150)};
+  const nd=addD(d,1),nk=tplOf(nd),nt=nk&&T[nk];
+  if(nt&&nt.k!=='rest'&&n%2)return{title:LA('Big day tomorrow.','غدًا يوم مهم.'),body:LA(`${nt.n}. Get your sleep in.`,`${trText(nt.n)}. خذ كفايتك من النوم.`)};
+  return turn([{title:LA('Gains are made tonight.','النتائج تُبنى الليلة.'),body:LA('Phone down. Lights out soon.','اترك الهاتف. وأطفئ الأنوار قريبًا.')},{title:LA('Power down.','وقت الهدوء.'),body:LA('Recovery is part of the plan.','التعافي جزء من الخطة.')},{title:LA('Sleep is your best set.','النوم أفضل مجموعاتك.'),body:LA('Wind down and finish strong.','اهدأ واختم يومك بقوة.')}],Math.floor(n/2))}
 function remItems(){
   const R=remPrefs(),out=[],now=Date.now(),t0=todayS();
-  for(let i=0;i<8;i++){const d=addD(t0,i),at=hm=>{const[h,m]=hm.split(':').map(Number);const x=pd(d);x.setHours(h,m,0,0);return x.getTime()};
-    if(R.work.on){const k=tplOf(d),t=k&&T[k];if(t&&t.k!=='rest'&&!S.done[d]){const a=at(R.work.t);if(a>now)out.push({at:a,title:'Today: '+t.n,body:t.f+(readyOf(d)==='r'?' (recovery day)':''),tag:'iron-work'})}}
-    if(R.supp.on&&(S.supps||[]).length){const a=at(R.supp.t);if(a>now)out.push({at:a,title:'Supplements',body:S.supps.slice(0,6).map(s=>s.n+(s.d?' '+s.d:'')).join(', ').slice(0,150),tag:'iron-supp'})}
-    if(R.bed.on){const a=at(R.bed.t);if(a>now)out.push({at:a,title:'Time to wind down',body:'Screens off soon. 7+ hours of sleep helps tomorrow’s recovery.',tag:'iron-bed'})}}
+  for(let i=0;i<8;i++){const d=addD(t0,i),at=hm=>{const[h,m]=hm.split(':').map(Number);const x=pd(d);x.setHours(h,m,0,0);return x.getTime()},add=(kind,hm)=>{const a=at(hm);if(a>now)out.push(Object.assign({at:a,tag:'iron-'+kind},remWords(kind,d)))};
+    if(R.work.on){const k=tplOf(d),t=k&&T[k];if(t&&t.k!=='rest'&&!S.done[d])add('work',R.work.t)}
+    if(R.supp.on&&(S.supps||[]).length)add('supp',R.supp.t);
+    if(R.bed.on)add('bed',R.bed.t)}
   return out}
 let REM_T=null;
 function remSync(ask){clearTimeout(REM_T);REM_T=setTimeout(async()=>{
