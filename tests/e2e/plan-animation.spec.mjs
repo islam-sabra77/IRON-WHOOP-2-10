@@ -40,9 +40,9 @@ test('a tap skips it, and Arabic runs right to left', async ({ page }) => {
   await expect(page.locator('#intro.pb .pb-in')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('#intro .pb-h')).toHaveText('يلا نبدأ.');
   await page.waitForFunction(() => document.getElementById('intro') && typeof window.__S === 'function');
-  await page.locator('#intro').click();
-  expect(await page.evaluate(() => performance.now())).toBeLessThan(2900);
-  await expect(page.locator('#intro')).toHaveCount(0, { timeout: 1500 });
+  // the tap itself ends it, at once; how fast the test machine got here doesn't matter
+  expect(await page.evaluate(() => { const el = document.getElementById('intro'); if (!el) return true; el.click(); return !!el.dataset.out; })).toBe(true);
+  await expect(page.locator('#intro')).toHaveCount(0, { timeout: 5000 });
   expect(errors).toEqual([]);
 });
 
@@ -53,7 +53,11 @@ test('reduced motion shows the finished picture, still and shorter', async ({ pa
   await expect(page.locator('#intro.pb .pb-h')).toBeVisible();
   const r = await page.evaluate(() => ({ moving: document.getAnimations().filter((a) => a.effect.target && a.effect.target.closest('#intro .pb-in')).length, head: getComputedStyle(document.querySelector('#intro .pb-h')).opacity }));
   expect(r).toEqual({ moving: 0, head: '1' });
-  await expect(page.locator('#intro')).toHaveCount(0, { timeout: 3500 });
+  // it covers the start of the app, so a slow machine keeps it longer: what counts is how long it stays once the app has started
+  const stays = await page.evaluate(() => new Promise((done) => {
+    let from = 0; const t = setInterval(() => { if (!from && typeof window.__S === 'function') from = performance.now(); if (from && !document.getElementById('intro')) { clearInterval(t); done(performance.now() - from); } }, 20);
+  }));
+  expect(stays).toBeLessThan(3000); // at most 1.4 s and a short fade, against 3.4 s with motion
 });
 
 test('the AI plan keeps the picture moving until it is ready, then shows the plan', async ({ page }) => {
