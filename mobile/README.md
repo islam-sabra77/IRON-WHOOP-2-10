@@ -20,7 +20,7 @@ A change to IRON's screens reaches iPhone users only in a new App Store version.
 
 ## Builds for TestFlight and the App Store (Codemagic)
 
-Both workflows in `codemagic.yaml` start by hand.
+The workflows in `codemagic.yaml` start by hand. "3. Full tests" runs what GitHub runs (`mobile/test/full-test.sh`) for when GitHub has no machine free; it sends nothing to Apple.
 
 1. In Codemagic, add the IRON app from GitHub and choose `codemagic.yaml`.
 2. Team settings, Code signing identities, iOS certificates: generate an **Apple Distribution** certificate.
