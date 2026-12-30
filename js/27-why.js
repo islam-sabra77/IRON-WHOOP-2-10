@@ -3,10 +3,10 @@
    rx() records a short code for each change it makes to sets or reps in reserve (it.rx.adj).
    This file turns those codes, plus exercise swaps, into plain reasons:
    one card at the top of the session, one line on each changed exercise, and a full breakdown on tap. */
-const WHY_LVL={g:'Green',y:'Yellow',r:'Red'};
+const WHY_LVL={g:'a full session',y:'a lighter session',r:'recovery only'};
 const whyCap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
 /* where the day's color came from: your own choice, the readiness check, the morning check-in, or WHOOP / Oura */
-const WHY_LVL_AR={g:'الأخضر',y:'الأصفر',r:'الأحمر'};
+const WHY_LVL_AR={g:'جلسة كاملة',y:'جلسة أخف',r:'التعافي فقط'};
 /* the short reasons a readiness score gives, in Arabic when the app is in Arabic */
 const WHY_FRAG_AR={'very sore':'ألم عضلي شديد','a bit sore':'ألم عضلي خفيف','low energy':'طاقة منخفضة','good energy':'طاقة جيدة','poor sleep':'نوم سيئ','high stress':'توتر مرتفع'};
 function whyFrag(x){if(!isAr())return x;if(WHY_FRAG_AR[x])return WHY_FRAG_AR[x];let m;
@@ -25,7 +25,7 @@ function readyWhy(d){
     const rc=(S.rcheck||{})[d];
     if(rc&&rc.lvl===S.ready[d]&&rc.src==='checkin'&&typeof checkinScore==='function'){const w=checkinScore(rc,d).why;return LA(`your morning check-in scored ${rc.score}%${w.length?': '+w.join(', '):''}`,`سجّل فحصك الصباحي ${rc.score}%${w.length?': '+whyList(w):''}`)}
     if(rc&&rc.lvl===S.ready[d]){const w=readinessScore(d,rc.sore,rc.energy).why;return LA(`your readiness check scored ${rc.score} (soreness ${rc.sore}/5, energy ${rc.energy}/5${w.length?': '+w.join(', '):''})`,`سجّل فحص الجاهزية ${rc.score} (الألم العضلي ${rc.sore}/5، الطاقة ${rc.energy}/5${w.length?': '+whyList(w):''})`)}
-    return LA(`you set this day to ${WHY_LVL[lv]}`,`اخترت لهذا اليوم اللون ${WHY_LVL_AR[lv]}`)}
+    return LA(`you set this day to ${WHY_LVL[lv]}`,`اخترت لهذا اليوم ${WHY_LVL_AR[lv]}`)}
   const w=whoopDay(d);if(!w)return null;
   const src=w.src==='oura'?'Oura':w.src==='checkin'?LA('Morning check-in','الفحص الصباحي'):'WHOOP';
   return isAr()?`${src}: ${w.why.join('، ')}`:src+' r'+w.why.join(', ').slice(1)}
@@ -46,9 +46,9 @@ function whyAdj(code,d){
     case'dl':return{dl:'2 sets',t:'Deload week',s:'planned recovery week',why:'The last week of every cycle drops to 2 sets at about 15% lighter loads, leaving 4 reps in reserve. Fatigue clears and the next cycle starts fresh.'};
     case'cb':case'cbr':{const cb=typeof comebackOf==='function'?comebackOf(d):null;if(!cb)return null;const t=LA('Back after a break','عودة بعد توقف'),s2=LA(`${cb.off} days off`,`${arDays(cb.off)} من التوقف`),w2=cbWhy(cb);
       return code==='cb'?{dl:'−1 set',t,s:s2,why:w2}:{dl:'RIR '+cb.rir,t,s:s2,why:w2}}
-    case'y-':return{dl:'−1 set',t:'Yellow day',s:rw||'lighter day',why:LA((rw?whyCap(rw)+'. ':'')+'On a Yellow day accessories, arms and prehab lose one set. Main lifts keep all of theirs.',(rw?rw+'. ':'')+'في اليوم الأصفر تخسر التمارين المساعدة والذراعان وتمارين الوقاية مجموعة واحدة. وتحتفظ الرفعات الأساسية بكل مجموعاتها.')};
+    case'y-':return{dl:'−1 set',t:'Lighter session',s:rw||'lighter day',why:LA((rw?whyCap(rw)+'. ':'')+'In a lighter session accessories, arms and prehab lose one set. Main lifts keep all of theirs.',(rw?rw+'. ':'')+'في الجلسة الأخف تخسر التمارين المساعدة والذراعان وتمارين الوقاية مجموعة واحدة. وتحتفظ الرفعات الأساسية بكل مجموعاتها.')};
     case'ir':case'mv+':case'mvr':case'mv-':case'mt':case'ins':return typeof coachWhy==='function'?coachWhy(code,d):null;
-    case'yr':return{dl:'RIR 2',t:'Yellow day',s:rw||'lighter day',why:LA((rw?whyCap(rw)+'. ':'')+'On a Yellow day main lifts stop at 2 reps in reserve instead of pushing closer to the limit.',(rw?rw+'. ':'')+'في اليوم الأصفر تتوقف الرفعات الأساسية عند تكرارين في الاحتياط بدل الاقتراب أكثر من الحد.')};
+    case'yr':return{dl:'RIR 2',t:'Lighter session',s:rw||'lighter day',why:LA((rw?whyCap(rw)+'. ':'')+'In a lighter session main lifts stop at 2 reps in reserve instead of pushing closer to the limit.',(rw?rw+'. ':'')+'في الجلسة الأخف تتوقف الرفعات الأساسية عند تكرارين في الاحتياط بدل الاقتراب أكثر من الحد.')};
   }
   return null}
 /* reasons for one exercise: changes to sets and RIR first, then why this move is here */
@@ -76,15 +76,15 @@ function whySheet(d,slot){
   ${a.length?a.map(row).join(''):'<p class="muted u-fs-14">Nothing was adjusted. This is the standard plan for this week.</p>'}
   <div class="whybox on"><span>Today</span><b class="num">${rxTxt(it.rx.sets,it.rx.rir)}</b></div>
   ${sug?`<div class="whyrow"><span class="pill u-c-ok">${sug.w} kg</span><div><b>Suggested weight</b><p>${esc(sug.why)}. Last time (${short(sug.lp.d)}): ${sug.lp.sets.map(s=>s.w+'×'+s.r).join(', ')}.</p></div></div>`:''}
-  <p class="muted u-fs-13 u-m-10-0">You stay in charge: change the day's color at the top of the session, or add and remove sets on the card.</p>
+  <p class="muted u-fs-13 u-m-10-0">You stay in charge: change the session type at the top of the page, or add and remove sets on the card.</p>
   <button class="cta ghost" data-a="close">Close</button>`)}
 /* everything that differs from the standard plan for the whole session */
 function dayWhy(d){
   const k=tplOf(d),t=k&&T[k];if(!t)return[];
   const out=[],r=readyOf(d),rw=readyWhy(d),ph=phaseOf(d),lift=!!t.blocks,hiit=!!(t.cardio&&t.cardio.z==='int');
-  if(lift&&r==='r')out.push({c:'var(--bad)',t:'Red day: recovery only',fx:'Lifting is off today. Do the mobility, core and an easy 30-minute Zone 2.',why:rw});
-  else if(lift&&r==='y')out.push({c:'var(--warn)',t:'Yellow day: lighter session',fx:`One set fewer on accessories and arms, main lifts stop at 2 reps in reserve${hiit?', and intervals become Zone 2':''}.`,why:rw});
-  else if(!lift&&hiit&&(r==='r'||r==='y'))out.push({c:r==='r'?'var(--bad)':'var(--warn)',t:`${WHY_LVL[r]} day: easy cardio`,fx:'Intervals become Zone 2 today.',why:rw});
+  if(lift&&r==='r')out.push({c:'var(--bad)',t:'Recovery only today',fx:'Lifting is off today. Do the mobility, core and an easy 30-minute Zone 2.',why:rw});
+  else if(lift&&r==='y')out.push({c:'var(--warn)',t:'Lighter session today',fx:`One set fewer on accessories and arms, main lifts stop at 2 reps in reserve${hiit?', and intervals become Zone 2':''}.`,why:rw});
+  else if(!lift&&hiit&&(r==='r'||r==='y'))out.push({c:r==='r'?'var(--bad)':'var(--warn)',t:'Easy cardio today',fx:'Intervals become Zone 2 today.',why:rw});
   if(lift&&r!=='r'){const cb=typeof comebackOf==='function'?comebackOf(d):null;if(cb)out.push({c:'var(--warn)',t:LA(`Back after ${cb.off} days off`,`عودة بعد ${arDays(cb.off)} من التوقف`),fx:cbFx(cb),why:cbWhy(cb)})}
   if(r!=='r'){
     const wi=weekInt(d);

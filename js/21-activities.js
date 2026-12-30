@@ -77,7 +77,7 @@ function cardioSheet(){
 function actsFor(d){
   const one=((S.acts||{})[d]||[]).map(x=>Object.assign({},x,{rep:0}));
   const dw=dow(d),skip=(S.actSkip||{})[d]||{},dn=(S.actDone||{})[d]||{};
-  const rep=(S.actRep||[]).filter(r=>r.dow===dw&&r.from<=d&&(!r.to||r.to>=d)&&!skip[r.id]).map(r=>({id:r.id,a:r.a,mins:r.mins,eff:r.eff,note:r.note||'',done:!!dn[r.id],rep:1}));
+  const rep=(S.actRep||[]).filter(r=>r.dow===dw&&r.from<=d&&(!r.to||r.to>=d)&&!skip[r.id]).map(r=>({id:r.id,a:r.a,mins:((S.actMins||{})[d]||{})[r.id]||r.mins,plan:r.mins,eff:r.eff,note:r.note||'',done:!!dn[r.id],rep:1}));
   return one.concat(rep)}
 function actKcal(x){const w=lastVal('weight',todayS());const kg=w?+w.v:75;return Math.round(((ACTS[x.a]&&ACTS[x.a].met)||5)*(EFF[x.eff]||EFF.mod)[1]*kg*x.mins/60)}
 function actWhoop(d,x){if(!S.whoop||!S.whoop.connected||typeof wkList!=='function')return null;const words=(ACTS[x.a]&&ACTS[x.a].w)||[x.a];return wkList(d,d).find(w=>words.some(k=>String(w.sport||'').toLowerCase().replace(/[-_]/g,' ').includes(k)))||null}
@@ -89,11 +89,12 @@ function actCards(d){
     <button class="tick ${x.done?'on':''}" data-a="actdone" data-k="${x.id}" aria-label="Mark ${esc(actName(x.a))} done">${IC.check}</button></div>
     ${wk?`<button class="note wkchip" data-a="wkopen" data-v="${wk.id}"><b>WHOOP:</b> strain ${wk.strain!=null?wk.strain.toFixed(1):'–'}, avg ${wk.ahr||'–'} bpm, ${typeof wkMins==='function'?wkMins(wk):''} min ›</button>`:''}
     ${risk?`<p class="actwarn">Loads your ${esc(risk)}. Go easy, or skip it until it's healed.</p>`:''}
+    ${timeRow(d,'act|'+x.id)}
     <div class="tools even"><button class="mini" data-a="actedit" data-k="${x.id}">Edit</button>${x.rep?`<button class="mini" data-a="actskip" data-k="${x.id}">${LA('Skip once','تخطَّ مرة')}</button><button class="mini" data-a="actstop" data-k="${x.id}">${LA('Stop','إيقاف')}</button>`:`<button class="mini" data-a="actdel" data-k="${x.id}">Remove</button>`}</div></div>`}).join('');
   return h}
 function actSheet(id){
   const d=UI.date,L=actsFor(d),x=id?L.find(q=>q.id===id):null;
-  UI.adraft=UI.adraft&&UI.adraft.d===d&&UI.adraft.id===(id||'')?UI.adraft:{d,id:id||'',a:x?x.a:'',mins:x?x.mins:60,eff:x?x.eff:'mod',note:x?x.note:'',rep:x?!!x.rep:false,q:''};const q=UI.adraft;
+  UI.adraft=UI.adraft&&UI.adraft.d===d&&UI.adraft.id===(id||'')?UI.adraft:{d,id:id||'',a:x?x.a:'',mins:x?x.plan||x.mins:60,eff:x?x.eff:'mod',note:x?x.note:'',rep:x?!!x.rep:false,q:''};const q=UI.adraft;
   const all=Object.keys(ACTS),hit=k=>!q.q||ACTS[k].n.toLowerCase().includes(q.q.toLowerCase());
   const groups=ACT_GROUPS.map(([g,l])=>{const ks=all.filter(k=>ACTS[k].g===g&&hit(k));return ks.length?`<h5 class="srh">${l}</h5><div class="actgrid">${ks.map(k=>`<button class="actchip ${q.a===k?'on':''}" data-a="adset" data-f="a" data-v="${k}" aria-pressed="${q.a===k}">${esc(ACTS[k].n)}</button>`).join('')}</div>`:''}).join('');
   const custom=q.q&&!all.some(k=>ACTS[k].n.toLowerCase()===q.q.toLowerCase())?`<button class="actchip ${q.a==='c:'+q.q?'on':''}" data-a="adset" data-f="a" data-v="c:${esc(q.q)}">Add “${esc(q.q)}”</button>`:'';

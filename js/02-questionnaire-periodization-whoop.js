@@ -338,11 +338,11 @@ function whoopCard(d){
   if(!S.whoop.connected)return'';
   const w=whoopDay(d),t=todayS();
   if(!w){return d===t?`<div class="whoop"><div class="wtop"><b>WHOOP</b><button class="mini" data-a="wsync">Sync now</button></div><div class="muted u-fs-14">${LA("Waiting for today's recovery",'في انتظار تعافي اليوم')}</div></div>`:(d<t?'':'')}
-  const lvl0={g:LA('Green','الأخضر'),y:LA('Yellow','الأصفر'),r:LA('Red','الأحمر')}[S.ready[d]||w.lvl],c={g:'var(--ok)',y:'var(--warn)',r:'var(--bad)'}[w.lvl];
+  const lvl0={g:LA('a full session','جلسة كاملة'),y:LA('a lighter session','جلسة أخف'),r:LA('recovery only','تعافٍ فقط')}[S.ready[d]||w.lvl],c=recCol(w.rec);
   const pct=v=>(v>0?'+':'')+Math.round(v*100)+'%',bpm=v=>(v>0?'+':'')+Math.round(v)+' bpm';
   const manual=!!S.ready[d];
-  return`<div class="whoop" style="--c:${c}"><div class="wstats"><div><b class="disp num">${Math.round(w.rec)}%</b><span>Recovery</span></div><div><b class="disp num">${w.hrv!=null?Math.round(w.hrv):'–'}</b><span>HRV ms${w.hrvD!=null?`, ${pct(w.hrvD)}`:''}</span></div><div><b class="disp num">${w.rhr!=null?Math.round(w.rhr):'–'}</b><span>RHR${w.rhrD!=null?`, ${bpm(w.rhrD)}`:''}</span></div></div>
-  ${manual?`<div class="wwhy">${LA(`You set ${lvl0} yourself.`,`اخترت ${lvl0} بنفسك.`)} <button class="linkbtn" data-a="useWhoop">Use WHOOP instead</button></div>`:S.whoop.auto?'':`<div class="wwhy">${LA('Auto-adjust is off in Settings.','الضبط التلقائي متوقف في الإعدادات.')}</div>`}
+  return`<div class="whoop" style="--c:${c}"><div class="wstats"><div><b class="disp num recnum">${Math.round(w.rec)}%</b><span>Recovery</span></div><div><b class="disp num">${w.hrv!=null?Math.round(w.hrv):'–'}</b><span>HRV ms${w.hrvD!=null?`, ${pct(w.hrvD)}`:''}</span></div><div><b class="disp num">${w.rhr!=null?Math.round(w.rhr):'–'}</b><span>RHR${w.rhrD!=null?`, ${bpm(w.rhrD)}`:''}</span></div></div>
+  ${manual?`<div class="wwhy">${LA(`You chose ${lvl0}.`,`اخترت ${lvl0}.`)} <button class="linkbtn" data-a="useWhoop">Use WHOOP instead</button></div>`:S.whoop.auto?'':`<div class="wwhy">${LA('Auto-adjust is off in Settings.','الضبط التلقائي متوقف في الإعدادات.')}</div>`}
   ${lowStreak(d)>=3&&d===t?`<div class="wwhy u-mt-6">${LA('<b>Three low days in a row.</b> Keep the rest of this week lighter.','<b>ثلاثة أيام منخفضة متتالية.</b> خفّف بقية هذا الأسبوع.')}</div>`:''}</div>`;
 }
 

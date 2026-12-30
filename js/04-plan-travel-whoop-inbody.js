@@ -65,7 +65,10 @@ function renderTravel(){
 
 /* ---------- WHOOP TAB ---------- */
 const WC={rec:'#12B76A',hrv:'#00A3FF',rhr:'#FF2D78',sleep:'#7B4DFF',strain:'#2F5BFF',spo2:'#00B39A',skin:'#F59E0B',steps:'#E8A900',kcal:'#FF6A13',ahr:'#EF3B55',body:'#00B39A'};
-const recCol=v=>v>=67?'#12B76A':v>=34?'#F5A300':'#EF3B55';
+/* a recovery score is always shown in WHOOP's own color for it: same cut-offs, same shades (WHOOP design guidelines).
+   What the day's session should be (readyOf) is IRON's advice and never changes this color. */
+const REC_C={g:'#16EC06',y:'#FFDE00',r:'#FF0026'};
+const recBand=v=>v>=67?'g':v>=34?'y':'r',recCol=v=>REC_C[recBand(v)];
 let DEMO=null,DEMOB=null;
 function demoData(){if(DEMO)return DEMO;DEMO={};let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};const t=todayS();
   for(let i=119;i>=0;i--){const d=addD(t,-i),wk=dow(d);const base=60+9*Math.sin(i/8)+(wk===5||wk===6?7:0)-(i<20?0:4);const rec=Math.max(9,Math.min(98,Math.round(base+(rnd()-.5)*38)));
@@ -126,7 +129,7 @@ function zoneBar(z,h){const tot=z.reduce((a,b)=>a+b,0)||1;return`<div class="zba
 function sessionSummary(d){
   const k=tplOf(d),t=k&&T[k];const l=S.logs[d]||{};const ex=[];let sets=0,vol=0;
   Object.keys(l).forEach(s=>{if(s[0]==='_')return;const o=l[s];if(!o||!o.ex||!E[o.ex])return;const ds2=(o.sets||[]).filter(q=>q.d);if(!ds2.length)return;ds2.forEach(q=>{sets++;vol+=(+q.w||0)*(+q.r||0)});ex.push({ex:o.ex,sets:ds2})});
-  return{k,t,ex,sets,vol,done:!!S.done[d],cardio:isChk(d,'cardio')};
+  return{k,t,ex,sets,vol,done:!!S.done[d],cardio:isChk(d,'cardio')?cardioMins(d):0};
 }
 function wkCard(){
   const t=todayS(),list=wkList(addD(t,-27),t);let h=`<div class="card" style="--c:${WC.strain}"><h4 class="disp u-m-0-0-4">Workouts</h4>`;
@@ -149,7 +152,7 @@ function wkSheet(id){
   ${w.zones.map((v,i)=>`<div class="zrow"><i style="background:${ZONE_C[i]}"></i><span>${ZONE_L[i]}</span><b class="num">${Math.round(v/6e4)} min</b><em class="num">${Math.round(v/tot*100)}%</em></div>`).join('')}</div>`;
   h+=`<div class="card"><b>${LA('Your IRON session','جلستك في IRON')}</b>`;
   if(!s.t)h+=`<p class="muted u-fs-14 u-m-4-0-0">${LA('No session on this day.','لا جلسة في هذا اليوم.')}</p>`;
-  else{h+=`<div class="muted u-fs-13 u-m-2-0-6">${esc(s.t.n)}${s.done?' · finished':''}${s.sets?` · ${s.sets} sets · ${Math.round(s.vol).toLocaleString()} kg volume`:''}${s.cardio?' · cardio done':''}</div>`;
+  else{h+=`<div class="muted u-fs-13 u-m-2-0-6">${esc(s.t.n)}${s.done?' · finished':''}${s.sets?` · ${s.sets} sets · ${Math.round(s.vol).toLocaleString()} kg volume`:''}${s.cardio?` · cardio ${s.cardio} min`:''}</div>`;
     if(s.ex.length)h+=s.ex.map(x=>`<div class="wkex"><button class="wklink" data-a="lifthist" data-e="${x.ex}">${esc(E[x.ex].n)} ›</button><span class="num">${x.sets.map(q=>(q.w!==''&&q.w!=null?q.w+' kg × ':'')+(q.r||'–')).join(', ')}</span></div>`).join('');
     else h+=`<p class="muted u-fs-14 u-m-0">${LA('No sets logged.','لا مجموعات مسجّلة.')}</p>`;
     h+=`<button class="mini u-mt-8" data-a="histday" data-d="${w.d}">Open this day →</button>`}
@@ -285,12 +288,12 @@ function renderWhoop(){
   let h=`<div class="phead"><h2 class="pagetitle disp">Body</h2>${UI.wdemo?'':`<button class="addbtn u-c-ink u-tc-bg" data-a="wsync">↻ Sync</button>`}</div>`;
   if(UI.wdemo)h+=`<div class="demo-banner"><span>${LA('Sample data','بيانات تجريبية')}</span><button class="mini" data-a="wdemo">Exit</button></div>`;
   const rc=x.rec!=null?recCol(x.rec):'#8E97BF',R=60,C=2*Math.PI*R,L=C*.75,val=x.rec!=null?L*x.rec/100:0;
-  const lvl=x.rec==null?null:(UI.wdemo?(x.rec>=67?'g':x.rec>=34?'y':'r'):(whoopDay(d)||{}).lvl);
+  const lvl=x.rec==null?null:(UI.wdemo?recBand(x.rec):(whoopDay(d)||{}).lvl);
   const head={g:'Primed to push',y:'Steady. Train smart.',r:'Recover today'}[lvl]||'Waiting for data';
   const k=tplOf(d);const plan=k?T[k]:null;
   const impact=!plan?'':plan.blocks?({g:`${plan.n} runs in full.`,y:`${plan.n} becomes a lighter day.`,r:`${plan.n} switches to recovery only.`}[lvl]||''):`${plan.n} today.`;
-  h+=`<section class="whero" style="--c:${rc}"><button class="wring" data-a="metric" data-v="rec" aria-label="Recovery details"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="${R}" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="13" stroke-linecap="round" stroke-dasharray="${L} ${C}" transform="rotate(135 75 75)"/><circle class="arc" cx="75" cy="75" r="${R}" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-dasharray="${val} ${C}" transform="rotate(135 75 75)"/></svg><div class="v"><b class="disp num">${x.rec!=null?Math.round(x.rec)+'%':'–'}</b><span>Recovery</span></div></button>
-    <div style="position:relative;z-index:1"><div class="wd">${d===t?'Today':nice(d)}</div><h3 class="disp">${head}</h3><p>${impact}${x.cal?' WHOOP is still calibrating.':''}</p>${plan&&plan.blocks?`<button class="hbtn solid" style="--c:${rc}" data-a="openday" data-d="${d}">Open workout</button>`:''}</div></section>`;
+  h+=`<section class="whero whrec" style="--c:#191A4A"><button class="wring" data-a="metric" data-v="rec" aria-label="Recovery details"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="${R}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="13" stroke-linecap="round" stroke-dasharray="${L} ${C}" transform="rotate(135 75 75)"/><circle class="arc" cx="75" cy="75" r="${R}" fill="none" stroke="${rc}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${val} ${C}" transform="rotate(135 75 75)"/></svg><div class="v"><b class="disp num">${x.rec!=null?Math.round(x.rec)+'%':'–'}</b><span>Recovery</span></div></button>
+    <div style="position:relative;z-index:1"><div class="wd">${d===t?'Today':nice(d)}</div><h3 class="disp">${head}</h3><p>${impact}${x.cal?' WHOOP is still calibrating.':''}</p>${plan&&plan.blocks?`<button class="hbtn solid" data-a="openday" data-d="${d}">Open workout</button>`:''}</div></section>`;
   let bars='',lab='';for(let i=13;i>=0;i--){const dd=addD(t,-i),xx=W(dd),r=xx&&xx.rec!=null?xx.rec:null;bars+=`<button class="wbar ${dd===d?'on':''} ${r==null?'none':''}" style="--c:${r!=null?recCol(r):'transparent'};height:${r!=null?Math.max(8,r*.7):8}px" data-a="wday" data-d="${dd}" aria-label="${nice(dd)}${r!=null?', recovery '+Math.round(r)+'%':''}"></button>`;lab+=`<span>${i%2?'':DS[dow(dd)][0]+pd(dd).getDate()}</span>`}
   h+=`<div class="wbars">${bars}</div><div class="wdays">${lab}</div>`;
   h+=`<div class="vgrid">${vital('hrv',d)}${vital('rhr',d)}${vital('spo2',d)}${vital('skin',d)}</div>`;
@@ -305,8 +308,8 @@ function renderWhoop(){
   const sv=x.strain!=null?x.strain:null;const band=lvl==='g'?[14,18]:lvl==='y'?[10,14]:[0,10];
   {const R2=62,arc=(a0,a1)=>{const p=a=>[80+R2*Math.cos(Math.PI*(1-a/21)),82-R2*Math.sin(Math.PI*(1-a/21))];const[x0,y0]=p(a0),[x1,y1]=p(a1);return`M${x0.toFixed(1)} ${y0.toFixed(1)} A${R2} ${R2} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`};
     const sw=sv!=null?sv:0;const nd=(()=>{const a=Math.PI*(1-Math.min(21,sw)/21);return[80+R2*Math.cos(a),82-R2*Math.sin(a)]})();
-    h+=`<div class="card" style="--c:${WC.strain}"><button class="linkhead wide" data-a="metric" data-v="strain" style="justify-content:flex-start;gap:12px"><svg viewBox="0 0 160 92" style="width:150px;flex:0 0 150px"><path d="${arc(0,21)}" fill="none" stroke="var(--sf2)" stroke-width="14" stroke-linecap="round"/>${lvl?`<path d="${arc(band[0]+.01,band[1])}" fill="none" stroke="${rc}" stroke-opacity=".35" stroke-width="14"/>`:''}${sv!=null?`<path class="arc" d="${arc(0,Math.max(.2,Math.min(21,sw)))}" fill="none" stroke="${WC.strain}" stroke-width="14" stroke-linecap="round"/><circle cx="${nd[0].toFixed(1)}" cy="${nd[1].toFixed(1)}" r="6" fill="#fff" stroke="${WC.strain}" stroke-width="3"/>`:''}<text x="80" y="78" text-anchor="middle" font-size="30" font-weight="850" fill="var(--ink)" style="font-stretch:68%">${sv!=null?sv.toFixed(1):'–'}</text></svg>
-    <div><h4 class="disp u-m-0">Strain ›</h4><div class="u-fs-14">${lvl?`Target for a ${{g:'green',y:'yellow',r:'red'}[lvl]} day: <b>${band[0]}–${band[1]}</b>.`:''} ${sv!=null&&lvl?(sv>band[1]?'You went over, so prioritize sleep tonight.':sv>=band[0]?'Right in the zone.':d===t?'Room to build as the day goes on.':'Lighter than the target.'):''}</div></div></button>
+    h+=`<div class="card" style="--c:${WC.strain}"><button class="linkhead wide" data-a="metric" data-v="strain" style="justify-content:flex-start;gap:12px"><svg viewBox="0 0 160 92" style="width:150px;flex:0 0 150px"><path d="${arc(0,21)}" fill="none" stroke="var(--sf2)" stroke-width="14" stroke-linecap="round"/>${lvl?`<path d="${arc(band[0]+.01,band[1])}" fill="none" stroke="${WC.strain}" stroke-opacity=".3" stroke-width="14"/>`:''}${sv!=null?`<path class="arc" d="${arc(0,Math.max(.2,Math.min(21,sw)))}" fill="none" stroke="${WC.strain}" stroke-width="14" stroke-linecap="round"/><circle cx="${nd[0].toFixed(1)}" cy="${nd[1].toFixed(1)}" r="6" fill="#fff" stroke="${WC.strain}" stroke-width="3"/>`:''}<text x="80" y="78" text-anchor="middle" font-size="30" font-weight="850" fill="var(--ink)" style="font-stretch:68%">${sv!=null?sv.toFixed(1):'–'}</text></svg>
+    <div><h4 class="disp u-m-0">Strain ›</h4><div class="u-fs-14">${lvl?`${LA('Target:','الهدف:')} <b>${band[0]}–${band[1]}</b>.`:''} ${sv!=null&&lvl?(sv>band[1]?'You went over, so prioritize sleep tonight.':sv>=band[0]?'Right in the zone.':d===t?'Room to build as the day goes on.':'Lighter than the target.'):''}</div></div></button>
     <div class="kv" style="grid-template-columns:repeat(3,1fr)"><button data-a="metric" data-v="kcal"><b class="disp num">${x.kcal!=null?x.kcal.toLocaleString():'–'}</b><span>Calories</span></button><button data-a="metric" data-v="ahr"><b class="disp num">${x.ahr||'–'}</b><span>Avg HR</span></button><div><b class="disp num">${x.mhr||'–'}</b><span>Max HR</span></div></div></div>`}
   {const wi=UI.wdemo?null:weekInt(t);if(wi)h+=`<div class="card" style="--c:${wi.lvl==='push'?'var(--ok)':wi.lvl==='ease'?'var(--bad)':'var(--upper)'}"><h4 class="disp u-m-0-0-4">Training intensity this week: ${wi.lvl==='push'?'push':wi.lvl==='ease'?'ease off':'normal'}</h4><p class="u-fs-14 u-m-0">${esc(wi.why)}</p></div>`}
   h+=wkCard();

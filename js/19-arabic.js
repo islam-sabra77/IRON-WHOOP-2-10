@@ -99,3 +99,9 @@ AR_PART.push(
  [/^(\d+)-day streak$/,'سلسلة $1 يوم'],[/^(\d+) weeks from (.+)$/,'$1 أسبوعًا من $2'],
  [/^· (-?[+\d.]+) (\S+)\/week$/,'· $1 $2 أسبوعيًا'],[/^· (-?[+\d.]+) (\S+)\/week, before your date$/,'· $1 $2 أسبوعيًا، قبل موعدك'],[/^· (-?[+\d.]+) (\S+)\/week, (\d+) weeks after your date$/,'· $1 $2 أسبوعيًا، بعد موعدك بـ $3 أسبوع'],
  [/^Connected\. Last sync (.+)$/,'متصل. آخر مزامنة $1'],[/^([▲▼]) ([\d.]+) pts (.+)$/,'$1 $2 نقطة $3']);
+/* recovery scores by WHOOP's color, and the session they lead to */
+Object.assign(AR,{
+ 'Green recovery':'تعافٍ أخضر','Yellow recovery':'تعافٍ أصفر','Red recovery':'تعافٍ أحمر','Full session':'جلسة كاملة','Lighter':'أخف','Lighter session':'جلسة أخف',
+ 'Easy cardio today':'كارديو سهل اليوم','Today set to a full session':'اليوم: جلسة كاملة','Today set to a lighter session':'اليوم: جلسة أخف','Today set to recovery only':'اليوم: تعافٍ فقط',
+ 'Start set timer':'ابدأ مؤقت المجموعة'});
+AR_PART.push([/^· cardio (\d+(?:\.\d+)?) min$/,'· كارديو $1 د']);

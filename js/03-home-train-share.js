@@ -24,13 +24,14 @@ function renderTabs(){
   el.innerHTML=tabs.map(t=>`<button class="tab ${cur===t[0]?'on':''}" data-a="tab" data-v="${t[0]}" ${cur===t[0]?'aria-current="page"':''}>${t[2]}<span>${t[1]}</span></button>`).join('');
 }
 /* choose the pages in the bottom bar */
-function tabsSheet(){
+const tabsSheet=()=>settingsSheet('bar');
+function tabsHTML(){
   const mid=tabBar(),n=mid.length;
   const prev=['home',...mid,'more'].map(k=>k==='home'?[IC.home,'Home']:k==='more'?[IC.more,'More']:[IC[TAB_POOL[k][2]],LA(TAB_POOL[k][0],TAB_POOL[k][1])]);
-  openSheet(`<h4 class="disp">${LA('Bottom bar','الشريط السفلي')}</h4><p class="muted u-fs-14 u-m-0-0-8">${LA(`Pick up to ${TAB_MAX} pages`,`اختر حتى ${TAB_MAX} صفحات`)}</p>
+  return`<p class="muted u-fs-14 u-ta-center u-m-0-0-8">${LA(`Pick up to ${TAB_MAX} pages`,`اختر حتى ${TAB_MAX} صفحات`)}</p>
   <div class="tbprev" style="--n:${prev.length}">${prev.map(([ic,l])=>`<span>${ic}<small>${l}</small></span>`).join('')}</div>
   <div class="tbpick">${Object.keys(TAB_POOL).map(k=>{const i=mid.indexOf(k),on=i>=0;return`<button class="tbopt ${on?'on':''}" data-a="tabpick" data-v="${k}" aria-pressed="${on}" ${!on&&n>=TAB_MAX?'data-full="1"':''}><i aria-hidden="true">${IC[TAB_POOL[k][2]]||''}</i><b>${LA(TAB_POOL[k][0],TAB_POOL[k][1])}</b><em>${on?i+1:''}</em></button>`}).join('')}</div>
-  <div class="btnrow"><button class="cta ghost" data-a="tabreset">${LA('Reset','إعادة ضبط')}</button><button class="cta u-c-upper" data-a="close">${LA('Done','تم')}</button></div>`);
+  <div class="btnrow"><button class="cta ghost" data-a="tabreset">${LA('Reset','إعادة ضبط')}</button><button class="cta u-c-upper" data-a="close">${LA('Done','تم')}</button></div>`;
 }
 function tabPick(k){const mid=tabBar(),i=mid.indexOf(k);
   if(i>=0){if(mid.length<=1){toast(LA('Keep at least one page in the bar','أبقِ صفحة واحدة على الأقل في الشريط'));return}mid.splice(i,1)}
@@ -63,7 +64,7 @@ function workoutData(d){
   blocksFor(d).forEach(b=>{const g={h:'Superset '+b.label,items:[]};b.items.forEach((it,i)=>{const x=take(it,b.label+(b.items.length>1?i+1:''));if(x)g.items.push(x)});if(g.items.length)out.groups.push(g)});
   const c={h:'Core',items:[]};coreFor(d).forEach((it,i)=>{const x=take(it,'C'+(i+1));if(x)c.items.push(x)});if(c.items.length)out.groups.push(c);
   const mob=mobFor(d),wu=warmFor(d);out.mob=[mob.filter(m=>isChk(d,m.slot)).length,mob.length];out.wu=[wu.filter(m=>isChk(d,m.slot)).length,wu.length];
-  const cd=cardioFor(d);out.cardio=cd&&isChk(d,'cardio')?{mins:cd.mins,m:cd.m,z:cd.z}:null;
+  const cd=cardioFor(d);out.cardio=cd&&isChk(d,'cardio')?{mins:cardioMins(d),m:cd.m,z:cd.z}:null;
   out.dur=l._t0&&S.done[d]&&S.done[d].t>l._t0&&S.done[d].t-l._t0<4*36e5?Math.round((S.done[d].t-l._t0)/6e4):null;
   out.wk=S.whoop.connected?wkForDay(d):null;out.c=t?KCOLOR(t.k):COLORS.upper;return out;
 }
@@ -125,16 +126,17 @@ function renderTrain(){
     <div class="tags"><span class="tag">About ${mins(est.total)}</span>${t.blocks?`<span class="tag">${ph.name}${ph.deload?'':', RIR '+ph.rir}</span>`:''}${moved?'<span class="tag">Rescheduled</span>':''}${S.done[d]?'<span class="tag">Complete</span>':''}</div>
     <div class="seg">${segs.map(s=>`<div style="flex:${Math.max(s[1],10)}"><span style="width:${s[2][1]?s[2][0]/s[2][1]*100:0}%"></span></div>`).join('')}</div>
     <div class="seglab">${segs.map(s=>`<span style="flex:${Math.max(s[1],10)}">${s[1]>=20?s[0]+' ':''}${Math.round(s[1])}′</span>`).join('')}</div>
-    <div class="hero-actions">${blocksFor(d).length?`<button class="hbtn" data-a="focus">${IC.play}<span>${LA('Focus','تركيز')}</span></button>`:''}<button class="hbtn" data-a="colall">${SECS.every(isCol)?IC.plus:IC.more}<span>${SECS.every(isCol)?LA('Expand','توسيع'):LA('Compact','مختصر')}</span></button><button class="hbtn" data-a="move">${IC.swap}<span>${LA('Swap','تبديل')}</span></button>${t.k!=='rest'?`<button class="hbtn" data-a="wshare">${IC.share}<span>Share</span></button>`:''}${(S.hist||[]).length?`<button class="hbtn" data-a="undosched" title="${esc(S.hist[S.hist.length-1].label)}"><b aria-hidden="true">↶</b><span>Undo</span></button>`:''}</div>
+    <div class="hero-actions"><button class="hbtn" data-a="colall">${SECS.every(isCol)?IC.plus:IC.more}<span>${SECS.every(isCol)?LA('Expand','توسيع'):LA('Compact','مختصر')}</span></button><button class="hbtn" data-a="move">${IC.swap}<span>${LA('Swap','تبديل')}</span></button>${t.k!=='rest'?`<button class="hbtn" data-a="wshare">${IC.share}<span>Share</span></button>`:''}${(S.hist||[]).length?`<button class="hbtn" data-a="undosched" title="${esc(S.hist[S.hist.length-1].label)}"><b aria-hidden="true">↶</b><span>Undo</span></button>`:''}</div>
+    ${fxSteps(d).length&&!S.done[d]?`<button class="hgo" data-a="focus">${IC.play}<span>${pct>0?LA('Continue workout','أكمل التمرين'):LA('Start workout','ابدأ التمرين')}</span></button>`:''}
   </section>`;
   if(typeof dayTools==='function')h+=dayTools(d);
   {const wk=S.whoop.connected?wkForDay(d):null;if(wk)h+=`<button class="note wkchip" data-a="wkopen" data-v="${wk.id}"><b>WHOOP ${esc(sportName(wk.sport).toLowerCase())}:</b> strain ${wk.strain!=null?wk.strain.toFixed(1):'–'}, ${wk.ahr||'–'} bpm, ${wkMins(wk)} min ›</button>`}
   if(t.blocks){
     const r=readyOf(d);h+=`<section class="card rdy" aria-label="${LA('Recovery','التعافي')}">${whoopCard(d)}`;
     h+=`<div class="ready">
-      <button class="rbtn ${r==='g'?'on':''}" data-a="ready" data-v="g">Green<small>full session</small></button>
-      <button class="rbtn ${r==='y'?'on':''}" data-a="ready" data-v="y">Yellow<small>lighter day</small></button>
-      <button class="rbtn ${r==='r'?'on':''}" data-a="ready" data-v="r">Red<small>recovery only</small></button></div>`;
+      <button class="rbtn ${r==='g'?'on':''}" data-a="ready" data-v="g">${LA('Full','كاملة')}<small>${LA('as planned','كما هي')}</small></button>
+      <button class="rbtn ${r==='y'?'on':''}" data-a="ready" data-v="y">${LA('Lighter','أخف')}<small>${LA('fewer sets','مجموعات أقل')}</small></button>
+      <button class="rbtn ${r==='r'?'on':''}" data-a="ready" data-v="r">${LA('Recovery','تعافٍ')}<small>${LA('no lifting','بلا أثقال')}</small></button></div>`;
     {const rc=(S.rcheck||{})[d];if(d===todayS()&&!rc&&!S.done[d])h+=`<button class="rowlink" data-a="rcopen"><span>Quick readiness check</span><i>›</i></button>`;else if(rc)h+=`<button class="rowlink" data-a="rcopen"><span>${LA(`Readiness ${rc.score} · soreness ${rc.sore}/5 · energy ${rc.energy}/5`,`الجاهزية ${rc.score} · الألم ${rc.sore}/5 · الطاقة ${rc.energy}/5`)}</span><i>›</i></button>`}
     h+='</section>';
     h+=whyCard(d);
@@ -172,8 +174,8 @@ function renderTrain(){
   // cardio
   const cd=cardioFor(d);
   if(cd){
-    h+=secHead(cd.long?'L':'Z',cd.long?'Long cardio':'Cardio',cd.long?COLORS.long:COLORS.cardio,u.cardio,mins(cd.mins),'','cardio');
-    h+=isCol('cardio')?csum([{l:'Z',n:cd.mins+' min, '+cd.m,a:isChk(d,'cardio')?1:0,b:1}],cd.long?COLORS.long:COLORS.cardio,'cardio'):cardioHTML(d,cd);
+    h+=secHead(cd.long?'L':'Z',cd.long?'Long cardio':'Cardio',cd.long?COLORS.long:COLORS.cardio,u.cardio,mins(cardioMins(d)),'','cardio');
+    h+=isCol('cardio')?csum([{l:'Z',n:cardioMins(d)+' min, '+cd.m,a:isChk(d,'cardio')?1:0,b:1}],cd.long?COLORS.long:COLORS.cardio,'cardio'):cardioHTML(d,cd);
   }
   // cool-down stretches for the muscles this session used
   const st=typeof stretchFor==='function'?stretchFor(d):[];
@@ -202,11 +204,11 @@ function mobRow(d,m,c){
   const e=E[m.ex],on=isChk(d,m.slot),sw=m.ex!==m.base,shut=isShut(m.slot,on,true);
   let h=`<div class="mv ${on?'done':''} ${shut?'shut':''}" style="--c:${c}">
     <div class="mvh"><button class="tick ${on?'on':''}" data-a="mob" data-k="${m.slot}" aria-label="Mark ${esc(e.n)} done">${IC.check}</button>
-    <div class="mi" data-a="excol" data-k="${m.slot}" data-s="${shut?1:0}" role="button" aria-expanded="${!shut}"><b>${esc(e.n)}</b><span class="xmline"><span>${doseTxt(m)}${sw?', swapped':''}</span>${typeof xmTarget==='function'&&xmTarget(m.ex)?` <span class="xmt">${esc(xmTarget(m.ex))}</span>`:''}</span>${(()=>{const wy=m.why&&typeof xmWhy==='function'?xmWhy(d,m):'';return wy?`<span class="xmwhy">${esc(wy)}</span>`:''})()}</div>
+    <div class="mi" data-a="excol" data-k="${m.slot}" data-s="${shut?1:0}" role="button" aria-expanded="${!shut}"><b>${esc(e.n)}</b><span class="xmline"><span>${doseTxt(e.t?{...m,dose:timeDone(d,'mv|'+m.slot)}:m)}${sw?', swapped':''}</span>${typeof xmTarget==='function'&&xmTarget(m.ex)?` <span class="xmt">${esc(xmTarget(m.ex))}</span>`:''}</span>${(()=>{const wy=m.why&&typeof xmWhy==='function'?xmWhy(d,m):'';return wy?`<span class="xmwhy">${esc(wy)}</span>`:''})()}</div>
     ${e.t?`<button class="mini play" data-a="mtimer" data-k="${m.slot}" aria-label="Start ${m.dose} second timer">${IC.play}${m.dose>=60?fmtT(m.dose):m.dose+'s'}</button>`:''}
     <button class="chevbtn" data-a="excol" data-k="${m.slot}" data-s="${shut?1:0}" aria-label="${shut?'Expand':'Collapse'}">${CHEV}</button></div>`;
   if(!shut){
-    h+=`<div class="mvb">${thumb(m.ex,c)}<div class="cue">${esc(cueOf(e))}${sideNote(e)}</div>${typeof muscleMap==='function'&&typeof XM==='object'&&XM[m.ex]?muscleMap(m.ex,c):''}${e.p?`<span class="chipinj" style="--c:${c}">${esc(protOf(e))}</span>`:''}${injNote(UI.date,m)}
+    h+=`<div class="mvb">${e.t?timeRow(d,'mv|'+m.slot):''}${thumb(m.ex,c)}<div class="cue">${esc(cueOf(e))}${sideNote(e)}</div>${typeof muscleMap==='function'&&typeof XM==='object'&&XM[m.ex]?muscleMap(m.ex,c):''}${e.p?`<span class="chipinj" style="--c:${c}">${esc(protOf(e))}</span>`:''}${injNote(UI.date,m)}
     <div class="tools" style="clear:both"><button class="mini demo" data-a="demo" data-e="${m.ex}">${IC.play} Demo</button>${m.base!=='rampUp'?`<button class="mini" data-a="swap" data-k="${m.slot}" data-b="${m.base}">${IC.swap} Replace</button>`:''}${sw?`<button class="mini" data-a="undoswap" data-k="${m.slot}" data-b="${m.base}">Undo swap</button>`:''}</div></div>`;
   }
   return h+'</div>';
@@ -220,7 +222,7 @@ function blockHTML(d,b,c){
 function warmRamp(w,bar){if(!w||w<=0)return[];const st=w>=60?2.5:1;const r=[[.4,10],[.6,5],[.8,3]].map(([p,reps])=>({w:Math.max(bar||0,Math.round(w*p/st)*st),r:reps}));return r.filter((x,i)=>x.w<w&&(i===0||x.w>r[i-1].w))}
 function exCard(d,it,o){
   const e=E[it.ex],n0=it.rx.sets,log=(S.logs[d]&&S.logs[d][it.slot]&&S.logs[d][it.slot].ex===it.ex)?S.logs[d][it.slot]:{sets:[]};
-  const n=n0+(log.x||0),lp=e.t?null:lastPerf(it.ex,d);
+  const n=n0+(log.x||0),lp=e.t?null:lastPerf(it.ex,d),lh=e.t?lastHold(it.ex,d):null;
   const doneN=log.sets.slice(0,n0).filter(s=>s.d).length,complete=doneN>=n0;
   const sug=e.bw||e.t?null:suggest(it,d);
   const isCore=it.role==='coreR'||it.role==='coreT';
@@ -240,12 +242,12 @@ function exCard(d,it,o){
   hh+=`<div class="sets">`;
   for(let i=0;i<n;i++){
     const s=log.sets[i]||{w:'',r:'',d:0},k=it.slot+'|'+i,ls=lp&&lp.sets[Math.min(i,lp.sets.length-1)],extra=i>=n0;
-    if(e.t){const sec=secsOf(it);hh+=`<div class="set t ${s.d?'done':''}"><span class="sn">${i+1}</span><button class="tbtn" data-a="tset" data-k="${k}">${IC.play} ${sec} s${e.u?' each side':''}</button><button class="tick ${s.d?'on':''}" data-a="set" data-k="${k}" aria-label="Set ${i+1} done">${IC.check}</button></div>`}
+    if(e.t){const sec=secsOf(it),was=lh&&lh.sets[Math.min(i,lh.sets.length-1)];hh+=`<div class="set t ${s.d?'done':''} ${UI.pop===k?'pop':''}"><span class="sn">${i+1}</span><button class="tbtn" data-a="tset" data-k="${k}" aria-label="Start set timer">${IC.play}</button><label class="fld"><input inputmode="decimal" autocomplete="off" data-in="r" data-k="${k}" value="${esc(s.r)}" placeholder="${sec}" aria-label="${esc(LA('Time done in seconds','الوقت المنجز بالثواني'))}"><em data-raw>${e.u?LA('s / side','ث / جانب'):LA('s','ث')}</em>${was&&!s.d?`<small class="lastv">${was}</small>`:''}</label><button class="tick ${s.d?'on':''}" data-a="set" data-k="${k}" aria-label="Set ${i+1} done">${IC.check}</button></div>`}
     else if(e.bw){hh+=`<div class="set bw ${s.d?'done':''}"><span class="sn">${i+1}</span><label class="fld"><input inputmode="numeric" data-in="r" data-k="${k}" value="${esc(s.r)}" placeholder="${rangeOf(it.rx.reps)[1]}"><em>reps</em></label><button class="tick ${s.d?'on':''}" data-a="set" data-k="${k}" aria-label="Set ${i+1} done">${IC.check}</button></div>`}
     else{hh+=`<div class="set ${s.d?'done':''} ${UI.pop===k?'pop':''}"><span class="sn">${s.t==='d'?'D':extra?'+':i+1}${s.d&&s.e?`<small class="rpel">@${s.e}</small>`:''}</span><label class="fld"><input inputmode="decimal" data-in="w" data-k="${k}" value="${esc(s.w)}" placeholder="${s.t==='d'&&i>0&&log.sets[i-1].w?Math.round(+log.sets[i-1].w*.8/2.5)*2.5:(sug?sug.w:(ls?ls.w:'–'))}"><em>kg</em>${ls&&!s.d?`<small class="lastv">${ls.w}</small>`:''}</label><label class="fld"><input inputmode="numeric" data-in="r" data-k="${k}" value="${esc(s.r)}" placeholder="${rangeOf(it.rx.reps)[1]}"><em>reps</em>${ls&&!s.d?`<small class="lastv">${ls.r}</small>`:''}</label><button class="tick ${s.d?'on':''}" data-a="set" data-k="${k}" aria-label="Set ${i+1} done">${IC.check}</button></div>`}
     if(prefs().rpe&&s.d&&s.e==null&&!e.t&&UI.rpeAsk===k)hh+=rpeRow(k,s);
   }
-  hh+=`</div><div class="tools even"><button class="mini demo" data-a="demo" data-e="${it.ex}">${IC.play} Demo</button><button class="mini" data-a="swap" data-k="${it.slot}" data-b="${it.base}">Replace</button>${it.slot.startsWith('sa-')?`<button class="mini" data-a="mvdel" data-v="${it.base}">Remove</button>`:''}<button class="mini" data-a="exinfo" data-k="${it.slot}">Form</button>${isBarbell(it.ex)?`<button class="mini" data-a="plates" data-e="${it.ex}" data-w="${(log.sets.find(q=>q.w!=='')||{}).w||(sug?sug.w:'')}">Plates</button>`:''}${!sug&&!e.bw&&!e.t&&(hist()[it.ex]||[]).length?`<button class="mini" data-a="lifthist" data-e="${it.ex}">History</button>`:''}</div>
+  hh+=`</div><div class="tools even"><button class="mini demo" data-a="demo" data-e="${it.ex}">${IC.play} Demo</button><button class="mini" data-a="swap" data-k="${it.slot}" data-b="${it.base}">Replace</button>${it.slot.startsWith('sa-')?`<button class="mini" data-a="mvdel" data-v="${it.base}">Remove</button>`:''}<button class="mini" data-a="exinfo" data-k="${it.slot}">Form</button>${isBarbell(it.ex)?`<button class="mini" data-a="plates" data-e="${it.ex}" data-w="${(log.sets.find(q=>q.w!=='')||{}).w||(sug?sug.w:'')}">Plates</button>`:''}${!sug&&!e.bw&&!e.t&&(hist()[it.ex]||[]).length?`<button class="mini" data-a="lifthist" data-e="${it.ex}">History</button>`:''}${lh?`<button class="mini" data-a="holdhist" data-e="${it.ex}">${LA('History','السجل')}</button>`:''}</div>
   ${!e.t&&!isCore?`<div class="tools even"><button class="mini" data-a="addset" data-k="${it.slot}">＋ Set</button>${!e.bw?`<button class="mini" data-a="dropset" data-k="${it.slot}">Drop set</button><button class="mini ${log.wu?'on':''}" data-a="wuramp" data-k="${it.slot}">Warm-up</button>`:''}${log.x?`<button class="mini" data-a="rmset" data-k="${it.slot}" aria-label="Remove the last extra set">− Extra</button>`:''}</div>${lp&&/^A1?$/.test(o.label)?`<p class="swipehint">${LA('Swipe a set right to finish it','اسحب المجموعة لإنهائها')}</p>`:''}`:''}
   <div class="info hide" id="info-${it.slot}">${muscleMap(it.ex,o.c)}${esc(cueOf(e))}${sideNote(e,1)}${sug&&sug.why?`<p class="muted u-m-6-0-0">${sug.w} kg: ${sug.why}.</p>`:''}${e.p?`<div><span class="chipinj" style="--c:${o.c}">Protects: ${esc(protOf(e))}</span></div>`:''}</div>
   </article>`;
@@ -254,9 +256,10 @@ function exCard(d,it,o){
 function cardioHTML(d,cd){
   const on=isChk(d,'cardio'),c=cd.long?COLORS.long:COLORS.cardio,ph=cardioPhases(cd);
   const zi=cd.z==='int'?[1,1,1,1,1]:cd.z==='circ'||cd.z==='free'?[1,1,1,0,0]:[1,1,0,0,0];
-  return`<div class="cardio" style="--c:${c}"><div class="row"><div><div class="big disp num">${cd.mins}′</div><div class="u-fw-800">${esc(cd.m)}</div></div><button class="tick ${on?'on':''}" style="--c:${c};width:52px;height:52px;flex-basis:52px" data-a="cardiochk" aria-label="Cardio done">${IC.check}</button></div>
+  return`<div class="cardio" style="--c:${c}"><div class="row"><div><div class="big disp num">${cardioMins(d)}′</div><div class="u-fw-800">${esc(cd.m)}</div></div><button class="tick ${on?'on':''}" style="--c:${c};width:52px;height:52px;flex-basis:52px" data-a="cardiochk" aria-label="Cardio done">${IC.check}</button></div>
   <div class="zbar">${zi.map(z=>`<span class="${z?'on':''}"></span>`).join('')}</div>
   <div class="muted u-fs-14">${cd.z==='circ'?`${cd.mins} rounds of 40 s on and 20 s easy, rotating: ${esc(cd.moves.join(', ').toLowerCase())}.`:cd.z==='int'?`${(ph.length-2)/2} rounds of 30 s hard and 60 s easy, with warm-up and cool-down.${typeof hrZoneTxt==='function'?' '+hrZoneTxt('int'):''}`:cd.z==='free'?'Go at the pace the activity asks for. Keep it controlled if recovery is low.':(typeof hrZoneTxt==='function'&&hrZoneTxt('z2'))||'Zone 2: about 60–70% of max heart rate. You can speak in full sentences.'}</div>
+  ${timeRow(d,'cardio')}
   <div class="grid2"><button class="cta u-m-0" data-a="cardiotimer">${IC.play} ${LA('Start timer','ابدأ المؤقت')}</button><button class="cta ghost u-m-0" data-a="cdopen">${IC.swap} ${LA('Change','تغيير')}</button></div></div>`;
 }
 
