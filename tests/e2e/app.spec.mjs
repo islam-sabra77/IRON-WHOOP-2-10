@@ -14,6 +14,7 @@ test('every tab renders without errors', async ({ page }) => {
 
 test('home tiles open their tabs', async ({ page }) => {
   await openApp(page);
+  await page.evaluate(() => { prefs().home = { glance: 1 }; save(); }); // the tiles are off until you switch them on
   for (const v of ['build', 'progress', 'travel']) {
     await page.evaluate(() => { UI.tab = 'home'; rerender(); });
     await page.locator(`[data-a="hgo"][data-v="${v}"]`).first().click();

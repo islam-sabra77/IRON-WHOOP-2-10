@@ -61,7 +61,7 @@ test('focus mode walks the whole session to a finish', async ({ page }) => {
   await page.click('[data-a="fxskipsec"]');
   expect(await secOf(page)).not.toBe('Mobility');
   const total = await page.evaluate((d) => fxSteps(d).length, d);
-  for (let i = 0; i < total + 5; i++) {
+  for (let i = 0; i < total * 2 + 5; i++) { // a rest screen can follow every set
     if (await page.locator('#focus[data-mode="end"]').count()) break;
     if (await page.locator('#focus .fxring').count()) await page.click('#focus [data-a="tstop"]');
     else await page.click('#focus [data-a="fxdone"]');
