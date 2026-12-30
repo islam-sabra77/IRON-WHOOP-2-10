@@ -1,14 +1,15 @@
 #!/bin/bash
-# The steps of Codemagic's "Full tests" (codemagic.yaml). Usage: full-test.sh tools | unit | web | build | phone | results
+# The steps of Codemagic's "Full tests" (codemagic.yaml). Usage: full-test.sh tools | unit | web | build | phone | area KIND WHAT | results
 set -o pipefail
 cd "$(dirname "$0")/../.." || exit 1
 run() { local name=$1; shift; "$@" 2>&1 | tee "/tmp/$name.log" && touch "/tmp/ok-$name"; }
 case $1 in
   tools) npm install && (cd tests && npm install && npx playwright install chromium webkit) && (cd mobile && npm ci && npm run sync) ;;
   unit) cd tests && run unit bash -c 'npm run lint && npm run unit' ;;
-  web) cd tests && IRON_WEBKIT=1 run web npm run e2e ;;
+  web) cd tests && PLAYWRIGHT_JSON_OUTPUT_NAME=/tmp/web.json IRON_WEBKIT=1 run web npx playwright test --reporter=list,json ;;
   build) mobile/test/run-sim.sh build ;;
   phone) run phone mobile/test/run-sim.sh use ;;
+  area) node mobile/test/area.mjs "$2" "$3" ;;
   results)
     bad=0
     for t in unit web phone; do if [ -f "/tmp/ok-$t" ]; then echo "PASSED  $t"; else echo "FAILED  $t"; bad=1; fi; done

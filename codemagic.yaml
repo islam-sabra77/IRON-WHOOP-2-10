@@ -73,11 +73,44 @@ workflows:
       - name: Website in Chrome and Safari
         script: mobile/test/full-test.sh web
         ignore_failure: true
+      - name: "Website: Home and Settings"
+        script: mobile/test/full-test.sh area web home,settings,app,search,recovery,why
+        ignore_failure: true
+      - name: "Website: workouts, focus mode and timer"
+        script: mobile/test/full-test.sh area web focus,timer,logging,activities,customize,mobility,injuries,missed
+        ignore_failure: true
+      - name: "Website: accounts, sign-out and backup"
+        script: mobile/test/full-test.sh area web accounts,encryption-passkey,sync-offline,launch,opening,quickstart
+        ignore_failure: true
+      - name: "Website: the iPhone app's own screens and alerts"
+        script: mobile/test/full-test.sh area web native
+        ignore_failure: true
+      - name: "Website: coaching"
+        script: mobile/test/full-test.sh area web coach-mode,coach-review,coach-share,coaching
+        ignore_failure: true
+      - name: "Website: Arabic"
+        script: mobile/test/full-test.sh area web arabic
+        ignore_failure: true
+      - name: "Website: everything else"
+        script: mobile/test/full-test.sh area web rest
+        ignore_failure: true
       - name: Build the iPhone app for the simulator
         script: mobile/test/full-test.sh build
         ignore_failure: true
       - name: The app on a simulated iPhone
         script: mobile/test/full-test.sh phone
+        ignore_failure: true
+      - name: "iPhone: sign-in, sign-out and account"
+        script: mobile/test/full-test.sh area phone 'sign|passkey|account|restart|brings'
+        ignore_failure: true
+      - name: "iPhone: alerts"
+        script: mobile/test/full-test.sh area phone 'alert|timer|reminder'
+        ignore_failure: true
+      - name: "iPhone: coach invite and plan"
+        script: mobile/test/full-test.sh area phone 'invite|coach|joins'
+        ignore_failure: true
+      - name: "iPhone: no errors to the end"
+        script: mobile/test/full-test.sh area phone 'errors|run finished|find '
         ignore_failure: true
       - name: Results
         script: mobile/test/full-test.sh results
