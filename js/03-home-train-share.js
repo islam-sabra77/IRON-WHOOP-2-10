@@ -127,7 +127,7 @@ function renderTrain(){
     <div class="seg">${segs.map(s=>`<div style="flex:${Math.max(s[1],10)}"><span style="width:${s[2][1]?s[2][0]/s[2][1]*100:0}%"></span></div>`).join('')}</div>
     <div class="seglab">${segs.map(s=>`<span style="flex:${Math.max(s[1],10)}">${s[1]>=20?s[0]+' ':''}${Math.round(s[1])}′</span>`).join('')}</div>
     <div class="hero-actions"><button class="hbtn" data-a="colall">${SECS.every(isCol)?IC.plus:IC.more}<span>${SECS.every(isCol)?LA('Expand','توسيع'):LA('Compact','مختصر')}</span></button><button class="hbtn" data-a="move">${IC.swap}<span>${LA('Swap','تبديل')}</span></button>${t.k!=='rest'?`<button class="hbtn" data-a="wshare">${IC.share}<span>Share</span></button>`:''}${(S.hist||[]).length?`<button class="hbtn" data-a="undosched" title="${esc(S.hist[S.hist.length-1].label)}"><b aria-hidden="true">↶</b><span>Undo</span></button>`:''}</div>
-    ${fxSteps(d).length&&!S.done[d]?`<button class="hgo" data-a="focus">${IC.play}<span>${pct>0?LA('Continue workout','أكمل التمرين'):LA('Start workout','ابدأ التمرين')}</span></button>`:''}
+    ${fxSteps(d).length&&!S.done[d]?`<button class="hgo" data-a="focus">${IC.play}<span>${pct>0?LA('Continue','أكمل'):t.k==='rest'?LA('Start mobility','ابدأ المرونة'):LA('Start workout','ابدأ التمرين')}</span></button>`:''}
   </section>`;
   if(typeof dayTools==='function')h+=dayTools(d);
   {const wk=S.whoop.connected?wkForDay(d):null;if(wk)h+=`<button class="note wkchip" data-a="wkopen" data-v="${wk.id}"><b>WHOOP ${esc(sportName(wk.sport).toLowerCase())}:</b> strain ${wk.strain!=null?wk.strain.toFixed(1):'–'}, ${wk.ahr||'–'} bpm, ${wkMins(wk)} min ›</button>`}
