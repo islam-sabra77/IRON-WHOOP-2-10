@@ -1,4 +1,4 @@
-# Builds the iPhone app on Codemagic's Macs. Both workflows start only by hand; steps are in mobile/README.md.
+# Builds the iPhone app on Codemagic's Macs. Its workflows start only by hand; steps are in mobile/README.md.
 # "Codemagic" is the name of the App Store Connect key saved in Codemagic (Team integrations > Developer Portal).
 definitions:
   iphone: &iphone
@@ -55,3 +55,33 @@ workflows:
         auth: integration
         submit_to_testflight: false
         submit_to_app_store: false
+  full-test:
+    # The same tests GitHub runs, for when GitHub has no machine free. Needs no Apple account and sends nothing anywhere.
+    # Every test runs even if an earlier one failed; the last step fails if any of them did.
+    name: "3. Full tests (no build is sent)"
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      node: 24
+      xcode: '26.6'
+    scripts:
+      - name: Get the tools
+        script: mobile/test/full-test.sh tools
+      - name: Code and server tests
+        script: mobile/test/full-test.sh unit
+        ignore_failure: true
+      - name: Website in Chrome and Safari
+        script: mobile/test/full-test.sh web
+        ignore_failure: true
+      - name: Build the iPhone app for the simulator
+        script: mobile/test/full-test.sh build
+        ignore_failure: true
+      - name: The app on a simulated iPhone
+        script: mobile/test/full-test.sh phone
+        ignore_failure: true
+      - name: Results
+        script: mobile/test/full-test.sh results
+    artifacts:
+      - /tmp/*.log
+      - /tmp/pictures/*.png
+      - tests/screens/**
