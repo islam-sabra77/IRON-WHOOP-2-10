@@ -28,9 +28,9 @@ const turn=(list,n)=>list[((n%list.length)+list.length)%list.length];
 function timerWords(tm,i){
   const p=tm.phases[i]||{l:''},nx=tm.phases[i+1],n=tm.n||0,set=/^Set (\d+)/.exec(p.l),name=x=>trText(String(x||'').replace(/ \(?\d+\/\d+\)?$/,''));
   if(nx){const l=name(nx.l),hard=/^Hard/.test(nx.l),easy=/^(Easy|Cool)/.test(nx.l);
-    return hard?{title:LA('Push now.','ادفع الآن.'),body:LA(nx.l.replace(/^Hard /,'Round ')+'. Give it everything.','الجولة '+nx.l.replace(/^Hard /,'')+'. أعطها كل ما لديك.')}
+    return hard?{title:LA('Push now.','أقصى جهد الآن.'),body:LA(nx.l.replace(/^Hard (\d+)\/(\d+)/,'Round $1 of $2')+'. Give it everything.',nx.l.replace(/^Hard (\d+)\/(\d+)/,'الجولة $1 من $2')+'. أعطها كل ما لديك.')}
       :easy?{title:LA('Breathe.','خذ نفسًا.'),body:LA('You earned this one.','تستحق هذه الراحة.')}
-      :/ side$/.test(nx.l)?{title:LA('Switch sides.','بدّل الجانب.'),body:LA(nx.l+'. Same focus.',l+'. بنفس التركيز.')}
+      :/ side$/.test(nx.l)?{title:LA('Switch sides.','بدّل الجانب.'),body:LA(nx.l+'. Same focus.',(/^Right/.test(nx.l)?'الجانب الأيمن':'الجانب الأيسر')+'. بنفس التركيز.')}
       :{title:LA(l+'. Go.',l+'. يلا.'),body:LA('Keep the rhythm.','حافظ على الإيقاع.')}}
   if(tm.title==='Rest'){const title=turn([LA('Back to it.','يلا نكمّل.'),LA('Your turn.','دورك الآن.'),LA('Rest’s done. You’re not.','انتهت الراحة. وأنت لسه.'),LA('Go again.','مرة ثانية.')],n);
     return{title,body:set?turn([LA(`Set ${set[1]}. Make it count.`,`المجموعة ${set[1]}. خلّها تُحسب.`),LA(`Set ${set[1]} is all yours.`,`المجموعة ${set[1]} لك.`),LA(`Set ${set[1]}. Strong and clean.`,`المجموعة ${set[1]}. بقوة وإتقان.`)],n):LA('Next exercise. Keep the momentum.','التمرين التالي. حافظ على حماسك.')}}
