@@ -78,6 +78,7 @@ function holdHist(ex) {
   return out;
 }
 function lastHold(ex, d) { const a = holdHist(ex).filter((x) => x.d < d); return a.length ? a[a.length - 1] : null; }
+const unitW = () => (isAr() ? (imperial() ? 'رطل' : 'كجم') : uW());
 const secTxt = (s) => (s >= 90 ? fmtT(s) : s + ' ' + LA('s', 'ث'));
 function holdSheet(ex) {
   const e = E[ex], all = holdHist(ex), best = Math.max(0, ...all.flatMap((x) => x.sets)), tot = all.reduce((a, x) => a + x.sets.reduce((p, q) => p + q, 0), 0) * (e.u ? 2 : 1);
@@ -96,7 +97,7 @@ function timeCard() {
   const s0 = sunOf(todayS()), W = [...Array(8).keys()].map((i) => addD(s0, (i - 7) * 7)), M = W.map((w) => cardioTotal(w, addD(w, 6))), holds = {};
   Object.values(S.logs || {}).forEach((l) => Object.keys(l).forEach((k) => { const o = l[k]; if (k[0] !== '_' && o && E[o.ex] && E[o.ex].t && (o.sets || []).some((x) => x.d && +x.r > 0)) holds[o.ex] = (holds[o.ex] || 0) + 1; }));
   const ex = Object.keys(holds).sort((a, b) => holds[b] - holds[a]).slice(0, 8), any = M.some((m) => m > 0); if (!any && !ex.length) return '';
-  const mx = Math.max(...M, 1), bar = (m, i) => { const x = i * 42, hh = m / mx * 80; return `<rect x="${x}" y="14" width="32" height="80" rx="6" fill="var(--sf2)"/><rect x="${x}" y="${(94 - hh).toFixed(1)}" width="32" height="${hh.toFixed(1)}" rx="6" fill="${COLORS.cardio}"/>${m ? `<text x="${x + 16}" y="10" font-size="10" text-anchor="middle" fill="var(--ink)" font-weight="800">${Math.round(m)}</text>` : ''}<text x="${x + 16}" y="108" font-size="9" text-anchor="middle" fill="var(--mu)" font-weight="700">${esc(short(W[i]).replace(/^\S+,?\s/, ''))}</text>`; };
+  const mx = Math.max(...M, 1), bar = (m, i) => { const x = i * 42, hh = m / mx * 80; return `<rect x="${x}" y="14" width="32" height="80" rx="6" fill="var(--sf2)"/><rect x="${x}" y="${(94 - hh).toFixed(1)}" width="32" height="${hh.toFixed(1)}" rx="6" fill="${COLORS.cardio}"/>${m ? `<text x="${x + 16}" y="10" font-size="10" text-anchor="middle" fill="var(--ink)" font-weight="800">${Math.round(m)}</text>` : ''}<text x="${x + 16}" y="108" font-size="9" text-anchor="middle" fill="var(--mu)" font-weight="700">${pd(W[i]).getDate()}/${pd(W[i]).getMonth() + 1}</text>`; };
   return (any ? `<div class="card" id="cardio-weeks"><h4 class="disp">${LA('Cardio minutes', 'دقائق الكارديو')}</h4><svg viewBox="0 0 326 112" width="100%" role="img" aria-label="${esc(LA('Cardio minutes per week', 'دقائق الكارديو كل أسبوع'))}" data-raw>${M.map(bar).join('')}</svg></div>` : '')
     + (ex.length ? `<div class="card" id="timed-moves"><h4 class="disp">${LA('Timed moves', 'التمارين الموقوتة')}</h4>${ex.map((k) => { const h = holdHist(k); return `<button class="lh" data-a="holdhist" data-e="${k}"><div class="lhr"><div style="flex:1;min-width:0"><b class="u-fs-15">${esc(E[k].n)}</b><div class="muted num u-fs-13" data-raw>${LA('Longest', 'الأطول')} ${secTxt(Math.max(...h.flatMap((x) => x.sets)))}</div></div>${h.length > 1 ? spark(h.map((x) => Math.max(...x.sets))) : ''}<span class="lhgo">›</span></div></button>`; }).join('')}</div>` : '');
 }

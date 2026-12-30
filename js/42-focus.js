@@ -60,12 +60,15 @@ const fxStepW = (it) => (imperial() ? (isBarbell(it.ex) ? 5 : 2.5) / LB : isBarb
 /* "60 kg × 8", "45 s" or "20 min": one line about a step that comes next */
 function fxLine(q, s) {
   if (s.t === 'cardio') return `${timeDone(q.d, 'cardio')} ${LA('min', 'د')}`;
-  if (s.t === 'mv') return trText(doseTxt(s.m));
+  if (s.t === 'mv') return fxDose(s.m, timeDone(q.d, 'mv|' + s.k));
   const e = E[s.ex], o = S.logs[q.d] && S.logs[q.d][s.it.slot], x = o && o.ex === s.ex && o.sets[s.r] || { w: '', r: '' };
   if (e.t) return secTxt(+x.r || secsOf(s.it));
   const sg = e.bw ? null : suggest(s.it, q.d), w = x.w !== '' ? x.w : (o && o.ex === s.ex && (o.sets.slice(0, s.r).reverse().find((y) => y.w !== '') || {}).w) || (sg && sg.w);
-  return (w ? toDisp(w) + ' ' + uW() + ' × ' : '') + (x.r || s.it.rx.reps) + (w ? '' : ' ' + LA('reps', 'تكرار'));
+  return (w ? toDisp(w) + ' ' + unitW() + ' × ' : '') + (x.r || s.it.rx.reps) + (w ? '' : ' ' + LA('reps', 'تكرار'));
 }
+/* what a mobility, warm-up or stretch move asks for: "40 s each side" or "12 reps" */
+const fxSide = (e) => (e.u ? LA(' each side', ' لكل جانب') : '');
+function fxDose(m, v) { const e = E[m.ex]; return (e.t ? secTxt(v || m.dose) : m.dose + ' ' + (e.unit ? trText(e.unit) : LA('reps', 'تكرار'))) + fxSide(e); }
 function fxRing(c) {
   const p = TM.phases[TM.i], C = 2 * Math.PI * 104;
   return `<div class="fxring"><svg viewBox="0 0 232 232" aria-hidden="true"><circle cx="116" cy="116" r="104" fill="none" stroke="var(--sf2)" stroke-width="12"/><circle class="fxarc" cx="116" cy="116" r="104" fill="none" stroke="${c}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" transform="rotate(-90 116 116)"/></svg><div><b class="disp num" role="timer" aria-live="off"></b><span>${esc(fxPhase(p.l))}</span></div></div>`;
@@ -91,12 +94,12 @@ function drawFocus() {
     const e = s.ex && E[s.ex], timed = s.t === 'cardio' || !!e.t; let sub, nums = '', dots = '';
     if (s.t === 'set') {
       const it = s.it, last = e.t ? lastHold(s.ex, q.d) : lastPerf(s.ex, q.d), ls = last && last.sets[Math.min(s.r, last.sets.length - 1)];
-      sub = [`${LA('Set', 'المجموعة')} ${s.r + 1}/${s.n}`, (e.t ? secTxt(secsOf(it)) : it.rx.reps + ' ' + LA('reps', 'تكرار')) + (e.u ? LA(' each side', ' لكل جانب') : ''), /^core/.test(it.role) ? '' : 'RIR ' + it.rx.rir, ls ? LA('last ', 'آخر مرة ') + (e.t ? secTxt(ls) : (ls.w !== '' ? toDisp(ls.w) + '×' : '') + ls.r) : ''];
-      if (!e.bw && !e.t) nums += fxNum('w', LA('Weight', 'الوزن'), q.w === '' ? '' : toDisp(q.w), fxStepW(it), uW());
+      sub = [`${LA('Set', 'المجموعة')} ${s.r + 1}/${s.n}`, (e.t ? secTxt(secsOf(it)) : it.rx.reps + ' ' + LA('reps', 'تكرار')) + fxSide(e), /^core/.test(it.role) ? '' : 'RIR ' + it.rx.rir, ls ? LA('last ', 'آخر مرة ') + (e.t ? secTxt(ls) : (ls.w !== '' ? toDisp(ls.w) + '×' : '') + ls.r) : ''];
+      if (!e.bw && !e.t) nums += fxNum('w', LA('Weight', 'الوزن'), q.w === '' ? '' : toDisp(q.w), fxStepW(it), unitW());
       nums += e.t ? fxNum('r', LA('Time', 'الوقت'), q.r, 5, LA('s', 'ث')) : fxNum('r', LA('Reps', 'التكرارات'), q.r, 1, '');
       dots = `<div class="fxdots" aria-hidden="true">${Array.from({ length: s.n }, (_, i) => `<i class="${i < s.r ? 'on' : i === s.r ? 'now' : ''}"></i>`).join('')}</div>`;
     } else if (s.t === 'mv') {
-      sub = [trText(doseTxt(s.m))]; if (e.t) nums = fxNum('r', LA('Time', 'الوقت'), q.r, 5, LA('s', 'ث'));
+      sub = [fxDose(s.m)]; if (e.t) nums = fxNum('r', LA('Time', 'الوقت'), q.r, s.m.dose >= 90 ? 15 : 5, LA('s', 'ث'));
       nums = `<p class="fxcue">${esc(trText(cueOf(e)))}</p>` + nums;
     } else { sub = [s.cd.mins + ' ' + LA('min planned', 'د مخطط لها')]; nums = fxNum('r', LA('Time', 'الوقت'), q.r, 1, LA('min', 'د')); }
     body = `<div class="fxname">${s.lab ? `<small>${esc(LA('Superset ', 'مجموعة مزدوجة ') + s.lab)}</small>` : ''}<h2 class="disp">${esc(e ? trText(e.n) : trText(s.cd.m))}</h2><p class="num">${esc(sub.filter(Boolean).join(' · '))}</p>${dots}</div><div class="fxnums">${nums}</div>`;

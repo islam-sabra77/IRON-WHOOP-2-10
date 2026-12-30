@@ -71,11 +71,11 @@ function setMain() {
   ]) + grp(LA('App', 'التطبيق'), [
     pg('home', IC.home, 'var(--upper)', LA(`${Object.keys(HOME_PARTS).filter(homeOn).length} of ${Object.keys(HOME_PARTS).length}`, `${Object.keys(HOME_PARTS).filter(homeOn).length} من ${Object.keys(HOME_PARTS).length}`)),
     pg('bar', SET_IC.bar, 'var(--long)', ''),
-    pg('display', SET_IC.look, 'var(--travel)', (isAr() ? 'العربية' : 'English') + ' · ' + uW()),
+    pg('display', SET_IC.look, 'var(--travel)', (isAr() ? 'العربية' : 'English') + ' · ' + unitW()),
     typeof instNeeded === 'function' && instNeeded() ? row('data-a="instopen" id="set-install"', IC.plus, 'var(--ok)', LA('Add to Home Screen', 'أضف إلى الشاشة الرئيسية'), '') : '',
   ]) + grp(LA('Training', 'التمرين'), [
     pg('workouts', IC.train, 'var(--upper)', ''),
-    pg('plan', IC.plan, 'var(--lower)', LA('Ends ', 'تنتهي ') + short(S.end)),
+    pg('plan', IC.plan, 'var(--lower)', LA('Ends ', 'تنتهي ') + trText(short(S.end))),
     pg('injuries', IC.body, 'var(--cardio)', inj ? LA(`${inj} active`, `${inj} نشطة`) : LA('None', 'لا يوجد')),
   ]) + grp(LA('Health and alerts', 'الصحة والتنبيهات'), [
     pg('recovery', IC.pulse, 'var(--mob)', src === 'Check-in' ? LA('Check-in', 'تسجيل صباحي') : src),

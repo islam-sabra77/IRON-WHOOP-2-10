@@ -54,7 +54,7 @@ Object.assign(AR,{
 AR_PART.push(
  [/^Good morning, (.+)$/,'صباح الخير، $1'],[/^Good afternoon, (.+)$/,'مساء الخير، $1'],[/^Good evening, (.+)$/,'مساء الخير، $1'],
  [/^Good morning$/,'صباح الخير'],[/^Good afternoon$/,'مساء الخير'],[/^Good evening$/,'مساء الخير'],
- [/^(\d+) moves · about (.+?)( · trimmed for recovery)?$/,(m,a,b,c)=>a+' تمارين · نحو '+b+(c?' · مخففة للتعافي':'')],
+ [/^(\d+) moves · about (.+?)( · trimmed for recovery)?$/,(m,a,b,c)=>a+' تمارين · نحو '+b.replace(/ min$/,' د')+(c?' · مخففة للتعافي':'')],
  [/^Start ([A-Z][^ ]* [A-Z0-9])$/,'ابدأ $1'],[/^Continue · (\d+)% done$/,'تابع · $1% منجز'],
  [/^Protein (\d+) of (\d+) g$/,'البروتين $1 من $2 غ'],[/^(.+) to go$/,'متبقٍ: $1'],
  [/^(\d+)-week streak\.$/,'سلسلة $1 أسابيع.'],[/^(\d+) more sessions? this week keeps it going\.$/,'$1 جلسات إضافية هذا الأسبوع تحافظ عليها.'],
