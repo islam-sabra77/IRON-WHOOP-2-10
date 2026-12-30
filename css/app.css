@@ -1573,6 +1573,7 @@ button.hg-chead{width:100%;border:0;background:none;color:inherit;font:inherit;t
 .setg .mitem .mtx small{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .setend{margin-top:16px}
 .setbody>.card:first-child{margin-top:0!important}
+.settog>.obopt.tgl:first-child{border-top:0}.settog{padding-top:8px;padding-bottom:8px}.settog>.obrow{margin-bottom:8px}
 .setf+.setf{margin-top:14px}.setf .fl2{margin-top:0}.setf .obrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 .setf .obopt{min-height:48px;margin:0;text-align:center;justify-content:center;align-items:center}.setf .obopt b{font-size:14px}
 .tbopt em svg{width:14px;height:14px}
