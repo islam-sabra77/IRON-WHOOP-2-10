@@ -107,7 +107,8 @@ test('Home Screen help: shows on a phone browser, stays away once installed, and
   // once IRON runs from the Home Screen, none of it shows
   await page.evaluate(() => { S.inst = {}; save(); Object.defineProperty(navigator, 'standalone', { value: true, configurable: true }); rerender(); });
   await expect(page.locator('#view [data-a="instopen"]')).toHaveCount(0);
-  expect(await page.evaluate(() => instSettingsHTML())).toBe('');
+  await page.evaluate(() => settingsSheet(''));
+  await expect(page.locator('#set-install')).toHaveCount(0);
   noErrors(page); await ctx.close();
 });
 

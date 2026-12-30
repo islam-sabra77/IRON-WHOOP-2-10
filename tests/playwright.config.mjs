@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 // (service workers off there: Playwright can't intercept a WebKit page's requests while one is active)
 // Safari's engine, as an iPhone, since most people use IRON on iPhone.
 const projects = [{ name: 'chromium', use: { browserName: 'chromium' } }];
-if (process.env.IRON_WEBKIT === '1') projects.push({ name: 'iphone-webkit', use: { ...devices['iPhone 14'], browserName: 'webkit', serviceWorkers: 'block' }, testMatch: /(customize|activities|timer|app|launch|quickstart|plan-animation)\.spec\.mjs/ });
+if (process.env.IRON_WEBKIT === '1') projects.push({ name: 'iphone-webkit', use: { ...devices['iPhone 14'], browserName: 'webkit', serviceWorkers: 'block' }, testMatch: /(customize|activities|timer|app|launch|quickstart|plan-animation|focus|settings)\.spec\.mjs/ });
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,

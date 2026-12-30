@@ -40,8 +40,8 @@ function renderHome(){
   h+=`</section>`;
   if(typeof missedCard==='function')h+=missedCard();
   if(typeof cmCard==='function')h+=cmCard();
-  /* guides and tips wait their turn: one card at a time */
-  if(homeOn('tips'))for(const f of [fwCard,instCard,protectCard,recapBanner]){const card=f();if(card){h+=card;break}}
+  /* one card at a time: a missing backup first (its Later lasts two weeks), then guides and tips */
+  for(const f of [protectCard,...(homeOn('tips')?[fwCard,instCard,recapBanner]:[])]){const card=f();if(card){h+=card;break}}
   // day picker
   if(!homeOn('week'))UI.hday=t;
   let days='';for(let i=0;i<7;i++){const d=addD(ws,i),k=tplOf(d),tt=k&&T[k],on=d===UI.hday,dot=S.done[d]?'var(--ok)':tt?KCOLOR(tt.k):'var(--ln)';

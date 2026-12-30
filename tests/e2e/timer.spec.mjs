@@ -50,7 +50,7 @@ test('daily reminders are sent to the server with the right times', async ({ pag
   const calls = [];
   await page.route('**/api/push?step=*', async (r) => { calls.push(r.request().postDataJSON()); r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
   await openApp(page);
-  await page.evaluate(() => { PUSH_SUB = { endpoint: 'https://push.example/x', keys: { p256dh: 'a', auth: 'b' } }; settingsSheet(); });
+  await page.evaluate(() => { PUSH_SUB = { endpoint: 'https://push.example/x', keys: { p256dh: 'a', auth: 'b' } }; settingsSheet('alerts'); });
   await page.click('#remcard [data-a="remtog"][data-f="bed"]');
   if (!(await page.evaluate(() => pushSupported()))) {
     await page.waitForTimeout(1800);

@@ -105,3 +105,4 @@ Object.assign(AR,{
  'Easy cardio today':'كارديو سهل اليوم','Today set to a full session':'اليوم: جلسة كاملة','Today set to a lighter session':'اليوم: جلسة أخف','Today set to recovery only':'اليوم: تعافٍ فقط',
  'Start set timer':'ابدأ مؤقت المجموعة'});
 AR_PART.push([/^· cardio (\d+(?:\.\d+)?) min$/,'· كارديو $1 د']);
+Object.assign(AR,{"You stay in charge: change the session type at the top of the page, or add and remove sets on the card.":'القرار لك: غيّر نوع الجلسة أعلى الصفحة، أو أضف المجموعات وأزلها من البطاقة.'});

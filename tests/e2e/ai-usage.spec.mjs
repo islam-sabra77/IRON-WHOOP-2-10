@@ -36,9 +36,11 @@ test('AI usage: the meter in More and Settings, a warning near the end, and a cl
   await expect(panel).toContainText('They come back on');
   await expect(panel.locator('.aihint-out')).toBeVisible();
 
-  // Settings shows the same meter, full
+  // Settings shows the count, and its row opens the same meter, full
   usage = st({ used: 3, left: 0 });
-  await page.evaluate(() => settingsSheet());
+  await page.evaluate(() => settingsSheet(''));
+  await expect(panel.locator('#set-ai')).toContainText('of 3');
+  await panel.locator('#set-ai').click();
   await expect(panel.locator('#set-ai .aimnum b')).toHaveText('3');
   await expect(panel.locator('#set-ai .aimbar i')).toHaveClass(/t-bad/);
   await expect(panel.locator('#set-ai')).toContainText('They come back on');
