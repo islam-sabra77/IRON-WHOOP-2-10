@@ -398,7 +398,7 @@ async function syncNow(manual){
     S.sync.last=upd;S.sync.at=Date.now();S.sync.err=null;S.sync.e2e=true;if(PHONE_OFF)return true;localStorage.setItem(KEY,JSON.stringify(S));
     if(changed){applyCustom&&applyCustom();rerender();if(manual)toast('Synced. Changes from your other device are in.')}else if(manual)toast('Backed up (encrypted)');
     return true;
-  }catch(e){S.sync.err=String(e&&e.message||e);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}if(manual)toast(location.protocol==='file:'?'Cloud backup works on your Netlify site':'Backup failed. It retries automatically.');return false}
+  }catch(e){if(PHONE_OFF)return false;/* a page that is leaving cuts its requests off: never put the old data back */S.sync.err=String(e&&e.message||e);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}if(manual)toast(location.protocol==='file:'?'Cloud backup works on your Netlify site':'Backup failed. It retries automatically.');return false}
   finally{SYNC_BUSY=false}
 }
 function syncTurnOn(){S.sync=Object.assign({on:true,key:S.sync&&S.sync.key||newSyncKey(),last:0},S.sync,{on:true});save();syncNow(true);syncSheet()}
@@ -406,7 +406,7 @@ async function syncLink(code,skipConfirm){
   const key=cleanCode(code);if(key.length<48){toast('That code looks incomplete');return}
   try{const j=await syncFetch(key);if(!j){toast('No backup found for that code');return}
     if(!skipConfirm&&!window.confirm('Replace the data on this device with the backup from '+new Date(j.updated).toLocaleString()+'?'))return;
-    const st=Object.assign(defaults(),j.state,{sync:{on:true,key,last:j.legacy?0:j.updated,at:Date.now()}});localStorage.setItem(KEY,JSON.stringify(st));location.reload();
+    const st=Object.assign(defaults(),j.state,{sync:{on:true,key,last:j.legacy?0:j.updated,at:Date.now()}});localStorage.setItem(KEY,JSON.stringify(st));PHONE_OFF=true;location.reload();
   }catch(e){toast(e&&e.name==='OperationError'?'That code doesn’t match this backup':'Couldn’t reach the backup. Check your connection.')}
 }
 /* ---------- passkeys ----------

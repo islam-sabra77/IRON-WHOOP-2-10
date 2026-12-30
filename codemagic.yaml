@@ -94,6 +94,9 @@ workflows:
       - name: "Website: everything else"
         script: mobile/test/full-test.sh area web rest
         ignore_failure: true
+      - name: "Website: accounts and sign-out, 10 times over"
+        script: mobile/test/full-test.sh repeat
+        ignore_failure: true
       - name: Build the iPhone app for the simulator
         script: mobile/test/full-test.sh build
         ignore_failure: true

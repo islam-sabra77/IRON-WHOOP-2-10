@@ -78,7 +78,8 @@ test('forgot password: reset by email code, old password stops working, then del
   await expect(page.locator('#arcode')).toBeVisible();
   await page.fill('#arcode', await lastCode(request, email, 'reset')); await page.fill('#arpw', pw2);
   await page.click('[data-a="acctreset"]');
-  await expect.poll(() => page.evaluate(() => acct() && acct().username), { timeout: 20_000 }).toBe(user);
+  // the app reloads with the backup: wait for that page, not the one that is leaving
+  await expect.poll(() => page.evaluate(() => typeof S !== 'undefined' && !PHONE_OFF && document.readyState === 'complete' && !!syncOn() && acct() && acct().username).catch(() => null), { timeout: 20_000 }).toBe(user);
   await expect(page.locator('#onb')).toBeHidden(); // back in the app
   await page.evaluate(() => acctSheet('me'));
   await expect(page.locator('#panel')).toContainText('Signed in as ' + user);
@@ -180,4 +181,40 @@ test('signing out never loses training: offline or with a failed backup nothing 
   await context.setOffline(false); await page.unroute('**/api/sync');
   await Promise.all([page.waitForEvent('load', { timeout: 40_000 }), page.click('[data-a="acctout"]')]); // Try again
   expect(await page.evaluate(() => Object.keys(S.logs).length + (acct() ? 1 : 0))).toBe(0);
+});
+
+/* A page that is leaving cuts its requests off. A backup that was still on its way must not put the old data back. */
+for (const how of ['sign-out', 'delete']) test('a backup still on its way never brings the data back after ' + how, async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const { pw } = await account(page, request, '2026-12-03');
+  await expect.poll(() => page.evaluate(() => !!(S.sync && S.sync.at) && !SYNC_BUSY)).toBe(true);
+  // while the server is answering the sign-out or the deletion, another backup starts and never gets its answer
+  await page.route('**/api/account?step=' + (how === 'delete' ? 'delete' : 'logout'), async (r) => {
+    await page.route('**/api/sync', () => {}); // no answer from now on
+    await page.evaluate(() => { S.habits = S.habits || {}; save(); syncNow(false); });
+    await r.continue();
+  });
+  await page.evaluate((v) => acctSheet(v), how === 'delete' ? 'del' : 'out');
+  if (how === 'delete') await page.fill('#adelpw', pw);
+  await Promise.all([page.waitForEvent('load', { timeout: 60_000 }), page.click(how === 'delete' ? '[data-a="acctdel"]' : '[data-a="acctout"]')]);
+  await page.waitForFunction(() => typeof S !== 'undefined' && document.readyState === 'complete');
+  expect(await page.evaluate(() => ({ logs: Object.keys(S.logs).length, acct: acct(), sync: !!syncOn() }))).toEqual({ logs: 0, acct: null, sync: false });
+});
+
+test('something saved while the backup is on its way is saved too before signing out', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const { user, pw } = await account(page, request, '2026-12-03');
+  await expect.poll(() => page.evaluate(() => !!(S.sync && S.sync.at) && !SYNC_BUSY)).toBe(true);
+  let once = true;
+  await page.route('**/api/sync', async (r) => {
+    if (once && r.request().method() === 'PUT') { once = false; await page.evaluate(() => { S.logs['2026-12-06'] = { 's0-0': { ex: 'incDB', sets: [{ w: '36', r: '5', d: 1 }] } }; save(); }); }
+    await r.continue();
+  });
+  await page.evaluate(() => { save(); acctSheet('out'); });
+  await Promise.all([page.waitForEvent('load', { timeout: 60_000 }), page.click('[data-a="acctout"]')]);
+  await page.unroute('**/api/sync');
+  await page.evaluate(() => { localStorage.setItem('iron-acct-on', JSON.stringify({ v: true, t: Date.now() })); }); await page.reload();
+  await page.click('#onb [data-a="acctsignin"]'); await page.fill('#ainuser', user); await page.fill('#ainpw', pw);
+  await page.click('[data-a="acctin"]');
+  await expect.poll(() => page.evaluate(() => typeof S !== 'undefined' && !!S.logs['2026-12-06']).catch(() => false), { timeout: 30_000 }).toBe(true);
 });

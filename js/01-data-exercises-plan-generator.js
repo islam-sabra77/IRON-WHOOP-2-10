@@ -33,7 +33,7 @@ if(!S||typeof S!=='object')S=defaults();
 S=Object.assign(defaults(),S);
 /* signing out empties the phone but keeps its language */
 if(FRESH)try{const l=localStorage.getItem('iron-lang');if(l)S.prefs={lang:l}}catch(e){/* starts in English */}
-/* PHONE_OFF: the phone is being emptied, nothing may be written back */
+/* PHONE_OFF: this phone is being emptied, or a backup has just replaced its data: nothing may be written back before the page reloads */
 let PHONE_OFF=false;
 function save(){if(PHONE_OFF)return;S._u=Date.now();try{PHC={}}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(typeof saveFailed==='function')saveFailed(e)}if(typeof syncSoon==='function')syncSoon()}
 

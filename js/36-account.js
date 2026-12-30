@@ -226,17 +226,21 @@ async function acctSignOutQuiet() { if (!acct()) return; try { await acctPost('l
 async function acctSaved() {
   if (!syncOn() || !navigator.onLine) return false;
   const pause = (ms) => new Promise((r) => setTimeout(r, ms)), upTo = (p, ms) => Promise.race([p.catch(() => false), pause(ms).then(() => false)]);
-  for (let i = 0; i < 40 && SYNC_BUSY; i++) await pause(250); // a backup is already on its way
-  if (!(await upTo(syncNow(false), 25000)) || (S._u || 0) > (S.sync.last || 0)) return false; // failed, or something changed meanwhile
   const a = acct(), fp = (await syncKeys(S.sync.key)).token.slice(0, 16);
   if (!a) return false;
-  if (fp === a.fp) return true;
-  return !!(await upTo(acctPost('synckey', { syncKey: S.sync.key }).then(() => true), 15000)); // the account must hold this backup's key
+  if (fp !== a.fp && !(await upTo(acctPost('synckey', { syncKey: S.sync.key }).then(() => true), 15000))) return false; // the account must hold this backup's key
+  for (let go = 0; go < 3; go++) { // something saved while the backup was on its way needs one more round
+    for (let i = 0; i < 40 && SYNC_BUSY; i++) await pause(250); // a backup is already on its way
+    if (!(await upTo(syncNow(false), 25000))) return false;
+    if ((S._u || 0) <= (S.sync.last || 0)) return true;
+  }
+  return false;
 }
 /* Signing out empties this phone: first everything goes to the account, and if that fails nothing is removed. */
 async function acctSignOut(any) {
   acctBusy(true); acctMsg(LA('Saving your training…', 'جارٍ حفظ تدريبك…'), true);
   if (!any && !(await acctSaved())) { acctSheet('outfail'); return; }
+  PHONE_OFF = true; clearTimeout(SYNC_T); // from here the saved copy is the last word
   try { await Promise.race([acctPost('logout'), new Promise((r) => setTimeout(r, 6000))]); } catch (e) { /* signed out here either way */ }
   await phoneClear();
 }
