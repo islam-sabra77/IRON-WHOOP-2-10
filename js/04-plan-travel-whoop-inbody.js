@@ -68,7 +68,7 @@ const WC={rec:'#12B76A',hrv:'#00A3FF',rhr:'#FF2D78',sleep:'#7B4DFF',strain:'#2F5
 /* a recovery score is always shown in WHOOP's own color for it: same cut-offs, same shades (WHOOP design guidelines).
    What the day's session should be (readyOf) is IRON's advice and never changes this color. */
 const REC_C={g:'#16EC06',y:'#FFDE00',r:'#FF0026'};
-const recBand=v=>v>=67?'g':v>=34?'y':'r',recCol=v=>REC_C[recBand(v)];
+const recBand=v=>(v=Math.round(v),v>=67?'g':v>=34?'y':'r'),recCol=v=>REC_C[recBand(v)];
 let DEMO=null,DEMOB=null;
 function demoData(){if(DEMO)return DEMO;DEMO={};let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};const t=todayS();
   for(let i=119;i>=0;i--){const d=addD(t,-i),wk=dow(d);const base=60+9*Math.sin(i/8)+(wk===5||wk===6?7:0)-(i<20?0:4);const rec=Math.max(9,Math.min(98,Math.round(base+(rnd()-.5)*38)));
