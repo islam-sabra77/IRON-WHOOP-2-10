@@ -24,6 +24,21 @@ test('Train and the full-screen workout show each lift’s tempo in words, and h
   noErrors(page);
 });
 
+test('every tempo fits a small phone, in both languages and with larger text', async ({ page }) => {
+  await openApp(page); await page.setViewportSize({ width: 320, height: 640 });
+  const d = await liftingDay(page); await openDay(page, d);
+  for (const [lang, ts] of [['en', 'n'], ['ar', 'n'], ['en', 'xl'], ['ar', 'xl']]) {
+    const out = await page.evaluate(async ([lang, ts]) => {
+      prefs().lang = lang; prefs().ts = ts; applyDisplay(); rerender(); await new Promise((r) => setTimeout(r, 50));
+      const at = document.querySelector('#view .block.ss .tempo') || document.querySelector('#view .tempo'), seen = new Set(), bad = [];
+      Object.keys(E).forEach((id) => { const t = tempoDef(id, 'main', true) || tempoDef(id, 'acc'); if (!t) return; for (const x of [t, '3-2-1-1']) { const key = tpWords(id).join() + x; if (seen.has(key)) continue; seen.add(key); at.querySelector('.tpbars').outerHTML = tpBars(tpPhases(id, x)); const b = at.querySelector('.tpbars'); if (b.scrollWidth > b.clientWidth + 1 || at.scrollWidth > at.clientWidth + 1) bad.push(`${id} ${x} ${b.scrollWidth}>${b.clientWidth}`); } });
+      return bad;
+    }, [lang, ts]);
+    expect(out, lang + ' ' + ts).toEqual([]);
+  }
+  noErrors(page);
+});
+
 test('a tap counts the reps, a second tap stops, and finishing the set ends the count', async ({ page }) => {
   await openApp(page); await quiet(page);
   const d = await liftingDay(page); await openDay(page, d);
