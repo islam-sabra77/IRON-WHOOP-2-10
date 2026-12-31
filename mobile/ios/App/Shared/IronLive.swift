@@ -44,7 +44,7 @@ final class IronLive {
 
     func back() {
         onScreen = true
-        IronBell.quiet()
+        if IronBell.mayWait { IronBell.quiet() }
     }
 
     func clear() async {
@@ -162,7 +162,7 @@ final class IronLive {
         let center = UNUserNotificationCenter.current(), ids = (0..<36).map { "timer.\($0)" }
         center.removePendingNotificationRequests(withIdentifiers: ids)
         center.removeDeliveredNotifications(withIdentifiers: ids)
-        IronBell.quiet()
+        if IronBell.mayWait { IronBell.quiet() }
         guard IronStore.alerts, let timer = IronStore.timer, !timer.paused, let last = timer.ends.last else { return }
         // one sound for the end: the alarm, or else the alert
         var rings = IronStore.bell == .alarm && !onScreen ? await IronBell.ring(at: Date(timeIntervalSince1970: last), timer.phases.last?.t ?? "IRON") : false

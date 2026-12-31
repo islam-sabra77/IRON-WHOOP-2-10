@@ -52,6 +52,9 @@ enum IronBell: String {
         try? AlarmManager.shared.cancel(id: id)
     }
 
+    /// Whether an alarm can be set at all. Without it Apple's alarm service, which keeps the screen waiting, is never asked.
+    @MainActor static var mayWait: Bool { IronStore.bell == .alarm || due != nil }
+
     static var waiting: Int {
         guard #available(iOS 26.0, *) else { return 0 }
         return (try? AlarmManager.shared.alarms.count) ?? 0
