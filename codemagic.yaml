@@ -65,16 +65,19 @@ workflows:
           set -euo pipefail
           CERTS=$(app-store-connect certificates list --type DISTRIBUTION --json --silent | jq -r '.[].id' | tr '\n' ' ')
           test -n "$CERTS" || { echo "No Apple Distribution certificate found."; exit 1; }
-          STAMP=$(date +%m%d-%H%M)
+          STAMP=$(date +%m%d-%H%M); MADE=/tmp/iron-profiles; mkdir -p "$MADE"
           for APP in com.trainiron.app com.trainiron.app.widgets; do
             ID=$(app-store-connect bundle-ids list --bundle-id-identifier "$APP" --strict-match-identifier --json --silent | jq -r '.[0].id // empty')
             test -n "$ID" || { echo "$APP isn't registered at Apple yet."; exit 1; }
-            app-store-connect bundle-ids capabilities "$ID" --json --silent | grep -q APP_GROUPS || { echo "$APP: turn on App Groups first."; exit 1; }
+            CAN=$(app-store-connect bundle-ids capabilities "$ID" --json --silent)
+            [[ "$CAN" == *APP_GROUPS* ]] || { echo "$APP: turn on App Groups first."; exit 1; }
             NAME="IRON App Store"; [ "$APP" = com.trainiron.app ] || NAME="IRON Widgets App Store"
-            app-store-connect profiles create "$ID" --certificate-ids $CERTS --type IOS_APP_STORE --name "$NAME $STAMP" --save
+            app-store-connect profiles create "$ID" --certificate-ids $CERTS --type IOS_APP_STORE --name "$NAME $STAMP" --save --profiles-dir "$MADE"
           done
-          for FILE in "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision; do
-            security cms -D -i "$FILE" 2>/dev/null | grep -q group.com.trainiron.app || { echo "The app group isn't assigned to both IDs yet. Assign it at Apple, then run this again."; exit 1; }
+          for FILE in "$MADE"/*.mobileprovision; do
+            INSIDE=$(security cms -D -i "$FILE")
+            [[ "$INSIDE" == *group.com.trainiron.app* ]] || { echo "The app group isn't assigned to both IDs yet. Assign it at Apple, then run this again."; exit 1; }
+            [[ "$INSIDE" == *com.trainiron.app.widgets* || "$INSIDE" == *time-sensitive* ]] || { echo "com.trainiron.app: turn on Time Sensitive Notifications, then run this again."; exit 1; }
           done
           echo "Ready. Fetch the two profiles that end in $STAMP under Code signing identities."
   full-test:
