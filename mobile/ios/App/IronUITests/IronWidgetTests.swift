@@ -127,6 +127,7 @@ final class IronWidgetTests: IronPhoneTest {
         // the 1:30 button of the wide rest widget. The phone tells where it is inside the widget, not on the screen
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.448)).tap(); Thread.sleep(forTimeInterval: 12)
         picture("home-widgets-running")
+        Thread.sleep(forTimeInterval: 10); picture("widget-and-island"); expand(); Thread.sleep(forTimeInterval: 1); picture("widget-and-island-open"); home()
     }
 
     private func edit() {
