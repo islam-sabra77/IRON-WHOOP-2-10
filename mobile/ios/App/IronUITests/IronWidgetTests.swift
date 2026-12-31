@@ -110,7 +110,7 @@ final class IronWidgetTests: IronPhoneTest {
             }
             home()
         } while Date().timeIntervalSince(from) < 150
-        note("the island never showed \(label): " + labels()); expand()
+        note("the island never showed \(label): " + labels()); XCTFail("the island shows \(label)"); expand()
     }
 
     /// How long the island takes to answer a button.
@@ -122,7 +122,7 @@ final class IronWidgetTests: IronPhoneTest {
             }
             Thread.sleep(forTimeInterval: 0.2)
         }
-        note("\(label) did not come: " + labels())
+        note("\(label) did not come: " + labels()); XCTFail("the island answers with \(label)")
     }
 
     /// `or`: right after a change the phone may still know the button by its old name.

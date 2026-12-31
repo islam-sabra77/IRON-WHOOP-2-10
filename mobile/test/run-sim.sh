@@ -28,14 +28,17 @@ xcrun simctl boot "$SIM" || true; xcrun simctl bootstatus "$SIM" -b
 # how much memory drawing the widgets and the live timer takes (on an iPhone the limit is 30 MB)
 ( old=; while sleep 2; do now=$(ps -axo pid=,rss=,comm= | awk '/IronWidgets$/ {printf "%s %dMB  ", $1, $2/1024}'); [ "$now" != "$old" ] && echo "$(date +%T) $now"; old=$now; done > /tmp/memory.log 2>&1 ) & MEMORY=$!
 for try in 1 2 3; do
-  node "$ROOT/tests/dev-server.mjs" 8790 > /tmp/server.log 2>&1 & SERVER=$!
+  touch /tmp/pictures.log.start; node "$ROOT/tests/dev-server.mjs" 8790 > /tmp/server.log 2>&1 & SERVER=$!
   rm -rf /tmp/pictures; node "$ROOT/mobile/test/pictures.mjs" "$SIM" /tmp/pictures > /tmp/pictures.log 2>&1 & PICTURES=$!
   rm -rf /tmp/iphone.xcresult; xcrun simctl uninstall "$SIM" com.trainiron.app || true
   xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$SIM" -derivedDataPath build "$ONLY" \
     -resultBundlePath /tmp/iphone.xcresult 2>&1 | tee /tmp/ui.log | grep -E "error:|Test Case|passed|failed" || true
-  grep -qE "failed to initialize for UI testing|Timed out while evaluating|Timed out while requesting screenshot" /tmp/ui.log || break
+  # Apple's own part that draws every live timer and widget can be stopped for being too slow; then nothing shows until it is back
+  SICK=$(find ~/Library/Logs/DiagnosticReports -name 'WidgetRenderer*.ips' -newer /tmp/pictures.log.start 2>/dev/null | head -1)
+  { grep -qE "failed to initialize for UI testing|Timed out while evaluating|Timed out while requesting screenshot|Timed out attempting to launch app" /tmp/ui.log; } || { [ -n "$SICK" ] && ! grep -q "TEST EXECUTE SUCCEEDED" /tmp/ui.log; } || break
   [ "$try" = 3 ] && break
   echo "The Mac's test tool gave up (try $try)"; grep -v '^ok' /tmp/server.log || true; kill "$SERVER" "$PICTURES" || true; sleep 2
+  if [ "$1" = widgets ]; then xcrun simctl shutdown "$SIM"; xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b > /dev/null; sleep 100; fi
 done
 if [ "$SCRIPT" = widgets.js ] && [ "${2:-timer}" = timer ]; then # what stays of a live timer when the phone restarts
   xcrun simctl io "$SIM" screenshot /tmp/pictures/98-before-restart.png; xcrun simctl shutdown "$SIM"; xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b > /dev/null; sleep 25
