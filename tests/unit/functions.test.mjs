@@ -267,7 +267,7 @@ test('WHOOP stays connected through temporary errors; only a revoked login disco
     // WHOOP outages on the data itself keep the login too.
     for (const mode of ['500', '429']) {
       apiMode = mode; await seed(Date.now() + 3600e3);
-      assert.equal((await call()).status, 502, mode); assert.ok(await store.get(id, { type: 'json' }), mode);
+      assert.equal((await call()).status, mode === '429' ? 429 : 502, mode); assert.ok(await store.get(id, { type: 'json' }), mode);
     }
     apiMode = 'ok';
     // A successful refresh saves the rotated token before it is used.
@@ -283,6 +283,50 @@ test('WHOOP stays connected through temporary errors; only a revoked login disco
     r = await call(); assert.equal(r.status, 401); assert.equal((await r.json()).connected, false);
     assert.equal(await store.get(id, { type: 'json' }), null);
   } finally {
+    globalThis.fetch = realFetch; delete process.env.WHOOP_CLIENT_SECRET; delete process.env.IRON_NO_LIMITS;
+  }
+});
+
+test('WHOOP sync: a phone with history costs a few calls, and a busy WHOOP is passed on with its waiting time', async () => {
+  const data = await load('whoop-data.mjs');
+  const realFetch = globalThis.fetch;
+  process.env.WHOOP_CLIENT_SECRET = 'test-secret'; process.env.IRON_NO_LIMITS = '1';
+  const dev = 'q'.repeat(64), store = globalThis.__ironStore('whoop'), DAY = 864e5;
+  const { hashKey } = await import(pathToFileURL(path.join(root, 'netlify/lib/whoop-token.mjs')).href);
+  const id = 'tok:' + (await hashKey(dev));
+  // 120 days of a member who trains once a day and naps every fourth day, answered 25 at a time like WHOOP does
+  const day = [...Array(120).keys()].map((i) => new Date(Date.now() - i * DAY - 60e3).toISOString());
+  const all = {
+    '/v2/recovery': day.map((t, i) => ({ cycle_id: i, sleep_id: 's' + i, created_at: t, score_state: 'SCORED', score: { recovery_score: 70 } })),
+    '/v2/activity/sleep': day.flatMap((t, i) => [{ id: 's' + i, start: t, end: t, nap: false, score_state: 'SCORED', score: {} }, ...(i % 4 ? [] : [{ id: 'n' + i, start: t, end: t, nap: true, score_state: 'SCORED', score: {} }])]),
+    '/v2/cycle': day.map((t, i) => ({ id: i, start: t, end: t, score_state: 'SCORED', score: { strain: 10 } })),
+    '/v2/activity/workout': day.map((t, i) => ({ id: 'w' + i, start: t, end: t, score_state: 'SCORED', score: { strain: 8 } })),
+  };
+  let hits = [], fail = {};
+  globalThis.fetch = async (url) => {
+    const u = new URL(String(url)), p = u.pathname.replace('/developer', ''); hits.push(p);
+    if (fail[p]) return new Response('no', { status: fail[p], headers: fail[p] === 429 ? { 'X-RateLimit-Reset': '17' } : {} });
+    if (p.endsWith('/body')) return Response.json({ height_meter: 1.8, weight_kilogram: 80, max_heart_rate: 190 });
+    const from = +(u.searchParams.get('nextToken') || 0), rows = all[p].filter((x) => (x.created_at || x.start) >= u.searchParams.get('start'));
+    return Response.json({ records: rows.slice(from, from + 25), next_token: from + 25 < rows.length ? String(from + 25) : undefined });
+  };
+  const call = async (q) => { hits = []; const r = await data(new Request('http://x/api/whoop-data?' + q, { headers: { 'x-iron-key': dev } })); return { s: r.status, j: await r.json(), n: hits.length }; };
+  try {
+    await store.setJSON(id, { rt: 'rt-0', at: 'at-0', exp: Date.now() + 3600e3 });
+    const full = await call('days=90'), small = await call('days=7&body=0'), first = await call('days=7');
+    assert.equal(full.j.records.length, 90); assert.equal(full.n, 18); // 4 + 5 + 4 + 4 pages and the body
+    assert.equal(small.j.records.length, 7); assert.equal(small.n, 4); assert.equal(small.j.body, null);
+    assert.equal(first.n, 5); assert.equal(first.j.body.weight, 80); assert.equal(first.j.partial, false);
+    // too many requests, on any kind of data: no half answer, and the seconds WHOOP asks for
+    for (const p of Object.keys(all)) {
+      fail = { [p]: 429 };
+      const r = await call('days=7'); assert.equal(r.s, 429, p); assert.equal(r.j.retryAfter, 17); assert.equal(r.j.connected, true); assert.ok(!hits.some((x) => x.endsWith('/body')), p);
+    }
+    // another failure of one kind: the rest comes, marked as incomplete; a permission that is missing isn't a failure
+    fail = { '/v2/cycle': 500 }; let r = await call('days=7'); assert.equal(r.s, 200); assert.equal(r.j.partial, true); assert.equal(r.j.records.length, 7);
+    fail = { '/v2/activity/workout': 403 }; r = await call('days=7'); assert.equal(r.j.partial, false); assert.equal(r.j.workoutAccess, false);
+  } finally {
+    await store.delete(id);
     globalThis.fetch = realFetch; delete process.env.WHOOP_CLIENT_SECRET; delete process.env.IRON_NO_LIMITS;
   }
 });
