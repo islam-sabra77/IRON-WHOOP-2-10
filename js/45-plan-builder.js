@@ -148,7 +148,7 @@ function bxWeek(p, tap) {
 }
 const bxSeg = (list, cur, a) => `<div class="cxseg" role="tablist" data-raw>${list.map(([v, l, n]) => `<button role="tab" aria-selected="${v === cur}" class="${v === cur ? 'on' : ''}" data-a="${a}" data-v="${v}">${esc(l)}${n ? `<em>${n}</em>` : ''}</button>`).join('')}</div>`;
 const bxChips = (f, list, cur) => `<div class="obrow" data-raw>${list.map(([v, l]) => `<button class="obopt ${String(v) === String(cur) ? 'on' : ''}" aria-pressed="${String(v) === String(cur)}" data-a="bxset" data-f="${f}" data-v="${v}"><b>${esc(l)}</b></button>`).join('')}</div>`;
-const bxStep = (f, label, val, step, unit) => `<div class="bxnum" data-raw><span>${esc(label)}</span><div><button data-a="bxadj" data-f="${f}" data-v="${-step}" aria-label="${esc(label)}: ${esc(LA('less', 'أقل'))}">−</button><label><input inputmode="decimal" autocomplete="off" data-in="bx" data-f="${f}" value="${esc(val == null ? '' : val)}" placeholder="–" aria-label="${esc(label)}">${unit ? `<em>${esc(unit)}</em>` : ''}</label><button data-a="bxadj" data-f="${f}" data-v="${step}" aria-label="${esc(label)}: ${esc(LA('more', 'أكثر'))}">＋</button></div></div>`;
+const bxStep = (f, label, val, step, unit, ph) => `<div class="bxnum" data-raw><span>${esc(label)}</span><div><button data-a="bxadj" data-f="${f}" data-v="${-step}" aria-label="${esc(label)}: ${esc(LA('less', 'أقل'))}">−</button><label><input inputmode="decimal" autocomplete="off" data-in="bx" data-f="${f}" value="${esc(val == null ? '' : val)}" placeholder="${esc(ph || '–')}" aria-label="${esc(label)}">${unit ? `<em>${esc(unit)}</em>` : ''}</label><button data-a="bxadj" data-f="${f}" data-v="${step}" aria-label="${esc(label)}: ${esc(LA('more', 'أكثر'))}">＋</button></div></div>`;
 
 /* ---------- how to start ---------- */
 function bxStartHTML(c) {
@@ -171,7 +171,7 @@ function bxTrainHTML(p) {
   let n = 0, sets = 0, min = 0; for (let i = 0; i < 7; i++) { const t = T0[p.plan.map[i]]; if (t) { const s = bxStats(t); n++; sets += s.sets; min += s.min; } else if (p.plan.map[i] === 'long') min += 45; }
   return `<div class="card"><input type="text" class="bxname" data-in="bx" data-f="co.n" maxlength="40" value="${esc(co.n)}" placeholder="${esc(LA('Plan name', 'اسم الخطة'))}" aria-label="${esc(LA('Plan name', 'اسم الخطة'))}">
     <div class="grid2 u-mt-12">${bxStep('co.weeks', LA('Weeks', 'الأسابيع'), co.weeks, 1)}<div class="bxsel" data-raw><span>${esc(LA('Easy week', 'أسبوع خفيف'))}</span><select data-in="bx" data-f="co.deload" aria-label="${esc(LA('Easy week', 'أسبوع خفيف'))}">${[[0, LA('None', 'بدون')], [4, LA('Every 4th', 'كل 4')], [5, LA('Every 5th', 'كل 5')], [6, LA('Every 6th', 'كل 6')], [8, LA('Every 8th', 'كل 8')]].map(([v, l]) => `<option value="${v}" ${+co.deload === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div></div>
-    <label class="fl2" data-raw>${esc(LA('Week to week', 'من أسبوع لآخر'))}</label>${bxChips('co.prog', [['same', LA('Same', 'ثابت')], ['reps', LA('+1 rep', '+1 تكرار')], ['sets', LA('More sets', 'مجموعات أكثر')]], co.prog)}
+    <label class="fl2" data-raw>${esc(LA('Week to week', 'من أسبوع لآخر'))}</label>${bxChips('co.prog', [['same', LA('Same', 'ثابت')], ['reps', LA('+1 rep', '+1 تكرار')], ['sets', LA('More sets', '+ مجموعات')]], co.prog)}
     <div class="u-mt-8">${tgl(esc(LA('Ease off on low recovery', 'خفف عند انخفاض التعافي')), co.auto, 'data-a="bxtog" data-f="co.auto"')}</div></div>
   <div class="card"><h4 class="disp" data-raw>${esc(LA('Week', 'الأسبوع'))}</h4>${bxWeek(p.plan, true)}
     <div class="cxstats" data-raw><div><b class="num">${n}</b><span>${esc(LA('Sessions', 'الجلسات'))}</span></div><div><b class="num">${sets}</b><span>${esc(LA('Sets', 'المجموعات'))}</span></div><div><b class="num">${Math.floor(min / 60)}:${pad(min % 60)}</b><span>${esc(LA('Hours', 'الساعات'))}</span></div></div></div>
@@ -220,9 +220,9 @@ function bxBuildHTML(c) {
 const bxFlat = (t) => t.blocks.flatMap((b, bi) => b.i.map((x, ii) => ({ x, bi, ii, n: b.i.length })));
 function bxExHTML(t, x, part, bi, ii, lab, last) {
   const id = part + '|' + bi + '|' + ii, open = UI.cm.open === id, n = bxNums(x), e = E[x[0]], a = cmAns(cmById(UI.cm.cid)), inj = injHit(x[0], new Set(a.inj || [])), load = !e.bw && !e.t;
-  const sum = `${n.s} × ${n.r}${e.t ? ' ' + LA('s', 'ث') : ''}${n.i != null && part === 's' ? ` · RIR ${n.i}` : ''}${n.q != null ? ` · ${n.q} ${LA('s', 'ث')}` : ''}${n.t ? ` · ${n.t}` : ''}${n.w ? ` · ${toDisp(n.w)} ${unitW()}` : n.pc ? ` · ${n.pc}%` : ''}`;
+  const sum = [`${n.s} × ${n.r}${e.t ? ' ' + LA('s', 'ث') : ''}`, n.i != null && part === 's' ? `RIR ${n.i}` : '', n.q != null ? `${n.q} ${LA('s', 'ث')}` : '', n.t, n.w ? `${toDisp(n.w)} ${unitW()}` : n.pc ? `${n.pc}%` : ''].filter(Boolean).map((q) => `<bdi>${esc(q)}</bdi>`).join(' · ');
   const b = (act, l, x2, dis) => `<button class="mini" data-a="${act}" data-k="${id}" ${x2 || ''} ${dis ? 'disabled' : ''}>${l}</button>`;
-  return `<article class="bxex ${open ? 'open' : ''}"><button class="bxexh" data-a="bxopen" data-k="${id}" aria-expanded="${open}"><span class="lab">${lab}</span><span class="bxtx"><b>${esc(e.n)}</b><small class="num" data-raw>${n.auto ? `<i class="cxpill">${esc(LA('Auto', 'تلقائي'))}</i> ` : ''}${esc(sum)}${n.v ? ' ' + IC.cam : ''}</small>${n.n ? `<small class="bxn" data-raw>${esc(n.n)}</small>` : ''}${inj ? `<small class="bxwarn" data-raw>${esc(LA(`Loads the ${INJ_SHORT[inj]}`, `يحمّل ${INJ_SHORT_AR[inj]}`))}</small>` : ''}</span><span class="chev">${CHEV}</span></button>
+  return `<article class="bxex ${open ? 'open' : ''}"><button class="bxexh" data-a="bxopen" data-k="${id}" aria-expanded="${open}"><span class="lab">${lab}</span><span class="bxtx"><b>${esc(e.n)}</b><small class="num" data-raw>${n.auto ? `<i class="cxpill">${esc(LA('Auto', 'تلقائي'))}</i> ` : ''}${sum}${n.v ? ' ' + IC.cam : ''}</small>${n.n ? `<small class="bxn" data-raw>${esc(n.n)}</small>` : ''}${inj ? `<small class="bxwarn" data-raw>${esc(LA(`Loads the ${INJ_SHORT[inj]}`, `يحمّل ${INJ_SHORT_AR[inj]}`))}</small>` : ''}</span><span class="chev">${CHEV}</span></button>
   ${open ? `<div class="bxexb"><div class="grid2">${bxStep('p.s', LA('Sets', 'المجموعات'), n.s, 1)}${bxStep('p.r', e.t ? LA('Seconds', 'الثواني') : LA('Reps', 'التكرارات'), n.r, e.t ? 5 : 1)}
     ${part === 's' ? bxStep('p.i', LA('Reps in reserve', 'تكرارات الاحتياط'), n.i, 1) : ''}${bxStep('p.q', LA('Rest, seconds', 'الراحة، ثوانٍ'), n.q, 15)}
     ${load ? bxStep('p.w', LA('Weight', 'الوزن') + ' ' + (UI.cm.pc || n.pc ? '%' : unitW()), UI.cm.pc || n.pc ? n.pc : n.w ? toDisp(n.w) : null, 2.5) : ''}
@@ -243,18 +243,19 @@ function bxSessHTML() {
   <div class="card"><h4 class="disp" data-raw>${esc(LA('Core', 'الجذع'))}</h4>${core.map((x, i) => bxExHTML(t, x, 'c', 0, i, 'C' + (i + 1), i === core.length - 1)).join('')}
     ${core.length < 4 ? `<button class="cta ghost" data-a="bxpick" data-v="add" data-p="c">${IC.plus}<span data-raw>${esc(LA('Add core', 'أضف تمارين الجذع'))}</span></button>` : ''}</div>
   <div class="card"><h4 class="disp" data-raw>${esc(LA('Cardio', 'الكارديو'))}</h4>${bxChips('c.z', [['none', LA('None', 'بدون')], ['z2', LA('Easy', 'سهل')], ['int', LA('Intervals', 'فترات')]], mode)}
-    ${mode === 'none' ? '' : `<div class="grid2 u-mt-12"><div class="bxsel" data-raw><span>${esc(LA('Type', 'النوع'))}</span><select data-in="bx" data-f="c.m" aria-label="${esc(LA('Type', 'النوع'))}">${known ? '' : `<option value="${esc(nm)}" selected>${esc(nm || LA('Any', 'أي نوع'))}</option>`}${BX_CARDIO.map((x) => `<option value="${esc(x[0])}" ${known === x ? 'selected' : ''}>${esc(LA(x[0], x[1]))}</option>`).join('')}</select></div>${bxStep('c.min', LA('Minutes', 'الدقائق'), cd.min || '', 5)}</div>`}</div>
+    ${mode === 'none' ? '' : `<div class="grid2 u-mt-12"><div class="bxsel" data-raw><span>${esc(LA('Type', 'النوع'))}</span><select data-in="bx" data-f="c.m" aria-label="${esc(LA('Type', 'النوع'))}">${known ? '' : `<option value="${esc(nm)}" selected>${esc(nm || LA('Any', 'أي نوع'))}</option>`}${BX_CARDIO.map((x) => `<option value="${esc(x[0])}" ${known === x ? 'selected' : ''}>${esc(LA(x[0], x[1]))}</option>`).join('')}</select></div>${bxStep('c.min', LA('Minutes', 'الدقائق'), cd.min || '', 5, '', LA('Auto', 'تلقائي'))}</div>`}</div>
   <div class="btnrow even"><button class="cta ghost" data-a="bxcopy"><span data-raw>${esc(LA('Duplicate', 'كرّر'))}</span></button><button class="cta ghost u-tc-bad" data-a="bxsdel"><span data-raw>${esc(LA('Delete', 'احذف'))}</span></button></div>
   <button class="cta" data-a="cpback"><span data-raw>${esc(LA('Done', 'تم'))}</span></button>`;
 }
 
 /* ---------- picking exercises: several at once ---------- */
+const BX_EQ = ['bb', 'db', 'gym', 'kb', 'bw', 'band'];
 function bxPickRows() {
   const q = UI.bxp, a = cmAns(cmById(UI.cm.cid)), eqs = eqList(a.equip), inj = new Set(a.inj || []), g = PICK_GROUPS.find((x) => x[0] === q.g) || PICK_GROUPS[0], s = srNorm(q.q || '').trim();
   const isCore = (id) => IN_CORE_PATS.includes(META[id].pat), pat = q.rep && META[q.rep] ? META[q.rep].pat : '';
   let l = Object.keys(META).filter((id) => E[id] && !['cardio', 'power'].includes(META[id].pat) && (q.part === 'c' ? isCore(id) || META[id].pat === 'carry' : !isCore(id)) && (!g[2] || q.part === 'c' || g[2].includes(META[id].pat)) && (!s || srNorm(E[id].n + ' ' + trText(E[id].n)).includes(s)));
-  const no = (id) => (!eqs.includes(META[id].eq) ? 2 : 0) + (injHit(id, inj) ? 1 : 0); if (q.fit) l = l.filter((id) => !no(id));
-  l.sort((x, y) => (META[y].pat === pat) - (META[x].pat === pat) || no(x) - no(y) || (META[y].main ? 1 : 0) - (META[x].main ? 1 : 0) || E[x].n.localeCompare(E[y].n));
+  const no = (id) => (!eqs.includes(META[id].eq) ? 2 : 0) + (injHit(id, inj) ? 1 : 0); if (q.fit) l = l.filter((id) => !no(id)); if (q.rep) l = l.filter((id) => id !== q.rep);
+  l.sort((x, y) => (META[y].pat === pat) - (META[x].pat === pat) || no(x) - no(y) || (META[y].main ? 1 : 0) - (META[x].main ? 1 : 0) || BX_EQ.indexOf(META[x].eq) - BX_EQ.indexOf(META[y].eq) || E[x].n.localeCompare(E[y].n));
   const more = l.length > 60;
   return l.slice(0, 60).map((id) => { const on = q.got.includes(id), j = injHit(id, inj); return `<button class="bxp ${on ? 'on' : ''}" data-a="bxadd" data-v="${id}" aria-pressed="${on}"><span><b>${esc(E[id].n)}</b><small data-raw>${esc(LA(EQ_L[META[id].eq], AR[EQ_L[META[id].eq]] || EQ_L[META[id].eq]))}${eqs.includes(META[id].eq) ? '' : ' · ' + esc(LA('not in their kit', 'ليس ضمن معداته'))}${j ? ' · ' + esc(LA(`loads the ${INJ_SHORT[j]}`, `يحمّل ${INJ_SHORT_AR[j]}`)) : ''}</small></span><i aria-hidden="true">${on ? IC.check : IC.plus}</i></button>`; }).join('')
     + (more ? `<p class="muted u-fs-13 u-ta-center" data-raw>${esc(LA('Search to see more', 'ابحث لرؤية المزيد'))}</p>` : '') || `<p class="muted u-fs-14" data-raw>${esc(LA('Nothing matches', 'لا نتائج'))}</p>`;
@@ -367,6 +368,11 @@ document.addEventListener('input', (ev) => {
   if (el.dataset.in === 'bxq' && UI.bxp) { UI.bxp.q = el.value; const l = document.getElementById('bxlist'); if (l) l.innerHTML = bxPickRows(); return; }
   if (el.dataset.in === 'bx' && UI.cm && UI.cm.pkg) bxWrite(el.dataset.f, el.value, true);
 });
-/* leaving a box tidies what was typed and refreshes the totals around it */
-document.addEventListener('change', (ev) => { const el = ev.target; if (!el.dataset || el.dataset.in !== 'bx' || !UI.cm || !UI.cm.pkg) return; bxWrite(el.dataset.f, el.value); if (el.dataset.f !== 'note' && el.dataset.f !== 'n.tips') setTimeout(() => { if (UI.tab === 'coaching' && !cpTyping()) bxDone(); }, 0); });
+/* leaving a box tidies what was typed and refreshes the totals around it. The refresh waits until no finger is down:
+   a tap that ends the typing must still land on the button it was meant for */
+let BX_T = null, BX_DOWN = false;
+document.addEventListener('pointerdown', () => { BX_DOWN = true; }, true);
+['pointerup', 'pointercancel'].forEach((e) => document.addEventListener(e, () => { BX_DOWN = false; }, true));
+function bxSoon() { clearTimeout(BX_T); BX_T = setTimeout(() => { if (BX_DOWN) { bxSoon(); return; } if (UI.tab === 'coaching' && UI.cm && UI.cm.pkg && !cpTyping()) bxDone(); }, 350); }
+document.addEventListener('change', (ev) => { const el = ev.target; if (!el.dataset || el.dataset.in !== 'bx' || !UI.cm || !UI.cm.pkg) return; bxWrite(el.dataset.f, el.value); if (el.dataset.f !== 'note' && el.dataset.f !== 'n.tips') bxSoon(); });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'bxhab') { ev.preventDefault(); const b = document.querySelector('[data-a="bxhabadd"]'); if (b) b.click(); } });
