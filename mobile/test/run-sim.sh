@@ -16,7 +16,7 @@ fi
 SCRIPT=sim.js; ONLY=-skip-testing:IronUITests/IronWidgetTests; LEAST=41
 if [ "$1" = widgets ]; then SCRIPT=widgets.js; ONLY=-only-testing:IronUITests/IronWidgetTests; LEAST=3; fi
 export TEST_RUNNER_IRON_API=http://localhost:8790 TEST_RUNNER_IRON_TEST_SCRIPT="$ROOT/mobile/test/$SCRIPT" LEAST
-# "widgets timer", "widgets more" or "widgets widgets" is one part of it, so that several Macs can share the work
+# "widgets timer", "widgets more", "widgets alarm" or "widgets widgets" is one part of it, so that several Macs can share the work
 if [ -n "$2" ]; then { echo "window.IRON_PART='$2';"; cat "$ROOT/mobile/test/$SCRIPT"; } > /tmp/part.js; export TEST_RUNNER_IRON_TEST_SCRIPT=/tmp/part.js; fi
 SIM=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const l=Object.keys(d).filter(k=>/iOS/.test(k)).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).flatMap(k=>d[k]).filter(x=>/^iPhone \d+$/.test(x.name));console.log(l.at(-1).udid)')
 xcrun simctl boot "$SIM" || true; xcrun simctl bootstatus "$SIM" -b
@@ -37,6 +37,10 @@ if [ "$SCRIPT" = widgets.js ] && [ "${2:-timer}" = timer ]; then # what stays of
   xcrun simctl io "$SIM" screenshot /tmp/pictures/99-after-restart.png
 fi || true
 cat /tmp/server.log
+# anything on the simulated iPhone that crashed: its name, why and where
+find ~/Library/Logs/DiagnosticReports -name '*.ips' -newer /tmp/build.log 2>/dev/null | head -8 | while read -r f; do
+  node -e 'const t=require("fs").readFileSync(process.argv[1],"utf8"),i=t.indexOf("\n");const h=JSON.parse(t.slice(0,i)),d=JSON.parse(t.slice(i));const im=d.usedImages||[];console.log("crash "+h.app_name+" "+h.timestamp+" "+JSON.stringify(d.exception)+" "+JSON.stringify(d.termination||{})+" "+JSON.stringify(d.asi||{}).slice(0,900));const th=(d.threads||[]).find(x=>x.triggered);console.log(((d.lastExceptionBacktrace||(th&&th.frames)||[]).slice(0,14)).map(x=>"  "+((im[x.imageIndex]||{}).name)+" "+(x.symbol||x.imageOffset)).join("\n"))' "$f" 2>&1 | cut -c1-1500
+done || true
 curl -s http://localhost:8790/__test/report > /tmp/report.json
 kill "$PICTURES" "$SERVER" || true; cat /tmp/pictures.log
 # small copies of the pictures go in the log too

@@ -56,8 +56,9 @@ final class IronWidgetTests: IronPhoneTest {
             _ = get("/__test/stop?n=\(number)&state=go")
             answer("Allow", picture: "alarm-allow", "the phone asks about alarms")
         case "live-alarm":
-            home(); Thread.sleep(forTimeInterval: 24); picture("alarm"); note("alarm buttons: " + labels())
-            lock(); picture("alarm-lock"); unlock()
+            home(); rings("alarm")
+        case "live-alarm-lock":
+            home(); lock(); rings("alarm-lock"); unlock()
         case "live-intervals":
             home(); expand(); picture("intervals-first"); home(); Thread.sleep(forTimeInterval: 30)
             expand(); picture("intervals"); home(); lock(); picture("intervals-lock"); unlock()
@@ -90,14 +91,8 @@ final class IronWidgetTests: IronPhoneTest {
 
     /// `or`: right after a change the phone may still know the button by its old name.
     private func press(_ label: String, or old: String? = nil) {
-        var button = springboard.buttons[label].firstMatch
-        if let old, !button.waitForExistence(timeout: 4) { button = springboard.buttons[old].firstMatch }
-        guard button.waitForExistence(timeout: 10) else {
-            note("no button \(label): " + springboard.buttons.allElementsBoundByIndex.prefix(30).map(\.label).joined(separator: " | "))
-            XCTFail("\(label) is in the island")
-            return
-        }
-        button.tap()
+        if let old, !tap(label, 4), tap(old, 4) { Thread.sleep(forTimeInterval: 1.2); return }
+        if old == nil, !tap(label, 14) { note("no button \(label): " + labels()); XCTFail("\(label) is on the screen") }
         Thread.sleep(forTimeInterval: 1.2)
     }
 
@@ -119,21 +114,34 @@ final class IronWidgetTests: IronPhoneTest {
 
     private func widgets() {
         home()
-        for (n, name) in ["timer", "today", "recovery"].enumerated() { add(n, name) }
-        home(); picture("home-widgets")
-        _ = get("/__test/snap?want=dark"); _ = wait(20) { self.get("/__test/snap").isEmpty }
-        Thread.sleep(forTimeInterval: 3); picture("home-widgets-dark")
-        _ = get("/__test/snap?want=light"); _ = wait(20) { self.get("/__test/snap").isEmpty }
+        for (page, name) in [(5, "recovery"), (3, "today-small"), (2, "timer"), (4, "today")] { add(page, name) }
+        _ = tap("Done", 4); home(); picture("home-widgets")
+        icons("Dark"); picture("home-widgets-dark"); icons("Default")
         press("1:30"); Thread.sleep(forTimeInterval: 2); picture("home-widgets-running")
     }
 
-    private func add(_ kind: Int, _ name: String) {
-        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 2)
-        let edit = springboard.buttons["Edit"].firstMatch
-        if edit.waitForExistence(timeout: 8) { edit.tap() }
-        let more = springboard.buttons["Add Widget"].firstMatch
-        guard more.waitForExistence(timeout: 8) else { note("no Add Widget: " + labels()); picture("no-add-widget"); home(); return }
-        more.tap()
+    private func edit() {
+        if tap("Edit", 2) { return } // still open after the last widget
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.785)).press(forDuration: 2)
+        _ = tap("Edit", 8)
+    }
+
+    /// Edit, Customize: how the Home Screen shows icons and widgets.
+    private func icons(_ look: String) {
+        _ = get("/__test/snap?want=\(look == "Dark" ? "dark" : "light")"); _ = wait(20) { self.get("/__test/snap").isEmpty }
+        edit()
+        if tap("Customize", 8) {
+            Thread.sleep(forTimeInterval: 1.5)
+            if !tap(look, 6) { note("no \(look): " + labels()) }
+            Thread.sleep(forTimeInterval: 1.5); picture("customize-\(look)")
+            springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap(); Thread.sleep(forTimeInterval: 1)
+        } else { note("no Customize: " + labels()); picture("no-customize") }
+        home(); home()
+    }
+
+    private func add(_ page: Int, _ name: String) {
+        edit()
+        guard tap("Add Widget", 8) else { note("no Add Widget: " + labels()); picture("no-add-widget"); home(); return }
         let search = springboard.searchFields.firstMatch
         if search.waitForExistence(timeout: 10) { search.tap(); search.typeText("IRON") }
         Thread.sleep(forTimeInterval: 2)
@@ -141,19 +149,49 @@ final class IronWidgetTests: IronPhoneTest {
         let row = iron.waitForExistence(timeout: 8) ? iron : springboard.staticTexts["IRON"].firstMatch
         guard row.exists else { note("no IRON in the list: " + labels()); picture("no-iron-in-list"); home(); return }
         row.tap(); Thread.sleep(forTimeInterval: 3)
-        // two sizes of each kind on the Home Screen, one page after the other
-        for _ in 0..<(kind * 2) { springboard.swipeLeft(velocity: .fast); Thread.sleep(forTimeInterval: 1) }
+        // one page per widget and size
+        let dots = springboard.pageIndicators.firstMatch
+        for _ in 0..<12 {
+            let at = (dots.value as? String).flatMap { $0.split(separator: " ").compactMap { Int($0) }.first } ?? 0
+            if at == 0 { note("no page number: \(String(describing: dots.value))"); break }
+            if at == page { break }
+            if at < page { springboard.swipeLeft(velocity: .fast) } else { springboard.swipeRight(velocity: .fast) }
+            Thread.sleep(forTimeInterval: 1.2)
+        }
         picture("list-\(name)")
-        springboard.swipeLeft(velocity: .fast); Thread.sleep(forTimeInterval: 1); picture("list-\(name)-wide")
-        if name == "recovery" { springboard.swipeRight(velocity: .fast); Thread.sleep(forTimeInterval: 1) }
         let put = springboard.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).allElementsBoundByIndex.last
         put?.tap(); Thread.sleep(forTimeInterval: 2.5)
-        let done = springboard.buttons["Done"].firstMatch
-        if done.waitForExistence(timeout: 4) { done.tap() } else { home() }
-        Thread.sleep(forTimeInterval: 1.5)
+    }
+
+    // MARK: Looking at the phone's own screens. A picture of them that fails is only tried again, it never stops the test
+
+    /// Taps in the middle of a button once the phone shows it.
+    private func tap(_ label: String, _ seconds: TimeInterval) -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        repeat {
+            if let button = try? springboard.buttons[label].firstMatch.snapshot(), button.frame.width > 1 {
+                springboard.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: button.frame.midX, dy: button.frame.midY)).tap()
+                return true
+            }
+            Thread.sleep(forTimeInterval: 0.4)
+        } while Date() < end
+        return false
+    }
+
+    /// Apple's alarm: a picture every few seconds until it shows, then Stop.
+    private func rings(_ name: String) {
+        for n in 1...12 {
+            Thread.sleep(forTimeInterval: 4); picture("\(name)-\(n)")
+            if (try? springboard.buttons["Stop"].firstMatch.snapshot()) != nil { picture(name); note("\(name) shows: " + labels()); _ = tap("Stop", 3); Thread.sleep(forTimeInterval: 2); picture("\(name)-stopped"); return }
+        }
+        note("\(name) never showed: " + labels())
     }
 
     private func labels() -> String {
-        springboard.buttons.allElementsBoundByIndex.prefix(40).map(\.label).joined(separator: " | ")
+        guard let all = try? springboard.snapshot() else { return "the phone's screen can't be read" }
+        var out: [String] = []
+        func look(_ e: XCUIElementSnapshot) { if e.elementType == .button { out.append(e.label) }; e.children.forEach(look) }
+        look(all)
+        return out.prefix(40).joined(separator: " | ")
     }
 }
