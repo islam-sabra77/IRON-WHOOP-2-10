@@ -18,19 +18,22 @@
     if (last) a.push([morning - last[2] * 36e5, morning, last[0], last[1]]);
     HK_N = {}; HK_D = {}; S.hlv = {}; delete S.ready[t]; delete S.wdata[t]; await nCall('healthForget'); await nCall('healthSeed', { nights: a }); await hkSync(true); save(); rerender(); await sleep(300);
   };
+  /* a finger on Connect. On a simulated iPhone that has only just started, Apple's page can fail to open; then IRON says so and the person tries again */
+  const connect = async () => { let n = 0; for (;;) { n++; const seen = errList().length; await tapConnect(); await until(() => HK.on || errList().length > seen, 240000); if (HK.on || n > 4) return n; await post({ name: 'note: Apple’s page didn’t open, try ' + n, ok: true, info: (JSON.stringify(errList().at(-1)) || 'no answer').slice(0, 300) }); localStorage.setItem(ERR_KEY, '[]'); await sleep(20000); } };
+  const tapConnect = async () => { await settings(); $('#set-rec [data-a="hkon"]').click(); };
   try {
     await sleep(3000); closeOnboarding(); UI.fresh = false; closeSheet(); S.wdata = {}; S.tourSeen = 1; S.guide = { off: 1 };
     S.moves[t] = Object.keys(T).find((k) => T[k].k === 'upper'); save();
     if (window.IRON_PART === 'no') {
       look(true, false); await show('home'); await pause('home-before');
       await until(() => HK_HAS); await settings(); await ok('Settings offers Apple Health', $('#set-rec [data-a="hkon"]')); await pause('settings-before');
-      await pause('health-no'); $('#set-rec [data-a="hkon"]').click();
+      await pause('health-no'); await connect();
       await ok('after a no IRON says what it can and can’t see', await until(() => /لا بيانات بعد/.test(text('#set-rec')) && /ارتدِ Apple Watch/.test(text('#set-rec')), 240000), text('#set-rec')); await pause('settings-after-no');
       await ok('there is no made-up score', !Object.keys(HK_D).length && !readyOf(t)); await show('home'); await ok('Home offers the check-in', $('.hg-ready[data-a="rcopen"]')); await pause('home-after-no');
       await show('train'); await ok('the workout is there as planned', $$count('.rbtn.on') === 0 && blocksFor(t).length > 0); await pause('train-after-no');
     } else {
       await show('home'); await pause('home-before'); await until(() => HK_HAS); await settings(); await pause('settings-before');
-      await pause('health-allow'); $('#set-rec [data-a="hkon"]').click();
+      await pause('health-allow'); await connect();
       await ok('allowed: connected, and nothing to read yet', await until(() => HK.on && !HK_BUSY && /Nothing found yet/.test(text('#set-rec')), 240000), text('#set-rec'));
       await ok('Apple’s question is not asked twice', !(await nCall('healthStatus')).ask);
       await pause('health-seed'); await nights(2, [50, 55, 7.5]);

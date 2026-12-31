@@ -111,7 +111,7 @@ final class IronHealthTest: IronPhoneTest {
     private func find(_ app: XCUIApplication, _ ids: [String], _ labels: [String]) -> XCUIElement? {
         let hosts = [XCUIApplication(bundleIdentifier: "com.apple.HealthPrivacyService"), app]
         let wanted = NSPredicate(format: "identifier IN %@ OR label IN %@", ids, labels)
-        let end = Date().addingTimeInterval(120)
+        let end = Date().addingTimeInterval(200)
         while Date() < end {
             for host in hosts where host.state != .notRunning && host.state != .unknown {
                 let it = host.descendants(matching: .any).matching(wanted).firstMatch

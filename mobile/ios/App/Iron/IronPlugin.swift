@@ -221,7 +221,7 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         Task {
-            do { call.resolve(try await work()) } catch { call.reject("Apple Health", "HEALTH\((error as NSError).code)") }
+            do { call.resolve(try await work()) } catch { call.reject(error.localizedDescription, "HEALTH\((error as NSError).code)") }
         }
     }
 
