@@ -36,6 +36,9 @@ final class IronUITests: XCTestCase {
                 XCTAssertTrue(banner.waitForExistence(timeout: 150), "the alert arrives with IRON in the background")
                 picture("alert-arrived")
                 app.activate()
+                // on a slow Mac iOS refuses the sign-in sheet while IRON is still coming back
+                XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60), "IRON comes back")
+                Thread.sleep(forTimeInterval: 5)
             case "sign-in-sheet":
                 answer(["Continue"], picture: "sign-in-dialog", "the phone asks before opening the sign-in sheet")
             case "photos-no":
@@ -44,7 +47,7 @@ final class IronUITests: XCTestCase {
                 answer(["Allow", "OK", "Add Photos Only"], picture: "photos-dialog-again", "the phone asks about Photos again")
             case "share":
                 // sim.js checks that the sheet opened and was closed; it goes on by itself once it is gone
-                Thread.sleep(forTimeInterval: 5)
+                Thread.sleep(forTimeInterval: 12)
                 picture("share-sheet")
                 for attempt in 0..<12 {
                     if attempt % 2 == 0 {

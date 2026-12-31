@@ -1191,7 +1191,7 @@ body:has(.timer:not(.hide)) .wrap{padding-bottom:176px}
 .whoop,.actcard{padding:16px;margin-bottom:12px}
 .whyit,.airsec{border-left:0;border-inline-start:3px solid var(--c,var(--upper));padding:0;padding-inline-start:10px;margin:0 0 12px}
 .note{border-radius:14px;padding:10px 12px;font-size:14px;margin:0 0 12px}
-.photonote{display:flex;align-items:center;gap:12px;margin:0 0 12px}.photonote span{flex:1;min-width:0}.photonote .mini{flex:none;background:var(--sf)}
+.photonote{display:flex;align-items:center;gap:12px;margin:8px 0 0}.photonote span{flex:1;min-width:0}.photonote .mini{flex:none;background:var(--sf)}
 .protect{border-width:1px}
 .mscard h3{font-size:20px}.mscard p{font-size:14px}
 

@@ -101,7 +101,7 @@ function shareSheet(d){
   const w=workoutData(d),cv=workoutCanvas(w),url=cv.toDataURL('image/png');UI.share={d,text:workoutText(w)};
   openSheet(`<h4 class="disp">Workout summary</h4><img src="${url}" alt="Workout summary" style="width:100%;border-radius:16px;border:1px solid var(--ln)">
   <button class="cta u-c-upper" data-a="wsharego">Share image</button>
-  <div class="grid2"><a class="cta ghost" style="text-decoration:none" href="${url}" download="iron-workout-${d}.png">Save image</a><button class="cta ghost" data-a="wsharetxt">Copy as text</button></div>
+  <div class="grid2" style="margin-top:8px"><a class="cta ghost" style="text-decoration:none" href="${url}" download="iron-workout-${d}.png">Save image</a><button class="cta ghost" data-a="wsharetxt">Copy as text</button></div>
   <button class="cta ghost" data-a="close">Close</button>`);
 }
 async function shareGo(){const s=UI.share;if(!s)return;const w=workoutData(s.d),cv=workoutCanvas(w);
