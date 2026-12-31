@@ -51,7 +51,7 @@ async function ouraSync(force) {
     if (!r.ok) { if (force) toast('Oura sync failed. Try again in a minute.'); return; }
     const j = await r.json(), wasNew = !S.oura.connected; S.oura.connected = true; S.oura.pending = 0; S.oura.last = Date.now(); if (S.oura.auto == null) S.oura.auto = true;
     if (!(S.whoop && S.whoop.connected)) (j.records || []).forEach((x) => { if (x.rec == null) return; S.wdata[x.d] = { rec: x.rec, hrv: x.hrv, rhr: x.rhr, sleep: x.dur != null || x.perf != null ? { dur: x.dur, perf: x.perf, bed: x.bed, wake: x.wake } : null, src: 'oura' }; });
-    save(); rerender(); if (wasNew) toast('Oura connected'); else if (force) toast('Oura synced');
+    recheckReady(); save(); rerender(); if (wasNew) toast('Oura connected'); else if (force) toast('Oura synced');
   } catch (e) { if (force) toast('Couldn’t reach Oura'); }
 }
 /* back from the Oura login */

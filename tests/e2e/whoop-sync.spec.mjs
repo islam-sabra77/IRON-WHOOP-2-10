@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { openApp, noErrors } from './helpers.mjs';
 
+// The app's service worker takes over the page a moment after it opens, and a request in that moment slips past the stand-in server below.
+test.use({ serviceWorkers: 'block' });
+
 // Stands in for IRON's server: answers with the days asked for, or with what `next` holds, and remembers every question.
 async function whoop(page) {
   const asked = [], w = { asked, next: null, bare: null };

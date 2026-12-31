@@ -12,6 +12,12 @@ function hMoves(d){const out=[];blocksFor(d).forEach(b=>b.items.forEach(it=>{if(
 function hSpark(pts,col){if(pts.length<2)return'';const mn=Math.min(...pts),mx=Math.max(...pts),rg=(mx-mn)||1;
   return`<svg width="150" height="60" viewBox="0 0 150 60" aria-hidden="true"><polyline points="${pts.map((v,i)=>(4+i*(142/(pts.length-1))).toFixed(1)+','+(54-(v-mn)/rg*48).toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
 
+/* the session under the score. When you, or your readiness check, set another session than the score asks for, say who chose it,
+   so a red score never stands next to a bare "Full session today" */
+function hLevelTxt(t,lvl,own){
+  const L=H_LVL[lvl];if(!L)return'';if(!S.ready[t]||S.ready[t]===own)return L[1];
+  const rc=(S.rcheck||{})[t],w=LA(WHY_LVL[lvl],WHY_LVL_AR[lvl]);
+  return rc&&rc.lvl===lvl?LA(`Your check set ${w}`,`فحصك حدّد ${w}`):LA(`You chose ${w}`,`اخترت ${w}`)}
 /* one line under the readiness gauge: today's main plan change, else the headline of your latest coach review */
 function hCoachNote(t){
   const a=typeof dayWhy==='function'&&inPlan(t)?dayWhy(t):[];
@@ -31,7 +37,7 @@ function renderHome(){
   let h=`<section class="hg-hero ${homeOn('recovery')?'':'slim'}" aria-label="Readiness"><p class="hg-date">${nice(t)}</p><h2 class="hg-hi disp">${hr<12?'Good morning':hr<18?'Good afternoon':'Good evening'}${name?', '+esc(name):''}</h2>`;
   if(!homeOn('recovery')){/* switched off in Settings, Home page */}
   else if(HLIVE&&x.rec!=null){
-    h+=`<button class="hg-ready" data-a="hwhy" aria-expanded="${!!UI.hwhy}">${hGauge(x.rec,recCol(x.rec),anim)}<span class="hg-rtx"><b>${H_REC[recBand(x.rec)]}</b><span>${L?L[1]:''}</span></span><span class="chev ${UI.hwhy?'up':''}" aria-hidden="true">${CHEV}</span></button>`;
+    h+=`<button class="hg-ready" data-a="hwhy" aria-expanded="${!!UI.hwhy}">${hGauge(x.rec,recCol(x.rec),anim)}<span class="hg-rtx"><b>${H_REC[recBand(x.rec)]}</b><span>${hLevelTxt(t,lvl,wd&&wd.lvl)}</span></span><span class="chev ${UI.hwhy?'up':''}" aria-hidden="true">${CHEV}</span></button>`;
     if(UI.hwhy){const sl=x.sleep,va=v=>`<bdi dir="ltr">${v}</bdi> ${LA('vs avg','عن المتوسط')}`,hrvT=wd&&wd.hrvD!=null?va((wd.hrvD>=0?'+':'')+Math.round(wd.hrvD*100)+'%'):LA('30-day avg pending','المتوسط قيد الحساب'),rhrT=wd&&wd.rhrD!=null?va((wd.rhrD>0?'+':'')+Math.round(wd.rhrD)):'';
       h+=`<div class="hg-why"><div><b>${sl?hm(sl.dur):'–'}</b><span>Sleep${sl&&sl.perf!=null?', '+Math.round(sl.perf)+'% of need':''}</span></div><div><b>${x.hrv!=null?Math.round(x.hrv)+' ms':'–'}</b><span>HRV${LA(',','،')} ${hrvT}</span></div><div><b>${x.rhr!=null?Math.round(x.rhr)+' bpm':'–'}</b><span>${hkLive()?LA('HR asleep','نبض النوم'):'Resting HR'}${rhrT?LA(', ','، ')+rhrT:''}</span></div></div>
       ${wd&&wd.why?`<p class="hg-note">${esc(wd.why.join(' · '))}${ld!==t?' · from '+short(ld):''}</p>`:''}${(()=>{const cn=hCoachNote(t);return cn&&!(L&&cn===L[1])?`<p class="hg-coach">${IC.bolt||''}<span>${esc(cn)}</span></p>`:''})()}<button class="hg-link" data-a="hgo" data-v="whoop">Open Body ›</button>`}

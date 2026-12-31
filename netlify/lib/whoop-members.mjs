@@ -1,0 +1,103 @@
+// Who is behind each saved WHOOP login, so the reports page counts people instead of logins.
+//
+// IRON keeps one WHOOP login per IRON key, so one member can own several: the website, the iPhone app, and old ones
+// left behind by a reconnect. The owner of a login is noted once, as a scrambled (hashed) WHOOP user number.
+//
+// Counting only ever reads the saved logins. It never refreshes, changes or deletes one: WHOOP replaces the refresh
+// token on every use, so touching a login here could disconnect the member who is using it.
+//
+// Storage (Netlify Blobs store "usage"):
+//   lu:<login>   { u, x? }   the owner of a login; x is the login's expiry when WHOOP access was withdrawn.
+//                            A login that is used again gets a new expiry, so it counts again by itself.
+//   dw:<phone>   { k, u }    older notes of the same thing, one per phone; used to fill in lu: for past logins
+import { hashKey, API } from './whoop-token.mjs';
+
+const DAY = 864e5, TOKEN_LIFE = 3480e3; // a login's expiry is saved as "now + 3,600 s - 120 s" each time it is used
+export const sha = async (s) => (await hashKey(s)).slice(0, 24);
+export const lastUse = (tok) => (tok.exp || 0) - TOKEN_LIFE;
+export const loginOf = (tokKey) => tokKey.replace(/^tok:/, '').slice(0, 16);
+export const keysOf = async (store, prefix) => { const r = await store.list({ prefix }); return (r && r.blobs ? r.blobs : []).map((b) => b.key); };
+const isMember = (u) => typeof u === 'string' && /^[a-f0-9]{24}$/.test(u); // older notes can hold a login id ("c…") instead of a member
+export async function getAll(store, keys) {
+  const out = [];
+  for (let i = 0; i < keys.length; i += 25) out.push(...await Promise.all(keys.slice(i, i + 25).map((k) => store.get(k, { type: 'json' }).catch(() => null))));
+  return out;
+}
+
+export const dayOf = (t) => new Date(t).toISOString().slice(0, 10);
+// One marker per phone (d) or member (w) per day, and the first day each was seen.
+export async function mark(store, kind, id, day) {
+  const k = (kind === 'd' ? 'a:' : 'wa:') + day + ':' + id;
+  if (await store.get(k)) return;
+  await store.setJSON(k, 1);
+  const first = (kind === 'd' ? 'd:' : 'w:') + id;
+  if (!(await store.get(first))) {
+    await store.setJSON(first, { f: day });
+    if (kind === 'd' && !(await store.get('start'))) await store.setJSON('start', { day });
+  }
+}
+
+// The member behind a fresh access token, or null when WHOOP doesn't say.
+export async function askOwner(accessToken) {
+  try {
+    const r = await fetch(API + '/v2/user/profile/basic', { headers: { Authorization: 'Bearer ' + accessToken, 'User-Agent': 'IRON/1.0' }, signal: AbortSignal.timeout(3000) });
+    const j = r.ok ? await r.json() : null;
+    return j && j.user_id != null ? await sha('iron-whoop|' + j.user_id) : null;
+  } catch { return null; }
+}
+export const noteOwner = (usage, login, u) => usage.setJSON('lu:' + login, { u });
+
+// The owner of the login a phone is using now. Asks WHOOP once per login, and only while its access token is fresh.
+export async function ownerOf(whoop, usage, whoopKey, phone) {
+  const id = 'tok:' + (await hashKey(whoopKey)), tok = await whoop.get(id, { type: 'json' });
+  if (!tok) return null;
+  const known = await usage.get('lu:' + loginOf(id), { type: 'json' });
+  if (known && isMember(known.u)) return known.u;
+  const older = phone && (await usage.get('dw:' + phone, { type: 'json' }));
+  if (older && older.k === loginOf(id) && isMember(older.u)) { await noteOwner(usage, loginOf(id), older.u); return older.u; }
+  if (!tok.at || !(Date.now() < tok.exp)) return null; // try again on another day
+  const u = await askOwner(tok.at);
+  if (u) await noteOwner(usage, loginOf(id), u);
+  return u;
+}
+
+// After a member disconnects, WHOOP withdraws IRON's access for them, so their logins on other phones stop working too.
+export async function endMember(whoop, usage, login, u) {
+  if (!isMember(u)) return;
+  const keys = await keysOf(whoop, 'tok:'), notes = await getAll(usage, keys.map((k) => 'lu:' + loginOf(k)));
+  for (let i = 0; i < keys.length; i++) if (notes[i] && notes[i].u === u && loginOf(keys[i]) !== login) {
+    const tok = await whoop.get(keys[i], { type: 'json' });
+    if (tok) await usage.setJSON('lu:' + loginOf(keys[i]), { u, x: tok.exp || 0 });
+  }
+}
+
+// Members connected now, each counted once however many logins they have.
+//   members   people with at least one working login
+//   week, idle   of those, how many used WHOOP in IRON in the last 7 days, and how many not for 30 days
+//   logins    their working logins (website, iPhone app, older ones)
+//   leaving   disconnects that WHOOP still has to be told about
+//   ended     logins that stopped working when their owner disconnected
+//   unknown   logins whose owner isn't known yet; unknownWeek of them were used in the last 7 days; unknownLast is the newest use
+export async function census(whoop, usage, now = Date.now()) {
+  const keys = await keysOf(whoop, 'tok:'), toks = await getAll(whoop, keys), notes = await getAll(usage, keys.map((k) => 'lu:' + loginOf(k)));
+  let older = null, asked = 0;
+  const last = new Map(), out = { members: 0, week: 0, idle: 0, logins: 0, ended: 0, unknown: 0, unknownWeek: 0, unknownLast: null };
+  for (let i = 0; i < keys.length; i++) {
+    const tok = toks[i], login = loginOf(keys[i]); let note = notes[i];
+    if (!tok) continue; // disconnected while this was counting
+    if (!note || !isMember(note.u)) {
+      if (!older) older = new Map((await getAll(usage, await keysOf(usage, 'dw:'))).filter((d) => d && isMember(d.u)).map((d) => [d.k, d.u]));
+      let u = older.get(login) || null;
+      if (!u && tok.at && now < tok.exp && asked++ < 10) u = await askOwner(tok.at);
+      note = u ? { u } : null;
+      if (u) await noteOwner(usage, login, u).catch(() => {});
+    }
+    const used = Math.min(now, lastUse(tok));
+    if (!note) { out.unknown++; if (now - used < 7 * DAY) out.unknownWeek++; if (tok.exp && used > (out.unknownLast || 0)) out.unknownLast = used; continue; }
+    if (note.x != null && note.x === (tok.exp || 0)) { out.ended++; continue; }
+    out.logins++; last.set(note.u, Math.max(last.get(note.u) || 0, used));
+  }
+  out.members = last.size; out.leaving = (await keysOf(whoop, 'bye:')).length;
+  for (const t of last.values()) { if (now - t < 7 * DAY) out.week++; if (now - t >= 30 * DAY) out.idle++; }
+  return out;
+}

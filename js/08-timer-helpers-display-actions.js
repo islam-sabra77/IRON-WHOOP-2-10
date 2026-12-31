@@ -186,7 +186,7 @@ document.addEventListener('click',ev=>{
   case'wrange':UI.wrange=+el.dataset.v;renderWhoop();break;
   case'wdemo':UI.wdemo=!UI.wdemo;UI.wday=null;rerender();break;
   case'wconnect':S.whoop.pending=Date.now();save();if(NATIVE){nSignIn('/api/whoop-login?k='+wKey()).then(q=>{if(!q||q.get('whoop')!=='connected'){S.whoop.pending=0;save();if(q)toast(LA('WHOOP connection failed. Try again.','تعذّر ربط WHOOP. حاول مجددًا.'));return}S.whoop.last=0;whoopSync(true)});break}location.href='/api/whoop-login?k='+wKey();break;
-  case'wdisconnect':(async()=>{try{await fetch('/api/whoop-logout',{method:'POST',headers:{'x-iron-key':S.whoop.key||''}})}catch(e){}S.whoop.connected=false;S.whoop.key='';save();closeSheet();rerender();toast('WHOOP disconnected')})();break;
+  case'wdisconnect':(async()=>{const told=await whoopLeave(S.whoop.key);S.whoop.connected=false;S.whoop.key='';save();closeSheet();rerender();toast(told?LA('WHOOP disconnected on all your devices','تم فصل WHOOP على كل أجهزتك'):LA('WHOOP disconnected here. IRON finishes it when you’re online.','تم فصل WHOOP هنا، ويُكمل IRON الباقي عند اتصالك بالإنترنت.'))})();break;
   case'wauto':S.whoop.auto=!S.whoop.auto;save();rerender();settingsSheet();break;
   case'mob':{const on=!isChk(d,k);setChk(d,k,on);markStart(d);save();delete UI.exo[k];if(!checkComplete(d))rerender();break}
   case'mtimer':moveTimer(d,k);break;
