@@ -97,7 +97,7 @@ final class IronHealthTest: IronPhoneTest {
                     picture("health-page")
                     press(app, ["UIA.Health.DontAllow.Button", "UIA.Health.Cancel.Button"], ["Don’t Allow", "Don't Allow", "عدم السماح"])
                 } else {
-                    press(app, ["UIA.Health.AuthSheet.AllCategoryButton"], ["Turn On All"], gone: false)
+                    turnOnAll(app)
                     picture(name + "-page")
                     press(app, ["UIA.Health.Allow.Button"], ["Allow"])
                 }
@@ -122,10 +122,19 @@ final class IronHealthTest: IronPhoneTest {
         return nil
     }
 
-    private func press(_ app: XCUIApplication, _ ids: [String], _ labels: [String], gone: Bool = true) {
+    /// a tap while Apple's page is still opening does nothing, so go on until Allow can be tapped
+    private func turnOnAll(_ app: XCUIApplication) {
+        for _ in 0..<5 {
+            guard let all = find(app, ["UIA.Health.AuthSheet.AllCategoryButton"], ["Turn On All"]) else { break }
+            all.tap()
+            if find(app, ["UIA.Health.Allow.Button"], ["Allow"])?.wait(for: \.isEnabled, toEqual: true, timeout: 12) == true { return }
+        }
+        XCTFail("Allow can be tapped once everything is on")
+    }
+
+    private func press(_ app: XCUIApplication, _ ids: [String], _ labels: [String]) {
         guard let it = find(app, ids, labels) else { return XCTFail("\(labels.first ?? ids[0]) is on Apple's page") }
         it.tap()
-        if !gone { return Thread.sleep(forTimeInterval: 1.5) }
         for _ in 0..<5 {
             if it.waitForNonExistence(timeout: 10) { return }
             if it.exists && it.isHittable { it.tap() }
