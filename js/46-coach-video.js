@@ -21,7 +21,8 @@ const cvEx = (v) => (E[v.ex] ? trText(E[v.ex].n) : LA('Movement', 'حركة'));
 const cvTime = (s) => Math.floor(s / 60) + ':' + pad(Math.floor(s % 60));
 const cvPic = (v) => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v.th || '') ? v.th : '');
 async function cvApi(method, L, qs, body) {
-  const r = await fetch('/api/coachvideo?id=' + L.id + (qs || ''), { method, headers: { 'Content-Type': 'application/json', 'x-cl-tok': L.tok }, body: body ? JSON.stringify(body) : undefined }), j = await r.json().catch(() => ({}));
+  const me = typeof acct === 'function' && acct(), h = { 'Content-Type': 'application/json', 'x-cl-tok': L.tok }; if (me && me.token) h['x-iron-session'] = me.token;
+  const r = await fetch('/api/coachvideo?id=' + L.id + (qs || ''), { method, headers: h, body: body ? JSON.stringify(body) : undefined }), j = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(j.error || 'http ' + r.status); e.status = r.status; throw e; } return j;
 }
 
@@ -94,7 +95,7 @@ function cvNewSheet(ex) {
   <div class="btnrow even"><button class="cta" data-a="cvrec">${IC.cam}<span data-raw>${esc(LA('Record', 'سجّل'))}</span></button><button class="cta ghost" data-a="cvpick" data-raw>${esc(LA('Choose', 'اختر'))}</button></div><p class="muted u-fs-13 u-ta-center u-m-8-0-0" data-raw>${esc(LA('Up to 60 seconds', 'حتى 60 ثانية'))}</p>`);
 }
 function cvAsk(rec) { const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*'; if (rec) i.setAttribute('capture', 'environment'); i.className = 'hide'; document.body.append(i); i.addEventListener('change', () => { const f = i.files && i.files[0]; i.remove(); if (f) cvGo(f); }); i.addEventListener('cancel', () => i.remove()); i.click(); }
-const CV_ERR = () => ({ phone: LA('This phone can’t prepare videos. Update it and try again.', 'لا يستطيع هذا الهاتف تجهيز الفيديو. حدّثه وحاول مجددًا.'), read: LA('This video couldn’t be opened. Try another one.', 'تعذر فتح هذا الفيديو. جرّب غيره.'), slow: LA('This video couldn’t be opened. Try another one.', 'تعذر فتح هذا الفيديو. جرّب غيره.'), paused: LA('It stopped because IRON was closed. Try again.', 'توقف لأن IRON أُغلق. حاول مجددًا.'), full: LA('Storage for your videos is full. Delete some first.', 'مساحة فيديوهاتك ممتلئة. احذف بعضها أولًا.'), month: LA('Videos are full for this month. Try again next month.', 'اكتملت سعة الفيديو لهذا الشهر. حاول الشهر القادم.'), too_large: LA('This video is too big. Try a shorter one.', 'هذا الفيديو كبير جدًا. جرّب مقطعًا أقصر.') });
+const CV_ERR = () => ({ locked: LA('Sending videos isn’t available right now.', 'إرسال الفيديوهات غير متاح الآن.'), phone: LA('This phone can’t prepare videos. Update it and try again.', 'لا يستطيع هذا الهاتف تجهيز الفيديو. حدّثه وحاول مجددًا.'), read: LA('This video couldn’t be opened. Try another one.', 'تعذر فتح هذا الفيديو. جرّب غيره.'), slow: LA('This video couldn’t be opened. Try another one.', 'تعذر فتح هذا الفيديو. جرّب غيره.'), paused: LA('It stopped because IRON was closed. Try again.', 'توقف لأن IRON أُغلق. حاول مجددًا.'), full: LA('Storage for your videos is full. Delete some first.', 'مساحة فيديوهاتك ممتلئة. احذف بعضها أولًا.'), month: LA('Videos are full for this month. Try again next month.', 'اكتملت سعة الفيديو لهذا الشهر. حاول الشهر القادم.'), too_large: LA('This video is too big. Try a shorter one.', 'هذا الفيديو كبير جدًا. جرّب مقطعًا أقصر.') });
 /* ---------- the waiting line: the client carries on training while videos are made ready and sent, one at a time.
    A copy waits in the phone's own storage, so closing IRON halfway doesn't lose a recording ---------- */
 const CVQ = { l: [], busy: 0, boot: 0 };
@@ -123,7 +124,7 @@ async function cvRun() {
     const m = e.message; if (stop() || m === 'stopped') await cvForget(q);
     /* the camera or another app was in front, or the connection dropped: it goes again by itself */
     else if ((m === 'paused' || m === 'slow' || !CV_ERR()[m]) && ++q.n < 4) { q.st = 'wait'; q.p = 0; await new Promise((r) => setTimeout(r, m === 'paused' ? 500 : 3000 * q.n)); }
-    else { q.st = 'err'; q.err = CV_ERR()[m] || LA('Couldn’t send it. Check your connection.', 'تعذر الإرسال. تحقق من الاتصال.'); if (m === 'month') { L.vfull = cvMonth(); save(); cmPush(true).catch(() => {}); } }
+    else { q.st = 'err'; q.err = CV_ERR()[m] || LA('Couldn’t send it. Check your connection.', 'تعذر الإرسال. تحقق من الاتصال.'); if (m === 'locked') { L.video = 'off'; save(); } if (m === 'month') { L.vfull = cvMonth(); save(); cmPush(true).catch(() => {}); } }
   }
   CVQ.busy = 0; cvPill(); cvQDraw(); if (CVQ.l.some((x) => x.st === 'wait')) cvRun();
 }

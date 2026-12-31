@@ -167,6 +167,8 @@ test('a month of a video per move fits, and both sides hear when storage is full
   const size = await client.evaluate(async () => { const th = 'data:image/jpeg;base64,' + 'A'.repeat(8900), L = S.coachLink, ex = Object.keys(E); L.vids = cvPics(Array.from({ length: 150 }, (_, i) => ({ id: i.toString(16).padStart(24, '0'), n: 2, ex: ex[i % 40], note: 'Is this deep enough on the last rep?', at: Date.now() - Math.floor(i / 7) * 1.4 * 864e5 - (i % 7) * 6e4, s: 30, th }))); L.vfull = cvMonth(); save(); await cmPush(true); return JSON.stringify(cmClientData()).length; });
   expect(size).toBeLessThan(200_000);
   await client.evaluate(() => cpOpen('me')); await expect(client.locator('#view')).toContainText('Videos are full for this month');
+  // switched off for this client later: nothing new, but what was sent stays in view
+  await client.evaluate(() => { S.coachLink.video = 'off'; cpDraw(); }); await expect(client.locator('#view [data-a="cvnew"]')).toHaveCount(0); await expect(client.locator('.cxvid').first()).toBeVisible(); await client.evaluate(() => { S.coachLink.video = 'on'; });
   await coach.evaluate(async () => { await cmRefresh(true); cpOpen('clients', { v: 'client', id: cmClients()[0].id }); }); await expect(coach.locator('#view')).toContainText('can’t send videos until'); await expect(coach.locator('.cxhero')).toContainText('Omar sent 150 videos');
   expect(await coach.locator('.cxday').count()).toBeGreaterThan(15); await coach.locator('.cxday summary').first().click(); await expect(coach.locator('.cxday[open] .cxvid').first()).toBeVisible();
   // one switch asks for every move in a session

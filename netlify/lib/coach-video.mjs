@@ -7,9 +7,26 @@
 // Records: v:<link>:<video> = { n, b, at, done }, pieces c:<link>:<video>:<i>, sends not finished yet u:<link>:<video>, and
 // the bytes sent in a month m:<yyyy-mm>. A video's name starts with the second it was made, so the daily clean-up can tell
 // its age without opening each record: with a video for every move there are about 90 a month for each client.
+import { who, status } from './allowance.mjs';
 export const LIMITS = { pieces: 14, piece: 3 * 1024 * 1024 + 28, perLink: 150, days: 30, urlSecs: 900 };
 export const videoMode = (env = process.env) => (env.R2_ACCOUNT_ID && env.R2_BUCKET && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY ? 'r2' : env.COACH_VIDEO === 'on' ? 'blobs' : 'off');
 export const monthCap = (env = process.env) => (+env.COACH_VIDEO_GB || (videoMode(env) === 'r2' ? 8 : 5)) * 1e9;
+
+// The owner's switch on the reports page, record cfg in the coachvideo store: { who, gb }.
+//   who  'free': everyone. 'coach' or 'client': only when that side is on the paid plan. It stops new videos only;
+//        what was already sent can be watched, answered and deleted until its 30 days are over.
+//   gb   the month's ceiling, 0 for the default above
+export const WHO = ['free', 'coach', 'client'];
+export async function videoCfg(store) { const c = (await store.get('cfg', { type: 'json' }).catch(() => null)) || {}; return { who: WHO.includes(c.who) ? c.who : 'free', gb: +c.gb > 0 ? +c.gb : 0 }; }
+export const capOf = (cfg) => (cfg.gb ? cfg.gb * 1e9 : monthCap());
+// May this link send new videos? When only one side needs the paid plan, the server learns whether they have it from
+// their own signed-in request, and keeps just yes or no beside the link (p:<link>), never which account it was.
+export async function maySend(getStore, req, link, side, cfg) {
+  if (cfg.who === 'free') return true;
+  const st = getStore('coachlink'), key = 'p:' + link, had = await st.get(key, { type: 'json' }).catch(() => null); if (side !== cfg.who) return had === 1;
+  const w = await who(getStore, req), paid = !!w && w.kind === 'account' && (await status(getStore('aiuse'), w)).plan === 'paid' ? 1 : 0;
+  if (paid !== had) await st.setJSON(key, paid); return !!paid;
+}
 
 const enc = new TextEncoder(), hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
 const sha = async (s) => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));

@@ -644,6 +644,7 @@ test('AI allowance: guests, free and paid accounts each get their monthly uses, 
   assert.equal((await me(g, tok)).limit, 80);
   assert.equal((await adm('POST', { action: 'brake', cap: 1234 })).status, 200);
   assert.equal((await (await adm('GET')).json()).brake.cap, 1234);
+  assert.equal((await adm('POST', { action: 'video', who: 'coach', gb: 50 })).status, 200); { const v = (await (await adm('GET')).json()).video; assert.deepEqual([v.who, v.gb, v.cap], ['coach', 50, 50]); } assert.equal((await adm('POST', { action: 'video', who: 'x' })).status, 400); assert.equal((await adm('POST', { action: 'video', who: 'free' })).status, 200);
   assert.equal((await adm('POST', { action: 'brake', cap: 0 })).status, 200);
   assert.equal((await (await adm('GET')).json()).brake.cap, 3000);
   assert.equal((await (await adm('GET', null, 'owner-key', '?month=2020-01')).json()).users.length, 0);
@@ -710,9 +711,20 @@ test('coach videos: encrypted pieces, only for the two people on the link, withi
   assert.ok((await (await link('GET', `id=${id}`, client)).json()).replyAt > 0);
   // the monthly ceiling
   process.env.COACH_VIDEO_GB = '0.0000001'; assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 429); delete process.env.COACH_VIDEO_GB;
+  // the owner's switch: free for everyone, or only when one side is on the paid plan. Sent videos stay either way
+  const crypto = await import('node:crypto'), cfg = (o) => globalThis.__ironStore('coachvideo').setJSON('cfg', o), sess = async (name, plan) => { const t = crypto.randomBytes(32).toString('hex'), hh = crypto.createHash('sha256').update(t).digest('hex'), A = globalThis.__ironStore('accounts'); await A.setJSON('sess:' + hh, { u: name, exp: Date.now() + 9e6 }); await A.setJSON('acct:' + name, { u: name, name, verified: 1, sess: [hh] }); await globalThis.__ironStore('aiuse').setJSON('o:u:' + name, { plan }); return t; };
+  const as = (fn, path_, method, tok, s, body) => fn(new Request('http://x' + path_, { method, headers: { 'x-cl-tok': tok, ...(s ? { 'x-iron-session': s } : {}) }, body: body && JSON.stringify(body) })), can = async (tok, s) => (await (await as(cl, `/api/coachlink?id=${id}`, 'GET', tok, s)).json()).video === 'on', start = async (s) => (await as(cv, `/api/coachvideo?id=${id}`, 'POST', client, s, { op: 'start', sizes: [100] })).status;
+  const pay = await sess('vcoach', 'paid'), free = await sess('vclient', 'free');
+  await cfg({ who: 'coach' }); assert.equal(await can(client, free), false, 'not known to be paid yet'); assert.equal(await start(free), 403);
+  assert.equal((await vid('GET', q, coach)).status, 200, 'what was sent can still be watched');
+  assert.equal(await can(coach, pay), true); assert.equal(await can(client, free), true); assert.equal(await start(free), 200);
+  await globalThis.__ironStore('aiuse').setJSON('o:u:vcoach', { plan: 'free' }); assert.equal(await can(coach, pay), false); assert.equal(await start(free), 403);
+  await cfg({ who: 'client' }); assert.equal(await start(free), 403); assert.equal(await start(pay), 403); await globalThis.__ironStore('aiuse').setJSON('o:u:vclient', { plan: 'paid' }); assert.equal(await start(free), 200);
+  assert.ok(!JSON.stringify(await globalThis.__ironStore('coachlink').get('l:' + id, { type: 'json' })).includes('vcoach'), 'the link never says whose it is');
+  await cfg({ who: 'free', gb: 0.0000001 }); assert.equal(await start(), 429, 'the month\u2019s ceiling from the reports page'); await cfg({ who: 'free', gb: 0 });
   // a month of one video per move fits, and no more than 150 at a time
   process.env.IRON_NO_LIMITS = '1';
-  for (let i = 0; i < 149; i++) assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 200);
+  for (let i = 0; i < 147; i++) assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 200);
   assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 409); delete process.env.IRON_NO_LIMITS;
   // ending the link deletes them all
   assert.equal((await link('DELETE', `id=${id}`, client)).status, 200);

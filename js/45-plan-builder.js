@@ -229,9 +229,11 @@ function bxExHTML(t, x, part, bi, ii, lab, last) {
     <div class="bxnum one" data-raw><span>${esc(LA('Tempo', 'الإيقاع'))}</span><div><label><input inputmode="text" autocomplete="off" autocapitalize="off" data-in="bx" data-f="p.t" maxlength="9" value="${esc(n.t || '')}" placeholder="3-1-1-0" aria-label="${esc(LA('Tempo', 'الإيقاع'))}"></label></div></div></div>
     ${load ? `<div class="cxswitch" data-raw>${[['', LA('Weight in ', 'الوزن بـ ') + unitW()], ['1', LA('% of best lift', '% من أفضل رفعة')]].map(([v, l]) => `<button class="${!!v === !!(UI.cm.pc || n.pc) ? 'on' : ''}" data-a="bxpc" data-v="${v}">${esc(l)}</button>`).join('')}</div>` : ''}
     <input type="text" class="u-mt-12" data-in="bx" data-f="p.n" maxlength="240" value="${esc(n.n || '')}" placeholder="${esc(LA('Coaching note', 'ملاحظة تدريبية'))}" aria-label="${esc(LA('Coaching note', 'ملاحظة تدريبية'))}">
-    ${tgl(esc(LA('Ask for a video', 'اطلب فيديو')), n.v, 'data-a="bxtog" data-f="p.v"')}
+    ${bxVidOn() || n.v ? tgl(esc(LA('Ask for a video', 'اطلب فيديو')), n.v, 'data-a="bxtog" data-f="p.v"') : ''}
     <div class="tools even">${b('bxmove', '↑', `data-v="-1" aria-label="${esc(LA('Move up', 'لأعلى'))}"`, part === 's' ? !bi && !ii : !ii)}${b('bxmove', '↓', `data-v="1" aria-label="${esc(LA('Move down', 'لأسفل'))}"`, last)}${part === 's' ? b('bxlink', esc(ii ? LA('Split', 'افصل') : LA('Superset', 'مزدوجة')), '', !ii && last) : ''}${b('bxpick', esc(LA('Replace', 'استبدل')), `data-v="rep" data-p="${part}"`)}${b('bxdel', '✕', `aria-label="${esc(LA('Remove', 'احذف'))}"`)}</div></div>` : ''}</article>`;
 }
+/* asking makes sense only where this client can send one */
+const bxVidOn = () => cvOn(cmById(UI.cm.cid));
 const bxMoves = (t) => [...bxFlat(t).map((o) => o.x), ...(t.core || [])], bxVidAll = (t) => bxMoves(t).every((x) => bxNums(x).v);
 function bxSessHTML() {
   const p = UI.cm.pkg, k = cpAt().k, t = p.plan.tpls[k]; if (!t) return '';
@@ -240,7 +242,7 @@ function bxSessHTML() {
   <div class="card"><div class="bxtwo"><div class="bxsel" data-raw><span>${esc(LA('Name', 'الاسم'))}</span><input type="text" data-in="bx" data-f="t.n" maxlength="40" value="${esc(t.n)}" aria-label="${esc(LA('Session name', 'اسم الجلسة'))}"></div><div class="bxsel" data-raw><span>${esc(LA('Focus', 'التركيز'))}</span><input type="text" data-in="bx" data-f="t.f" maxlength="80" value="${esc(t.f)}" placeholder="${esc(LA('Chest and back', 'الصدر والظهر'))}" aria-label="${esc(LA('Focus', 'التركيز'))}"></div></div>
     <div class="u-mt-12">${bxChips('t.k', BX_KINDS.map((x) => [x[0], LA(x[1], x[2])]), t.k)}</div></div>
   <div class="card"><h4 class="disp" data-raw>${esc(LA('Exercises', 'التمارين'))}</h4>${t.blocks.map((b, bi) => { const L0 = String.fromCharCode(65 + bi); return b.i.length ? `<div class="${b.i.length > 1 ? 'bxss' : ''}" style="--c:${KCOLOR(t.k)}">${b.i.map((x, ii) => bxExHTML(t, x, 's', bi, ii, L0 + (b.i.length > 1 ? ii + 1 : ''), bi === t.blocks.length - 1 && ii === b.i.length - 1)).join('')}</div>` : ''; }).join('')}
-    <button class="cta ${fl.length ? 'ghost' : ''}" data-a="bxpick" data-v="add" data-p="s">${IC.plus}<span data-raw>${esc(LA('Add exercises', 'أضف تمارين'))}</span></button>${fl.length > 1 ? tgl(esc(LA('Ask for a video of every move', 'اطلب فيديو لكل حركة')), bxVidAll(t), 'data-a="bxvall"') : ''}</div>
+    <button class="cta ${fl.length ? 'ghost' : ''}" data-a="bxpick" data-v="add" data-p="s">${IC.plus}<span data-raw>${esc(LA('Add exercises', 'أضف تمارين'))}</span></button>${fl.length > 1 && bxVidOn() ? tgl(esc(LA('Ask for a video of every move', 'اطلب فيديو لكل حركة')), bxVidAll(t), 'data-a="bxvall"') : ''}</div>
   <div class="card"><h4 class="disp" data-raw>${esc(LA('Core', 'الجذع'))}</h4>${core.map((x, i) => bxExHTML(t, x, 'c', 0, i, String(i + 1), i === core.length - 1)).join('')}
     ${core.length < 4 ? `<button class="cta ghost" data-a="bxpick" data-v="add" data-p="c">${IC.plus}<span data-raw>${esc(LA('Add core', 'أضف تمارين الجذع'))}</span></button>` : ''}</div>
   <div class="card"><h4 class="disp" data-raw>${esc(LA('Cardio', 'الكارديو'))}</h4>${bxChips('c.z', [['none', LA('None', 'بدون')], ['z2', LA('Easy', 'سهل')], ['int', LA('Intervals', 'فترات')]], mode)}

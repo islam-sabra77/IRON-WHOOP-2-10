@@ -130,6 +130,7 @@
       ['guest', 'free', 'paid'].map((p) => '<label>' + PLAN[p] + '<input type="number" min="0" name="' + p + '" value="' + esc(a.tiers[p]) + '"></label>').join('') + '<button type="submit">Save</button></form>' +
       '<div class="row-h">Monthly brake for everyone</div><p class="note">The most AI calls the whole app makes in a month, whatever anyone has left. ' + esc(num(b.used)) + ' of ' + esc(num(b.cap)) + ' used this month.' + (b.set ? '' : ' Now the default from AI_MONTHLY_CAP.') + '</p>' +
       '<form class="ctl" id="ai-brake"><label>AI calls a month<input type="number" min="0" class="wide" name="cap" value="' + esc(b.set || '') + '" placeholder="' + esc(b.env) + '"></label><button type="submit">Save</button></form>' +
+      (a.video ? '<div class="row-h">Client videos</div><p class="note">' + (a.video.on ? esc(a.video.used) + ' of ' + esc(a.video.cap) + ' GB sent this month.' : 'Storage isn\u2019t set up yet, so nobody sees videos.') + ' Paid only stops new videos; sent ones stay until their 30 days are over.</p><form class="ctl" id="ai-video"><label>Who can send<select name="who" class="wide">' + [['free', 'Everyone, free'], ['coach', 'If the coach is on Paid'], ['client', 'If the client is on Paid']].map((x) => '<option value="' + x[0] + '"' + (a.video.who === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></label><label>GB a month<input type="number" min="0" class="wide" name="gb" value="' + esc(a.video.gb || '') + '" placeholder="' + esc(a.video.env) + '"></label><button type="submit">Save</button></form>' : '') +
       '<div class="row-h">Change one account</div><form class="ctl" id="ai-find"><label>Username<input class="wide" name="username" autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>Plan<select name="plan" class="wide"><option value="">No change</option><option value="free">Free</option><option value="paid">Paid</option></select></label><label>Extra this month<input type="number" min="0" name="extra"></label><button type="submit">Save</button></form>' +
       '<div class="row-h">People this month</div>' +
       (a.users.length ? '<div class="ai-wrap"><table class="ai-t"><thead><tr><th>Person</th><th>Plan</th><th>Uses</th><th>Cost</th><th>Last used</th><th>Extra</th><th>Own limit</th><th></th></tr></thead><tbody>' + a.users.map(aiRow).join('') + '</tbody></table></div>' + (a.more ? '<p class="note">' + esc(a.more) + ' more people are not shown.</p>' : '') : '<p class="note">Nobody has used AI this month yet.</p>') +
@@ -158,6 +159,7 @@
     let body = null;
     if (f.id === 'ai-tiers') body = { action: 'tiers', guest: +v('guest'), free: +v('free'), paid: +v('paid') };
     if (f.id === 'ai-brake') body = { action: 'brake', cap: v('cap') === '' ? 0 : +v('cap') };
+    if (f.id === 'ai-video') body = { action: 'video', who: v('who'), gb: v('gb') === '' ? 0 : +v('gb') };
     if (f.id === 'ai-find') { if (!v('username').trim()) return; body = { action: 'user', username: v('username').trim() }; if (v('plan')) body.plan = v('plan'); if (v('extra') !== '') body.extra = +v('extra'); }
     if (!body) return;
     aiMsg('Saving…');

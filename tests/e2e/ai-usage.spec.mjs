@@ -85,7 +85,7 @@ test('reports page: AI usage per person, and the owner changes plans, extras and
   await page.route('**/api/usage*', (r) => r.fulfill({ status: 404, body: '' }));
   await page.route('**/api/ai-usage*', (r) => {
     if (r.request().method() === 'POST') { const b = JSON.parse(r.request().postData()); posts.push(b); if (b.action === 'tiers') tiers = { guest: b.guest, free: b.free, paid: b.paid }; return r.fulfill({ json: { ok: true } }); }
-    return r.fulfill({ json: { month, tiers, brake: { cap: 3000, used: 412, set: 0, env: 3000 }, totals: { people: 2, uses: 13, usd: 0.5, atLimit: 1, byPlan: { guest: 1, free: 1, paid: 0 } }, shared: { usd: 0.01, by: { translate: 3 } },
+    return r.fulfill({ json: { month, tiers, video: { on: true, who: 'free', gb: 0, cap: 8, env: 8, used: 1.25 }, brake: { cap: 3000, used: 412, set: 0, env: 3000 }, totals: { people: 2, uses: 13, usd: 0.5, atLimit: 1, byPlan: { guest: 1, free: 1, paid: 0 } }, shared: { usd: 0.01, by: { translate: 3 } },
       users: [{ id: 'u:sara', label: 'Sara', kind: 'account', plan: 'free', used: 10, limit: 10, usd: 0.42, by: { ask: 8, plan: 1 }, last: Date.now(), extra: 0, custom: false },
         { id: 'd:0123456789abcdef01234567', label: 'Guest phone 012345', kind: 'guest', plan: 'guest', used: 3, limit: 3, usd: 0.08, by: { meal: 3 }, last: Date.now(), extra: 0, custom: false }], more: 0 } });
   });
@@ -115,6 +115,9 @@ test('reports page: AI usage per person, and the owner changes plans, extras and
   await ai.locator('#ai-brake button').click();
   await expect.poll(() => posts.length).toBe(3);
   expect(posts[2]).toEqual({ action: 'brake', cap: 5000 });
+  await expect(ai).toContainText('1.25 of 8 GB sent this month');
+  await ai.locator('#ai-video [name="who"]').selectOption('coach'); await ai.locator('#ai-video [name="gb"]').fill('50'); await ai.locator('#ai-video button').click();
+  await expect.poll(() => posts.length).toBe(4); expect(posts[3]).toEqual({ action: 'video', who: 'coach', gb: 50 });
 });
 
 test('AI is Coming soon for free accounts: visible, explained, and never called', async ({ page }) => {
