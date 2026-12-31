@@ -105,7 +105,12 @@ export async function pull(session, path, { start, end, maxPages = 6, limit = 25
     if (end) u.searchParams.set('end', end);
     if (next) u.searchParams.set('nextToken', next);
     const r = await authedFetch(session, u);
-    if (!r.ok) { const e = new WhoopTempError(path + ' -> HTTP ' + r.status); e.status = r.status; throw e; }
+    if (!r.ok) {
+      const e = new WhoopTempError(path + ' -> HTTP ' + r.status); e.status = r.status;
+      // X-RateLimit-Reset: the seconds until WHOOP answers again
+      if (r.status === 429) e.retryAfter = Math.ceil(Number(r.headers.get('x-ratelimit-reset') || r.headers.get('retry-after'))) || 60;
+      throw e;
+    }
     const j = await r.json();
     for (const x of j.records || []) out.push(x);
     next = j.next_token; pages++;
