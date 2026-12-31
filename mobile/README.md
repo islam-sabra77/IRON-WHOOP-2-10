@@ -16,7 +16,7 @@ IRON's own screens (`index.html`, `js/`, `css/`) run inside the app, not a websi
 
 Read in Apple's documentation, December 31, 2026.
 
-- iOS draws it again by itself once, at its "stale date". That is the end of the phase that is on: a rest then turns into what comes next. With three or more phases (intervals) it counts the time left in total from there, and each phase still has its alert. More than that needs a push from a server.
+- While IRON sleeps nothing can change the view, except iOS drawing it once more after its "stale date": measured by others and in our runs up to about two minutes late. So the view only holds what stays true by itself: at the end of a rest it reads 0:00 with the next set beside it, and turns into "Your turn." when iOS gets to it. Intervals count the total time left, with an alert for each phase. Changing at the exact second needs a push from a server.
 - It starts only from IRON on screen or from one of its buttons, stays up to 8 hours, and then up to 4 more on the lock screen.
 - Its buttons need iOS 17, and on a locked phone they wait for Face ID.
 - One sound per rest: IRON's own on an alert (`make-sound.py`), or Apple's alarm on iOS 26 and later (rings in Silent mode and Focus until it is stopped), or none.

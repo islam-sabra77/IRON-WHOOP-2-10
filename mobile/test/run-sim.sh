@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds IRON for the simulator and uses it on a simulated iPhone, the same way on GitHub and on Codemagic.
-# Usage: run-sim.sh build | use | widgets   (needs "npm install" at the root and "npm ci && npm run sync" in mobile first)
+# Usage: run-sim.sh build | use | widgets [PART]   (needs "npm install" at the root and "npm ci && npm run sync" in mobile first)
 set -o pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); cd "$ROOT/mobile/ios/App" || exit 1
 if [ "$1" = build ]; then
@@ -14,8 +14,10 @@ if [ "$1" = build ]; then
 fi
 # "use" is IRON itself; "widgets" is the live timer and the widgets, outside IRON
 SCRIPT=sim.js; ONLY=-skip-testing:IronUITests/IronWidgetTests; LEAST=41
-if [ "$1" = widgets ]; then SCRIPT=widgets.js; ONLY=-only-testing:IronUITests/IronWidgetTests; LEAST=12; fi
+if [ "$1" = widgets ]; then SCRIPT=widgets.js; ONLY=-only-testing:IronUITests/IronWidgetTests; LEAST=3; fi
 export TEST_RUNNER_IRON_API=http://localhost:8790 TEST_RUNNER_IRON_TEST_SCRIPT="$ROOT/mobile/test/$SCRIPT" LEAST
+# "widgets timer", "widgets more" or "widgets widgets" is one part of it, so that several Macs can share the work
+if [ -n "$2" ]; then { echo "window.IRON_PART='$2';"; cat "$ROOT/mobile/test/$SCRIPT"; } > /tmp/part.js; export TEST_RUNNER_IRON_TEST_SCRIPT=/tmp/part.js; fi
 SIM=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const l=Object.keys(d).filter(k=>/iOS/.test(k)).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).flatMap(k=>d[k]).filter(x=>/^iPhone \d+$/.test(x.name));console.log(l.at(-1).udid)')
 xcrun simctl boot "$SIM" || true; xcrun simctl bootstatus "$SIM" -b
 # A slow Mac sometimes can't start Apple's test tool. Only then, start over with a fresh app and server.
@@ -30,7 +32,7 @@ for try in 1 2 3; do
   [ "$try" = 3 ] && break
   echo "The Mac's test tool gave up (try $try)"; grep -v '^ok' /tmp/server.log || true; kill "$SERVER" "$PICTURES" || true; sleep 2
 done
-if [ "$SCRIPT" = widgets.js ]; then # what stays of a live timer when the phone restarts
+if [ "$SCRIPT" = widgets.js ] && [ "${2:-timer}" = timer ]; then # what stays of a live timer when the phone restarts
   xcrun simctl io "$SIM" screenshot /tmp/pictures/98-before-restart.png; xcrun simctl shutdown "$SIM"; xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b > /dev/null; sleep 25
   xcrun simctl io "$SIM" screenshot /tmp/pictures/99-after-restart.png
 fi || true

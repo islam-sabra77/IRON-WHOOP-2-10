@@ -10,7 +10,6 @@ final class IronLive {
     static let shared = IronLive()
     /// A button outside IRON changed the timer.
     static let changed = Notification.Name("IronLiveChanged")
-    private var next: Task<Void, Never>?
     private var onScreen = false
 
     enum Action: String { case less, more, pause, stop, close }
@@ -96,14 +95,13 @@ final class IronLive {
     var shown: Int { Activity<IronActivity>.activities.filter { $0.activityState == .active || $0.activityState == .stale }.count }
 
     private func show() async {
-        next?.cancel()
         var timer = IronStore.timer
         timer?.advance()
         let scene = IronStore.scene, over = timer?.over() ?? true
         if IronStore.live, !over || scene.workout, ActivityAuthorizationInfo().areActivitiesEnabled {
             let state = IronActivity.ContentState(timer: over ? nil : timer, scene: scene)
-            // at that moment iOS draws the view again by itself, and it says what comes next
-            let stale = timer.flatMap { over || $0.paused ? nil : Date(timeIntervalSince1970: $0.end) }
+            // some time after it iOS draws the view once more by itself (up to two minutes late), and it says "Your turn."
+            let stale = timer.flatMap { over || $0.paused ? nil : $0.ends.last.map { Date(timeIntervalSince1970: $0) } }
             let content = ActivityContent(state: state, staleDate: stale, relevanceScore: 100)
             let running = Activity<IronActivity>.activities.filter { $0.activityState == .active || $0.activityState == .stale }
             for extra in running.dropFirst() { await extra.end(nil, dismissalPolicy: .immediate) }
@@ -116,17 +114,6 @@ final class IronLive {
             await endAll()
         }
         WidgetCenter.shared.reloadTimelines(ofKind: "IronTimer")
-        follow(over ? nil : timer)
-    }
-
-    /// While the app happens to be awake, each new phase is shown at once. Asleep, the view goes on by itself.
-    private func follow(_ timer: IronTimer?) {
-        guard let timer, !timer.paused, timer.i < timer.phases.count - 1 else { return }
-        next = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(max(0.05, timer.end - Date().timeIntervalSince1970 + 0.05) * 1_000_000_000))
-            guard !Task.isCancelled else { return }
-            await self?.show()
-        }
     }
 
     private func endAll() async {

@@ -7,6 +7,7 @@
   const until = async (f, ms) => { const end = Date.now() + (ms || 15000); for (;;) { let v = null; try { v = await f(); } catch (e) { /* not yet */ } if (v) return v; if (Date.now() > end) return null; await sleep(150); } };
   const stop = async (o) => JSON.parse((await nCall('request', { url: window.IRON_API + '/__test/stop', ...o })).body);
   const pause = async (name) => { const { n } = await stop({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) }); for (;;) { const s = await stop({}).catch(() => null); if (s && (s.n !== n || s.state === 'go')) return; await sleep(250); } };
+  const part = (p) => !window.IRON_PART || window.IRON_PART === p;
   const step = +(localStorage.getItem(K) || 0), next = (n) => localStorage.setItem(K, n), t = todayS();
   const back = () => until(() => !document.hidden && !TM_AWAY);
   const sec = () => TM && Math.round((TM.paused ? TM.left : (TM.end - Date.now()) / 1000));
@@ -22,41 +23,49 @@
       S.wdata = S.wdata || {}; S.wdata[t] = { rec: 71, src: 'checkin' }; S.ready[t] = 'g'; UI.date = t; UI.tab = 'train'; save(); rerender(); wdSend();
       await pause('live-allow'); await nAlertsOn(true); await ok('alerts allowed', N_ALERTS === 'granted', N_ALERTS);
 
-      /* the full-screen workout: one set done, its rest runs */
-      focusOpen(); await sleep(500); oneSet(); await until(() => TM); TM.end = Date.now() + 118000; TM.phases[0].s = 120; timerChanged(); await sleep(800);
-      const r = await nCall('liveSet', { timer: JSON.stringify(liveTimer()), scene: JSON.stringify(liveScene()), live: true, alerts: true });
-      await ok('the phone takes the live timer', r.allowed && r.shown === 1, JSON.stringify(r) + ' ' + JSON.stringify(liveScene()));
-      await pause('live-rest'); await back();
-      await ok('+15 in the Dynamic Island counts in IRON', TM && TM.adj === 15, TM && TM.adj); await ok('pause and resume there too', TM && !TM.paused && sec() > 5, sec());
+      /* the full-screen workout: one set done, its rest runs. Long rests, because a borrowed Mac can be very slow */
+      focusOpen(); await sleep(500); const rest = async (sec) => { if (TM) TM = null; oneSet(); await until(() => TM); TM.phases[0].s = sec; TM.end = Date.now() + sec * 1000; timerChanged(); await sleep(800); };
+      if (part('timer')) {
+        await rest(600);
+        const r = await nCall('liveSet', { timer: JSON.stringify(liveTimer()), scene: JSON.stringify(liveScene()), live: true, alerts: true });
+        await ok('the phone takes the live timer', r.allowed && r.shown === 1, JSON.stringify(r) + ' ' + JSON.stringify(liveScene()));
+        await pause('live-rest'); await back();
+        await ok('+15 in the Dynamic Island counts in IRON', TM && TM.adj === 15, TM && TM.adj); await ok('pause and resume there too', TM && !TM.paused && sec() < 610, sec());
 
-      /* the rest ends while another app is open */
-      TM.end = Date.now() + 25000; timerChanged(); await sleep(600); await pause('live-over'); await back();
-      await ok('a rest that ended outside IRON is over in IRON', await until(() => !TM));
-      await sleep(500); await pause('live-set'); await back();
+        /* the rest ends while another app is open */
+        await rest(25); await pause('live-over'); await back();
+        await ok('a rest that ended outside IRON is over in IRON', await until(() => !TM));
+        await sleep(500); await pause('live-set'); await back();
 
-      /* skipped from the island */
-      oneSet(); await until(() => TM); await sleep(600); await pause('live-skip'); await back(); await ok('Skip in the Dynamic Island ends the rest in IRON', !TM, sec());
+        /* skipped from the island */
+        await rest(600); await pause('live-skip'); await back(); await ok('Skip in the Dynamic Island ends the rest in IRON', !TM, sec());
+      }
+      if (part('more')) {
+        /* the alarm that also rings in Silent mode (iOS 26) */
+        await pause('live-alarm-ask'); const al = await nQuiet('alarmAsk'); await ok('the phone allows alarms', al && al.state === 'granted', JSON.stringify(al));
+        prefs().bell = 'alarm'; await rest(20); await pause('live-alarm'); await back(); await ok('the alarm ends with the rest', await until(() => !TM)); delete prefs().bell; await liveSend();
 
-      /* the alarm that also rings in Silent mode (iOS 26) */
-      await pause('live-alarm-ask'); const al = await nQuiet('alarmAsk'); await ok('the phone allows alarms', al && al.state === 'granted', JSON.stringify(al));
-      prefs().bell = 'alarm'; oneSet(); await until(() => TM); TM.end = Date.now() + 20000; timerChanged(); await sleep(600); await pause('live-alarm'); await back(); await until(() => !TM); delete prefs().bell; await liveSend();
+        /* intervals: many phases, one bar */
+        startTimer('Cardio', [{ l: 'Warm-up', s: 30, c: COLORS.long }, ...[1, 2, 3, 4].flatMap((n) => [{ l: `Hard ${n}/4`, s: 60, c: COLORS.cardio }, { l: `Easy ${n}/4`, s: 90, c: COLORS.long }])]);
+        await sleep(600); await pause('live-intervals'); await back(); await ok('intervals went on by themselves', TM && TM.i >= 1, TM && TM.i + ', ' + sec()); TM = null; timerChanged(); await sleep(400);
 
-      /* intervals: many phases, one bar */
-      startTimer('Cardio', [{ l: 'Warm-up', s: 12, c: COLORS.long }, ...[1, 2, 3, 4].flatMap((n) => [{ l: `Hard ${n}/4`, s: 40, c: COLORS.cardio }, { l: `Easy ${n}/4`, s: 40, c: COLORS.long }])]);
-      await sleep(600); await pause('live-intervals'); await back(); await ok('intervals went on by themselves', TM && TM.i >= 1, TM && TM.i + ', ' + sec()); document.querySelector('#focus [data-a="tstop"]').click();
-
-      /* Arabic */
-      S.prefs.lang = 'ar'; applyDisplay(); save(); rerender(); wdSend(); oneSet(); await until(() => TM); TM.end = Date.now() + 100000; timerChanged(); await sleep(800);
-      await pause('live-arabic'); await back(); if (TM) document.querySelector('#focus [data-a="tstop"]').click(); focusClose();
-      S.prefs.lang = 'en'; applyDisplay(); save(); rerender(); wdSend(); await sleep(1500);
+        /* Arabic */
+        S.prefs.lang = 'ar'; applyDisplay(); save(); rerender(); wdSend(); await rest(600);
+        await pause('live-arabic'); await back(); TM = null; timerChanged(); S.prefs.lang = 'en'; applyDisplay(); save(); rerender(); wdSend(); await sleep(500);
+      }
+      TM = null; timerChanged(); focusClose(); await sleep(1200);
       await ok('closing the workout ends the live timer', await until(async () => (await nCall('liveSet', { timer: '', scene: JSON.stringify(liveScene()), live: true, alerts: true })).shown === 0));
 
-      /* widgets on the Home Screen; the rest timer is started there */
-      await pause('live-widgets'); await back(); await ok('a rest started from the widget runs in IRON', TM && TM.id[0] === 'w' && TM.title === 'Rest', TM && TM.id + ' ' + sec());
-      if (TM) { document.querySelector('#timer [data-a="tstop"]').click(); await sleep(500); }
-
-      /* IRON is closed while cardio runs, and a button still works */
-      if (!cardioFor(t)) await ok('today has cardio', false); next(1); cardioTimer(t); await sleep(800); await pause('live-closed'); await sleep(90000); await ok('IRON was closed and opened again', false); return;
+      if (part('widgets')) {
+        /* widgets on the Home Screen; the rest timer is started there */
+        await pause('live-widgets'); await back(); await ok('a rest started from the widget runs in IRON', TM && TM.id[0] === 'w' && TM.title === 'Rest', TM && TM.id + ' ' + sec());
+        TM = null; timerChanged(); await sleep(500);
+      }
+      if (part('timer')) {
+        /* IRON is closed while cardio runs, and a button still works */
+        if (!cardioFor(t)) await ok('today has cardio', false); next(1); cardioTimer(t); await sleep(800); await pause('live-closed'); await sleep(120000); await ok('IRON was closed and opened again', false); return;
+      }
+      await pause('done'); return;
     }
     await until(() => !TM_AWAY); await sleep(500);
     await ok('a timer survives closing IRON, with the +15 from the island', TM && TM.adj === 15 && !!TM.done && TM.re[0] === 'cardio', TM && JSON.stringify({ adj: TM.adj, re: TM.re, left: sec() }));

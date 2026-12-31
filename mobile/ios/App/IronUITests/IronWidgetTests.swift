@@ -44,7 +44,8 @@ final class IronWidgetTests: IronPhoneTest {
             let other = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
             other.activate(); Thread.sleep(forTimeInterval: 5); picture("island-over-another-app"); other.terminate()
         case "live-over":
-            home(); Thread.sleep(forTimeInterval: 26); picture("over")
+            home(); Thread.sleep(forTimeInterval: 28); picture("over-at-once")
+            Thread.sleep(forTimeInterval: 45); picture("over-a-minute"); Thread.sleep(forTimeInterval: 60); picture("over")
             expand(); picture("over-open"); home()
             lock(); picture("over-lock"); unlock()
         case "live-set":
@@ -58,7 +59,7 @@ final class IronWidgetTests: IronPhoneTest {
             home(); Thread.sleep(forTimeInterval: 24); picture("alarm"); note("alarm buttons: " + labels())
             lock(); picture("alarm-lock"); unlock()
         case "live-intervals":
-            home(); expand(); picture("intervals-first"); home(); Thread.sleep(forTimeInterval: 12)
+            home(); expand(); picture("intervals-first"); home(); Thread.sleep(forTimeInterval: 30)
             expand(); picture("intervals"); home(); lock(); picture("intervals-lock"); unlock()
         case "live-arabic":
             home(); picture("arabic"); expand(); picture("arabic-open"); home(); lock(); picture("arabic-lock"); unlock()

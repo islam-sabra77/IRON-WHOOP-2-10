@@ -13,6 +13,10 @@ concurrency:
   cancel-in-progress: true
 jobs:
   simulator:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [timer, more, widgets]
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -26,4 +30,4 @@ jobs:
       - name: Build for the simulator
         run: mobile/test/run-sim.sh build
       - name: Use the live timer and the widgets
-        run: mobile/test/run-sim.sh widgets
+        run: mobile/test/run-sim.sh widgets ${{ matrix.part }}
