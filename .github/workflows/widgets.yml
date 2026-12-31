@@ -13,11 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   simulator:
-    strategy:
-      fail-fast: false
-      matrix:
-        mac: [macos-26, macos-26-intel]
-    runs-on: ${{ matrix.mac }}
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

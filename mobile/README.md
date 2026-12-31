@@ -8,13 +8,26 @@ IRON's own screens (`index.html`, `js/`, `css/`) run inside the app, not a websi
 | `IronAlerts.swift` | Rest-timer alerts and reminders, set on the phone. They work offline and never touch the server. |
 | `IronPasskey.swift` | Face ID passkeys, the same ones trainiron.com uses. |
 | `IronScanner.swift` | Food barcode scanning. |
+| `../Shared/` | The live timer: IRON's screens sleep while another app is open, so the phone keeps its own copy. `IronLive.swift` shows it in the Dynamic Island and on the lock screen and runs its buttons; `IronBell.swift` is its sound. The other side is `js/48-live.js`. |
+| `../IronWidgets/` | What the live timer and the widgets look like (a second target, `com.trainiron.app.widgets`). |
 | `IronViewController.swift` | The window, and coach invite links that open the app (SwiftUI hands them to `App.swift`; one that starts the app also reaches `AppDelegate.swift`). |
+
+### What the live timer can and can't do
+
+Read in Apple's documentation, December 31, 2026.
+
+- iOS draws it again by itself once, at its "stale date". That is the end of the phase that is on: a rest then turns into what comes next. With three or more phases (intervals) it counts the time left in total from there, and each phase still has its alert. More than that needs a push from a server.
+- It starts only from IRON on screen or from one of its buttons, stays up to 8 hours, and then up to 4 more on the lock screen.
+- Its buttons need iOS 17, and on a locked phone they wait for Face ID.
+- One sound per rest: IRON's own on an alert (`make-sound.py`), or Apple's alarm on iOS 26 and later (rings in Silent mode and Focus until it is stopped), or none.
+- Widgets show what IRON last wrote. A recovery score shows only on its own day.
 
 A change to IRON's screens reaches iPhone users only in a new App Store version. The server functions are shared, so keep them working for older app versions.
 
 ## Tests
 
 - `tests/e2e/native.spec.mjs`: the app's screens with a stand-in for the phone.
+- `.github/workflows/widgets.yml`: the live timer and the widgets on a simulated iPhone, outside IRON.
 - `.github/workflows/iphone.yml`: builds the app and uses it on a simulated iPhone. The pictures are in the run's `iphone-pictures` file.
 - Only on a real iPhone: Face ID passkeys, the camera and barcode scanner, haptics, sound with the phone locked, and signing in to WHOOP.
 
@@ -28,6 +41,13 @@ The workflows in `codemagic.yaml` start by hand. "3. Full tests" runs what GitHu
 4. Code signing identities, iOS provisioning profiles: fetch "IRON App Store".
 5. **Can't be undone:** in App Store Connect, create the app with that ID. The SKU can't be changed later; the name can.
 6. Run "2. Test build for TestFlight".
+
+### Once, before the first build with widgets
+
+1. At developer.apple.com, Certificates, Identifiers & Profiles, Identifiers: add the App Group `group.com.trainiron.app`. **Treat as permanent.**
+2. Add the App ID `com.trainiron.app.widgets` (explicit) with App Groups on, and assign that group. **Can't be undone** after the first upload.
+3. Edit `com.trainiron.app`: turn on App Groups (same group) and Time Sensitive Notifications.
+4. In Codemagic run "4. One-time: signing for the widgets", fetch the two new profiles, and remove the old "IRON App Store" profile there. Step 3 makes it invalid.
 
 ## The link between trainiron.com and the app
 
