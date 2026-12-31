@@ -5,8 +5,6 @@ on:
   pull_request:
     paths: ['mobile/**', 'js/**', 'css/**', 'index.html', 'tests/dev-server.mjs', '.github/workflows/iphone.yml']
   workflow_dispatch:
-  push:
-    branches: [claude/apple-health] # only until this branch is joined
 permissions:
   contents: read
 concurrency:
