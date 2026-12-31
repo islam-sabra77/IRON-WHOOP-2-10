@@ -130,8 +130,8 @@ function assess(days, key) {
 		adjusted = true;
 		why.push(`resting HR ${Math.round(rhrDelta)} bpm above the 30-day average`);
 	}
-	// IRON downgrades one level when either marker is off, never below red.
-	if (adjusted && level !== 'red') level = level === 'green' ? 'yellow' : 'red';
+	// Either marker being off makes a green day a lighter one, as in the app; yellow and red stay as they are.
+	if (adjusted && level === 'green') level = 'yellow';
 
 	return {
 		...d,
@@ -368,7 +368,7 @@ async function handleRpc(msg, deviceKey) {
 			serverInfo: SERVER,
 			instructions: 'WHOOP recovery, sleep and strain for a single IRON user. whoop_color is '
 				+ 'the score’s color in WHOOP: green 67%+, yellow 34–66%, red below. level is the training level '
-				+ 'in the IRON app: the same bands, downgraded one level when HRV is '
+				+ 'in the IRON app: the same bands, except that a green day becomes yellow when HRV is '
 				+ '10% or more below its 30-day baseline or resting HR is 5+ bpm above it.',
 		});
 	}

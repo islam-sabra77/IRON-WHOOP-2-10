@@ -301,6 +301,8 @@ function wKey(){if(!S.whoop.key){S.whoop.key=(crypto.randomUUID()+crypto.randomU
 function wAvg(d,key){const vals=[];for(let i=1;i<=30;i++){const x=S.wdata[addD(d,-i)];if(x&&x[key]!=null&&!x.cal)vals.push(+x[key])}return vals.length>=5?vals.reduce((a,b)=>a+b,0)/vals.length:null}
 /* a sentence with live numbers, in the app's language (both versions are written here, not machine-translated) */
 function LA(en,ar){return typeof isAr==='function'&&isAr()?ar:en}
+/* the day this phone started to keep yellow days as lighter lifting: earlier days stay as they were, so none of them turns into a missed workout */
+if(!S.yl)S.yl=todayS();
 function whoopDay(d){
   const x=S.wdata&&S.wdata[d];if(!x||x.rec==null)return null;
   const hb=wAvg(d,'hrv'),rb=wAvg(d,'rhr');
@@ -309,7 +311,8 @@ function whoopDay(d){
   let drop=false;
   if(hrvD!=null&&hrvD<=-0.10){drop=true;why.push(LA(`HRV ${Math.round(-hrvD*100)}% below your 30-day average`,`تقلب نبض القلب أقل بنسبة ${Math.round(-hrvD*100)}% من متوسطك خلال 30 يومًا`))}
   if(rhrD!=null&&rhrD>=5){drop=true;why.push(LA(`resting HR ${Math.round(rhrD)} bpm above your average`,`نبض الراحة أعلى بمقدار ${Math.round(rhrD)} ${Math.round(rhrD)<=10?'نبضات':'نبضة'} في الدقيقة من متوسطك`))}
-  if(drop&&lvl!=='r')lvl=lvl==='g'?'y':'r';
+  /* a marker that is off makes a green day a lighter one; a yellow day is already lighter and stays so (before S.yl it meant no lifting) */
+  if(drop&&lvl==='g')lvl='y';else if(drop&&lvl==='y'&&S.yl&&d<S.yl)lvl='r';
   return{...x,lvl,hb,rb,hrvD,rhrD,drop,why}
 }
 function readyOf(d){if(S.ready[d])return S.ready[d];if((S.whoop&&S.whoop.connected&&S.whoop.auto)||(S.oura&&S.oura.connected&&S.oura.auto!==false)){const w=whoopDay(d);if(w)return w.lvl}return''}
