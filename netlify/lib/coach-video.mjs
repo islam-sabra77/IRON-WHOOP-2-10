@@ -13,16 +13,17 @@ export const videoMode = (env = process.env) => (env.R2_ACCOUNT_ID && env.R2_BUC
 export const monthCap = (env = process.env) => (+env.COACH_VIDEO_GB || (videoMode(env) === 'r2' ? 8 : 5)) * 1e9;
 
 // The owner's switch on the reports page, record cfg in the coachvideo store: { who, gb }.
-//   who  'free': everyone. 'coach' or 'client': only when that side is on the paid plan. It stops new videos only;
+//   who  'off': nobody, where it starts (client videos come later, for paid users only; see tests/client-videos-later.md).
+//        'coach' or 'client': only when that side is on the paid plan. 'free': everyone. It stops new videos only;
 //        what was already sent can be watched, answered and deleted until its 30 days are over.
 //   gb   the month's ceiling, 0 for the default above
-export const WHO = ['free', 'coach', 'client'];
-export async function videoCfg(store) { const c = (await store.get('cfg', { type: 'json' }).catch(() => null)) || {}; return { who: WHO.includes(c.who) ? c.who : 'free', gb: +c.gb > 0 ? +c.gb : 0 }; }
+export const WHO = ['off', 'coach', 'client', 'free'];
+export async function videoCfg(store) { const c = (await store.get('cfg', { type: 'json' }).catch(() => null)) || {}; return { who: WHO.includes(c.who) ? c.who : 'off', gb: +c.gb > 0 ? +c.gb : 0 }; }
 export const capOf = (cfg) => (cfg.gb ? cfg.gb * 1e9 : monthCap());
 // May this link send new videos? When only one side needs the paid plan, the server learns whether they have it from
 // their own signed-in request, and keeps just yes or no beside the link (p:<link>), never which account it was.
 export async function maySend(getStore, req, link, side, cfg) {
-  if (cfg.who === 'free') return true;
+  if (cfg.who === 'free') return true; if (cfg.who === 'off') return false;
   const st = getStore('coachlink'), key = 'p:' + link, had = await st.get(key, { type: 'json' }).catch(() => null); if (side !== cfg.who) return had === 1;
   const w = await who(getStore, req), paid = !!w && w.kind === 'account' && (await status(getStore('aiuse'), w)).plan === 'paid' ? 1 : 0;
   if (paid !== had) await st.setJSON(key, paid); return !!paid;
