@@ -45,7 +45,8 @@ function hkScore(N, d) {
   if (x.hr && ok(r)) { const m = hkMean(r); zr = clip((m - x.hr) / sd(r, 2)); out.rhrD = x.hr - m; }
   if (zv == null && zr == null) { out.learn = seen < HK_NEED || !!(x.hrv || x.hr); if (out.learn) out.n = Math.min(HK_NEED - 1, seen); return out; }
   const body = zv == null ? 0.8 * zr : zr == null ? 0.8 * zv : 0.5 * zv + 0.3 * zr, c = body + 0.2 * Math.max(-3, Math.min(1, x.dur - 7));
-  out.rec = Math.max(1, Math.min(99, Math.round(75 + c * (c < 0 ? 30 : 20)))); out.lvl = recBand(out.rec);
+  out.rec = Math.min(99, Math.round(c < -1.4 ? 33 + (c + 1.4) * 14 : 75 + c * (c < 0 ? 30 : 20))); // red from 33 down to about 10: a bad night, not a 1%
+  out.lvl = recBand(out.rec);
   out.low = { hrv: zv != null && zv <= -0.5 && out.hrvD <= -0.05, hr: zr != null && zr <= -0.5 && out.rhrD >= 1.5, sleep: x.dur < 6.5, noHrv: !x.hrv };
   return out;
 }
@@ -117,7 +118,7 @@ function hkCard(d) {
   const x = hkFull(d), t = todayS(), L = hkLearn(d);
   if (!x) return d !== t ? '' : `<div class="whoop"><div class="wtop"><b>${L ? L[0] : LA('Recovery', 'التعافي')}</b><span class="muted u-fs-14">${L ? L[1] : HK_D[d] ? LA('No heart data last night', 'لا بيانات للقلب الليلة الماضية') : LA('No sleep from last night', 'لا نوم من الليلة الماضية')}</span></div></div>`;
   const pct = (v) => (v > 0 ? '+' : '') + Math.round(v * 100) + '%', n = Math.round(x.rhrD || 0), lv = { g: LA('a full session', 'جلسة كاملة'), y: LA('a lighter session', 'جلسة أخف'), r: LA('recovery only', 'تعافٍ فقط') }[S.ready[d]];
-  return `<div class="whoop" style="--c:${recCol(x.rec)}"><div class="wstats"><div><b class="disp num recnum">${x.rec}%</b><span>${LA('Recovery', 'التعافي')}</span></div><div><b class="disp num">${x.hrv ? Math.round(x.hrv) : '–'}</b><span>${LA('HRV ms', 'HRV م.ث')}${x.hrvD != null ? `, ${pct(x.hrvD)}` : ''}</span></div><div><b class="disp num">${x.rhr ? Math.round(x.rhr) : '–'}</b><span>${LA('HR asleep', 'نبض النوم')}${x.rhrD != null ? `, ${n > 0 ? '+' : ''}${n}` : ''}</span></div></div>
+  return `<div class="whoop" style="--c:${recCol(x.rec)}"><div class="wstats"><div><b class="disp num recnum">${x.rec}%</b><span>${LA('Recovery', 'التعافي')}</span></div><div><b class="disp num">${x.hrv ? Math.round(x.hrv) : '–'}</b><span>${LA('HRV ms', 'HRV')}${x.hrvD != null ? `${LA(',', '،')} <bdi dir="ltr">${pct(x.hrvD)}</bdi>` : ''}</span></div><div><b class="disp num">${x.rhr ? Math.round(x.rhr) : '–'}</b><span>${LA('HR asleep', 'نبض النوم')}${x.rhrD != null ? `${LA(',', '،')} <bdi dir="ltr">${n > 0 ? '+' : ''}${n}</bdi>` : ''}</span></div></div>
   ${lv ? `<div class="wwhy">${LA(`You chose ${lv}.`, `اخترت ${lv}.`)} <button class="linkbtn" data-a="useWhoop">${LA('Use recovery instead', 'استخدم التعافي بدلًا من ذلك')}</button></div>` : ''}
   ${lowStreak(d) >= 3 && d === t ? `<div class="wwhy u-mt-6">${LA('<b>Three low days in a row.</b> Keep the rest of this week lighter.', '<b>ثلاثة أيام منخفضة متتالية.</b> خفّف بقية هذا الأسبوع.')}</div>` : ''}</div>`;
 }

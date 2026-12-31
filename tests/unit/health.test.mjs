@@ -47,7 +47,7 @@ test('a normal night is green, a worse one yellow, a bad one red, and never outs
   const ok = night(N, d, {}); assert.equal(ok.lvl, 'g'); assert.ok(ok.rec >= 70 && ok.rec <= 85, String(ok.rec));
   const y = night(N, d, { hrv: 45, hr: 57, dur: 6.5 }); assert.equal(y.lvl, 'y'); assert.match(hkWhy(y).join(), /HRV \d+% below your normal/);
   const r = night(N, d, { hrv: 32, hr: 64, dur: 4.5 }); assert.equal(r.lvl, 'r'); assert.match(hkWhy(r).join(), /heart rate asleep 9 bpm above your normal,4h 30m asleep/);
-  assert.ok(night(N, d, { hrv: 5, hr: 110, dur: 3 }).rec >= 1); assert.ok(night(N, d, { hrv: 200, hr: 38, dur: 10 }).rec <= 99);
+  assert.ok(night(N, d, { hrv: 5, hr: 110, dur: 3 }).rec >= 5); assert.ok(night(N, d, { hrv: 200, hr: 38, dur: 10 }).rec <= 99);
 });
 test('a person is only compared with themselves: twice the HRV of someone else changes nothing', () => {
   const a = usual(30), b = Object.fromEntries(Object.entries(usual(30)).map(([d, x]) => [d, { ...x, hrv: x.hrv * 2 }]));
