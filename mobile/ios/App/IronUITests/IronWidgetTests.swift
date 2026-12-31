@@ -21,7 +21,7 @@ final class IronWidgetTests: IronPhoneTest {
                   let number = stop["n"] as? Int, let name = stop["name"] as? String else { continue }
             if number != last { last = number; since = Date() }
             guard stop["state"] as? String == "finger" else { continue }
-            if name == "done" { return }
+            if name == "done" { home(); return } // the timer that runs now is looked at again after a restart of the phone (run-sim.sh)
             step(name, number)
             if name != "live-closed" { back() }
             _ = get("/__test/stop?n=\(number)&state=go")
@@ -36,12 +36,13 @@ final class IronWidgetTests: IronPhoneTest {
             _ = get("/__test/stop?n=\(number)&state=go")
             answer("Allow", picture: "allow", "the phone asks about alerts")
         case "live-rest":
-            home(); picture("island")
+            home(); Thread.sleep(forTimeInterval: 4); picture("island")
             expand(); picture("island-open")
-            press("15 seconds more"); press("Pause"); Thread.sleep(forTimeInterval: 1.5); picture("island-paused"); press("Resume")
+            press("15 seconds more"); press("Pause"); Thread.sleep(forTimeInterval: 2); picture("island-paused"); press("Resume", or: "Pause")
             home()
-            lock(); picture("lock"); unlock()
-            XCUIApplication(bundleIdentifier: "com.apple.mobilecal").activate(); Thread.sleep(forTimeInterval: 4); picture("island-over-calendar")
+            lock(); allow(); picture("lock"); unlock()
+            let other = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+            other.activate(); Thread.sleep(forTimeInterval: 5); picture("island-over-another-app"); other.terminate()
         case "live-over":
             home(); Thread.sleep(forTimeInterval: 26); picture("over")
             expand(); picture("over-open"); home()
@@ -50,6 +51,12 @@ final class IronWidgetTests: IronPhoneTest {
             home(); picture("set"); lock(); picture("set-lock"); unlock()
         case "live-skip":
             home(); expand(); press("Skip rest"); Thread.sleep(forTimeInterval: 2); picture("skipped")
+        case "live-alarm-ask":
+            _ = get("/__test/stop?n=\(number)&state=go")
+            answer("Allow", picture: "alarm-allow", "the phone asks about alarms")
+        case "live-alarm":
+            home(); Thread.sleep(forTimeInterval: 24); picture("alarm"); note("alarm buttons: " + labels())
+            lock(); picture("alarm-lock"); unlock()
         case "live-intervals":
             home(); expand(); picture("intervals-first"); home(); Thread.sleep(forTimeInterval: 12)
             expand(); picture("intervals"); home(); lock(); picture("intervals-lock"); unlock()
@@ -80,8 +87,10 @@ final class IronWidgetTests: IronPhoneTest {
         Thread.sleep(forTimeInterval: 1.5)
     }
 
-    private func press(_ label: String) {
-        let button = springboard.buttons[label].firstMatch
+    /// `or`: right after a change the phone may still know the button by its old name.
+    private func press(_ label: String, or old: String? = nil) {
+        var button = springboard.buttons[label].firstMatch
+        if let old, !button.waitForExistence(timeout: 4) { button = springboard.buttons[old].firstMatch }
         guard button.waitForExistence(timeout: 10) else {
             note("no button \(label): " + springboard.buttons.allElementsBoundByIndex.prefix(30).map(\.label).joined(separator: " | "))
             XCTFail("\(label) is in the island")
@@ -94,6 +103,13 @@ final class IronWidgetTests: IronPhoneTest {
     private func lock() {
         XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton")); Thread.sleep(forTimeInterval: 2)
         XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2.5)
+    }
+
+    /// The first Live Activity of an app: iOS asks under it on the lock screen.
+    private func allow() {
+        let yes = springboard.buttons["Allow"].firstMatch
+        guard yes.waitForExistence(timeout: 5) else { return }
+        picture("lock-first-time"); yes.tap(); Thread.sleep(forTimeInterval: 2)
     }
 
     private func unlock() { XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2) }

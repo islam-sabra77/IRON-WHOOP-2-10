@@ -5,7 +5,7 @@
    happened meanwhile. The widgets show what this file writes; nothing here goes online.
    The other side: mobile/ios/App/Shared (timer) and mobile/ios/App/IronWidgets (what it looks like). */
 const livePref = (k) => !(S.prefs && S.prefs[k] === false); // live: the live timer. wrec: recovery on widgets. Both on unless switched off
-let LV_T = null, LV_OFF = false;
+let LV_T = null, LV_OFF = false, LV_ALARM = false;
 
 /* the step that comes after a set (or the one that is open), for "Next: Barbell bench press, set 3 of 4" */
 function liveNext(d, k) {
@@ -40,7 +40,17 @@ function liveSoon() { if (!NATIVE) return; clearTimeout(LV_T); LV_T = setTimeout
 function liveSend() {
   LV_T = null; if (!NATIVE || TM_AWAY || PHONE_OFF) return Promise.resolve();
   const scene = liveScene(), timer = liveTimer();
-  return nQuiet('liveSet', { timer: timer ? JSON.stringify(timer) : '', scene: JSON.stringify(scene), live: livePref('live'), alerts: !!prefs().alerts && N_ALERTS === 'granted' }).then((r) => { if (r) LV_OFF = r.allowed === false; });
+  return nQuiet('liveSet', { timer: timer ? JSON.stringify(timer) : '', scene: JSON.stringify(scene), live: livePref('live'), alerts: !!prefs().alerts && (N_ALERTS === 'granted' || bellOf() === 'alarm'), bell: bellOf() }).then((r) => { if (r) { LV_OFF = r.allowed === false; LV_ALARM = !!r.alarm; } });
+}
+/* the sound at the end of a rest, outside IRON: iron (an alert with IRON's own sound), alarm (rings in Silent mode too, iOS 26), off */
+const bellOf = () => (['alarm', 'off'].includes(prefs().bell) ? prefs().bell : 'iron');
+function bellPick() {
+  return `<div class="u-mt-8" id="set-bell">${setOpts(LA('Sound', 'الصوت'), [['iron', LA('Alert', 'تنبيه')], ['alarm', LA('Alarm', 'منبّه')], ['off', LA('Silent', 'صامت')]].filter(([v]) => v !== 'alarm' || LV_ALARM || bellOf() === 'alarm').map(([v, l]) => [bellOf() === v, `data-a="bell" data-v="${v}"`, l]))}${LV_ALARM ? `<p class="muted u-fs-14 u-m-8-0-0">${LA('Alarm also rings in Silent mode, until you stop it.', 'يرنّ المنبّه في وضع الصامت أيضًا، حتى توقفه.')}</p>` : ''}</div>`;
+}
+async function bellSet(v) {
+  if (v === 'alarm') { const r = await nQuiet('alarmAsk'); if (!r || r.state !== 'granted') { toast(LA('Allow alarms for IRON in iPhone Settings', 'اسمح بالمنبّهات لتطبيق IRON من إعدادات iPhone')); return; } }
+  if (v === 'iron') delete prefs().bell; else prefs().bell = v;
+  save(); liveSend(); settingsSheet();
 }
 /* starts the same timer again after the phone closed IRON in the background, with what it does when it ends */
 function liveRestore(t) {
@@ -108,6 +118,7 @@ function liveCard() {
   ${LV_OFF ? `<p class="muted u-fs-14 u-m-8-0-0">${LA('Live Activities are off for IRON in iPhone Settings.', 'الأنشطة المباشرة متوقفة لتطبيق IRON في إعدادات iPhone.')}</p>` : ''}</div>`;
 }
 document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-a="bell"]'); if (b) { bellSet(b.dataset.v); return; }
   const el = ev.target.closest('[data-a="livetog"]'); if (!el) return; const p = prefs(), f = el.dataset.f;
   if (livePref(f)) p[f] = false; else delete p[f]; // only the choice to switch off is kept
   save(); liveSoon(); wdSend(); settingsSheet();

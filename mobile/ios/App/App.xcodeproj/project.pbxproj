@@ -43,6 +43,9 @@
 		C072EB7EBD558ED00FB0939C /* IronCairo-Text.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DEBC58CC98936D500FBE8E6D /* IronCairo-Text.ttf */; };
 		5770A042C1672E12DFB5E17D /* IronWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B23221617D21EBD4E88311C7 /* IronWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		1A0D1E57B1F6C0E5A1D20001 /* IronWidgetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0D1E57B1F6C0E5A1D20002 /* IronWidgetTests.swift */; };
+		C41CDF2E4672D1D7FB21A836 /* IronBell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 079097B53572D29FACD22ED8 /* IronBell.swift */; };
+		9571862CD1368FADEA5DF167 /* IronBell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 079097B53572D29FACD22ED8 /* IronBell.swift */; };
+		C261523F1DF8A86279880862 /* iron-go.wav in Resources */ = {isa = PBXBuildFile; fileRef = 8D90E72AB285E74E4B1B389F /* iron-go.wav */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -117,6 +120,8 @@
 		830E197438A1306BE9687C60 /* IronWidgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = IronWidgets.entitlements; sourceTree = "<group>"; };
 		B23221617D21EBD4E88311C7 /* IronWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = IronWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1A0D1E57B1F6C0E5A1D20002 /* IronWidgetTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IronWidgetTests.swift; sourceTree = "<group>"; };
+		079097B53572D29FACD22ED8 /* IronBell.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IronBell.swift; sourceTree = "<group>"; };
+		8D90E72AB285E74E4B1B389F /* iron-go.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "iron-go.wav"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -204,6 +209,7 @@
 				4F793732F0B4CE21F3A4AE3F /* IronScanner.swift */,
 				70C2C6360DB6D590C766AD1B /* PrivacyInfo.xcprivacy */,
 				4DBE0C71AF91E92EB0383A0D /* InfoPlist.strings */,
+				8D90E72AB285E74E4B1B389F /* iron-go.wav */,
 				4970BF7F77924198DD379470 /* App.entitlements */,
 			);
 			name = Iron;
@@ -232,6 +238,7 @@
 			isa = PBXGroup;
 			children = (
 				39792018ED818EEF9DAE97D0 /* IronTimer.swift */,
+				079097B53572D29FACD22ED8 /* IronBell.swift */,
 				D7CE39FC0F12282B5A72C627 /* IronLive.swift */,
 			);
 			path = Shared;
@@ -374,6 +381,7 @@
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
+				C261523F1DF8A86279880862 /* iron-go.wav in Resources */,
 				032CA26F78F4C5DA799E3D29 /* PrivacyInfo.xcprivacy in Resources */,
 				03E5AD6BF6F0182CCDC4E93A /* InfoPlist.strings in Resources */,
 			);
@@ -418,6 +426,7 @@
 				B28625872C2769A478A371ED /* IronPasskey.swift in Sources */,
 				5BF18AB2753501BF0574FDFF /* IronScanner.swift in Sources */,
 				EA13495A0FCF5A77403F6903 /* IronTimer.swift in Sources */,
+				C41CDF2E4672D1D7FB21A836 /* IronBell.swift in Sources */,
 				42F4A7A297FBE09FE4AB9F5D /* IronLive.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -427,6 +436,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E415F27F03AACE55FBDDAF67 /* IronTimer.swift in Sources */,
+				9571862CD1368FADEA5DF167 /* IronBell.swift in Sources */,
 				255C1D743D450BA55973FBC5 /* IronLive.swift in Sources */,
 				619490E436FF83182F6B7839 /* IronWidgets.swift in Sources */,
 				2950FDE58DBA92EE4A4C24B7 /* Look.swift in Sources */,

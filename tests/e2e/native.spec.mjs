@@ -11,7 +11,8 @@ async function phone(page) {
       alertsStatus: async () => ({ state, waiting: Object.values(groups).flat().length }), alertsAsk: async () => { state = 'granted'; return { state }; },
       alertsSet: async (o) => { groups[o.group] = o.items; return { count: o.items.length }; }, alertsClear: async () => { for (const k in groups) delete groups[k]; },
       signIn: async () => window.__signIn || Promise.reject(Object.assign(new Error('closed'), { code: 'CANCELED' })), share: async () => ({ done: true }), scan: async () => ({ code: '5000159407236' }), takeLink: async () => ({ url: '' }),
-      liveSet: async (o) => { window.__live = { ...o, timer: o.timer ? JSON.parse(o.timer) : null, scene: JSON.parse(o.scene) }; return { shown: 1, allowed: true }; }, liveTake: async () => { const r = window.__take || {}; window.__take = null; return r; },
+      liveSet: async (o) => { window.__live = { ...o, timer: o.timer ? JSON.parse(o.timer) : null, scene: JSON.parse(o.scene) }; return { shown: 1, allowed: true, alarm: true }; }, liveTake: async () => { const r = window.__take || {}; window.__take = null; return r; },
+      alarmAsk: async () => ({ state: window.__alarm || 'denied' }),
       widgetsSet: async (o) => { window.__board = JSON.parse(o.board); return {}; },
     };
     window.__groups = groups; window.__web = window.fetch.bind(window); window.IRON_API = location.origin;
@@ -90,6 +91,9 @@ test('widgets get two weeks of sessions, and recovery only when it is on', async
   expect(b.days).toHaveLength(14); expect(b.rec).toMatchObject({ v: 71, c: '#16EC06' }); expect(b.days.every((x) => x.n && typeof x.p === 'number' && typeof x.x === 'boolean')).toBe(true);
   await page.evaluate(() => settingsSheet('alerts')); await page.click('[data-a="livetog"][data-f="wrec"]');
   await expect.poll(() => page.evaluate(() => __board.rec === null && !__board.on)).toBe(true);
+  // the sound: Alarm only after the phone allows it
+  await page.click('[data-a="bell"][data-v="alarm"]'); await expect(page.locator('#toast')).toContainText('Allow alarms'); expect(await page.evaluate(() => bellOf())).toBe('iron');
+  await page.evaluate(() => { window.__alarm = 'granted'; }); await page.click('[data-a="bell"][data-v="alarm"]'); await expect.poll(() => page.evaluate(() => __live.bell)).toBe('alarm');
   await page.click('[data-a="livetog"][data-f="live"]'); await expect.poll(() => page.evaluate(() => __live.live)).toBe(false);
   await page.evaluate(() => { S.prefs.lang = 'ar'; applyDisplay(); wdSend(); }); expect(await page.evaluate(() => __board.ar && __board.dow[0])).toBe('ح');
   await page.evaluate(() => { closeSheet(); liveOpen('trainiron://recovery'); }); expect(await page.evaluate(() => UI.tab)).toBe('whoop');

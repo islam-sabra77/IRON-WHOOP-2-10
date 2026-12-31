@@ -30,6 +30,7 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "takeLink", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "liveSet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "liveTake", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "alarmAsk", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "widgetsSet", returnType: CAPPluginReturnPromise)
     ]
 
@@ -51,6 +52,17 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
         NotificationCenter.default.addObserver(forName: IronLive.changed, object: nil, queue: .main) { [weak self] _ in
             self?.bridge?.triggerWindowJSEvent(eventName: "ironlive")
         }
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            let task = UIApplication.shared.beginBackgroundTask()
+            Task { @MainActor in
+                await IronLive.shared.away()
+                UIApplication.shared.endBackgroundTask(task)
+            }
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in IronLive.shared.back() }
+        }
+        Task { @MainActor in if UIApplication.shared.applicationState != .background { IronLive.shared.back() } }
     }
 
     // MARK: IRON's server
@@ -124,7 +136,14 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
             return IronAlerts.Item(at: Date(timeIntervalSince1970: at / 1000),
                                    title: item["title"] as? String ?? "IRON", body: item["body"] as? String ?? "")
         }
-        alerts.set(group, items) { call.resolve(["count": $0]) }
+        guard group == .test, IronStore.bell == .alarm, let item = items.first else {
+            alerts.set(group, items) { call.resolve(["count": $0]) }
+            return
+        }
+        Task {
+            if await IronBell.ring(at: item.at, item.title, id: IronBell.test) { return call.resolve(["count": 1]) }
+            alerts.set(group, items) { call.resolve(["count": $0]) }
+        }
     }
 
     @objc func alertsClear(_ call: CAPPluginCall) {
@@ -145,10 +164,16 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func liveSet(_ call: CAPPluginCall) {
         let timer = part(call, "timer", IronTimer.self), scene = part(call, "scene", IronScene.self) ?? IronScene()
         let live = call.getBool("live") ?? true, on = call.getBool("alerts") ?? false
+        let bell = IronBell(rawValue: call.getString("bell") ?? "") ?? .iron
         Task { @MainActor in
-            await IronLive.shared.set(timer: timer, scene: scene, live: live, alerts: on)
-            call.resolve(["shown": IronLive.shared.shown, "allowed": ActivityAuthorizationInfo().areActivitiesEnabled])
+            await IronLive.shared.set(timer: timer, scene: scene, live: live, alerts: on, bell: bell)
+            call.resolve(["shown": IronLive.shared.shown, "allowed": ActivityAuthorizationInfo().areActivitiesEnabled, "alarm": IronBell.canRing])
         }
+    }
+
+    /// Asks for Apple's alarms, for a rest that also rings in Silent mode.
+    @objc func alarmAsk(_ call: CAPPluginCall) {
+        Task { call.resolve(["state": await IronBell.ask() ? "granted" : "denied"]) }
     }
 
     @objc func liveTake(_ call: CAPPluginCall) {

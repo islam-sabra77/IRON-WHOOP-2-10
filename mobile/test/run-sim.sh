@@ -30,6 +30,10 @@ for try in 1 2 3; do
   [ "$try" = 3 ] && break
   echo "The Mac's test tool gave up (try $try)"; grep -v '^ok' /tmp/server.log || true; kill "$SERVER" "$PICTURES" || true; sleep 2
 done
+if [ "$SCRIPT" = widgets.js ]; then # what stays of a live timer when the phone restarts
+  xcrun simctl io "$SIM" screenshot /tmp/pictures/98-before-restart.png; xcrun simctl shutdown "$SIM"; xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b > /dev/null; sleep 25
+  xcrun simctl io "$SIM" screenshot /tmp/pictures/99-after-restart.png
+fi || true
 cat /tmp/server.log
 curl -s http://localhost:8790/__test/report > /tmp/report.json
 kill "$PICTURES" "$SERVER" || true; cat /tmp/pictures.log

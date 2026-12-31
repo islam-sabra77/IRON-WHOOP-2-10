@@ -37,6 +37,10 @@
       /* skipped from the island */
       oneSet(); await until(() => TM); await sleep(600); await pause('live-skip'); await back(); await ok('Skip in the Dynamic Island ends the rest in IRON', !TM, sec());
 
+      /* the alarm that also rings in Silent mode (iOS 26) */
+      await pause('live-alarm-ask'); const al = await nQuiet('alarmAsk'); await ok('the phone allows alarms', al && al.state === 'granted', JSON.stringify(al));
+      prefs().bell = 'alarm'; oneSet(); await until(() => TM); TM.end = Date.now() + 20000; timerChanged(); await sleep(600); await pause('live-alarm'); await back(); await until(() => !TM); delete prefs().bell; await liveSend();
+
       /* intervals: many phases, one bar */
       startTimer('Cardio', [{ l: 'Warm-up', s: 12, c: COLORS.long }, ...[1, 2, 3, 4].flatMap((n) => [{ l: `Hard ${n}/4`, s: 40, c: COLORS.cardio }, { l: `Easy ${n}/4`, s: 40, c: COLORS.long }])]);
       await sleep(600); await pause('live-intervals'); await back(); await ok('intervals went on by themselves', TM && TM.i >= 1, TM && TM.i + ', ' + sec()); document.querySelector('#focus [data-a="tstop"]').click();
@@ -59,5 +63,6 @@
     await ok('a tap on the live timer opens the workout', UI.tab === 'train', UI.tab);
     await ok('no errors in the app', errList().length === 0, JSON.stringify(errList().map((e) => e.msg)));
   } catch (e) { await ok('the run finished', false, (e && e.stack) || e); }
+  if (TM) { TM = null; } startTimer('Rest', [{ l: 'Rest', s: 1500, c: COLORS.upper }]); await sleep(800);
   await pause('done');
 })();

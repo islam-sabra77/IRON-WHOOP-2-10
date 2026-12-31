@@ -203,7 +203,12 @@ enum IronStore {
         set { box.set(newValue, forKey: "alerts") }
     }
 
+    static var bell: IronBell {
+        get { box.string(forKey: "bell").flatMap(IronBell.init) ?? .iron }
+        set { box.set(newValue.rawValue, forKey: "bell") }
+    }
+
     static func clear() {
-        for key in ["timer", "scene", "board", "stopped", "live", "alerts"] { box.removeObject(forKey: key) }
+        for key in ["timer", "scene", "board", "stopped", "live", "alerts", "bell"] { box.removeObject(forKey: key) }
     }
 }

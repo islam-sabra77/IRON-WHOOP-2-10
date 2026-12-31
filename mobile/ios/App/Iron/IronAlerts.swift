@@ -48,7 +48,7 @@ final class IronAlerts: NSObject, NotificationHandlerProtocol {
             let content = UNMutableNotificationContent()
             content.title = item.title
             content.body = item.body
-            content.sound = .default
+            if group == .rem { content.sound = .default } else { IronBell.dress(content) }
             content.threadIdentifier = group.rawValue
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(0.2, item.at.timeIntervalSinceNow), repeats: false)
             wait.enter()

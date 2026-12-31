@@ -22,6 +22,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>IRON rings when your rest is over, also in Silent mode and Focus.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>IRON uses the camera when you take a photo of a meal or an InBody sheet, or scan a food barcode.</string>
 	<key>NSSupportsLiveActivities</key>

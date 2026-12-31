@@ -1,1 +1,2 @@
 "NSCameraUsageDescription" = "يستخدم IRON الكاميرا عند تصوير وجبة أو ورقة InBody، أو عند مسح باركود أحد الأطعمة.";
+"NSAlarmKitUsageDescription" = "يرنّ IRON عند انتهاء راحتك، حتى في وضع الصامت والتركيز.";

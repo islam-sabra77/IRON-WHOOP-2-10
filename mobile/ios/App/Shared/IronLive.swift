@@ -11,16 +11,18 @@ final class IronLive {
     /// A button outside IRON changed the timer.
     static let changed = Notification.Name("IronLiveChanged")
     private var next: Task<Void, Never>?
+    private var onScreen = false
 
     enum Action: String { case less, more, pause, stop, close }
 
     // MARK: From IRON's screens
 
-    func set(timer: IronTimer?, scene: IronScene, live: Bool, alerts: Bool) async {
+    func set(timer: IronTimer?, scene: IronScene, live: Bool, alerts: Bool, bell: IronBell) async {
         IronStore.timer = timer
         IronStore.scene = scene
         IronStore.live = live
         IronStore.alerts = alerts
+        IronStore.bell = bell
         await show()
     }
 
@@ -32,7 +34,19 @@ final class IronLive {
         return (timer, IronStore.stopped)
     }
 
+    /// IRON leaves the screen: from here an alarm may take the place of the last alert. On screen IRON beeps itself.
+    func away() async {
+        onScreen = false
+        if IronStore.bell == .alarm { await setAlerts() }
+    }
+
+    func back() {
+        onScreen = true
+        IronBell.quiet()
+    }
+
     func clear() async {
+        IronBell.quiet()
         IronStore.clear()
         await show()
         WidgetCenter.shared.reloadAllTimelines()
@@ -124,13 +138,16 @@ final class IronLive {
         let center = UNUserNotificationCenter.current(), ids = (0..<36).map { "timer.\($0)" }
         center.removePendingNotificationRequests(withIdentifiers: ids)
         center.removeDeliveredNotifications(withIdentifiers: ids)
-        guard IronStore.alerts, let timer = IronStore.timer, !timer.paused else { return }
-        for (n, at) in timer.ends.prefix(36).enumerated() {
+        IronBell.quiet()
+        guard IronStore.alerts, let timer = IronStore.timer, !timer.paused, let last = timer.ends.last else { return }
+        // one sound for the end: the alarm, or else the alert
+        let rings = IronStore.bell == .alarm && !onScreen ? await IronBell.ring(at: Date(timeIntervalSince1970: last), timer.phases.last?.t ?? "IRON") : false
+        for (n, at) in timer.ends.prefix(36).enumerated() where !(rings && at == last) {
             let phase = timer.phases[timer.i + n], content = UNMutableNotificationContent()
             content.title = phase.t
             content.body = phase.b
-            content.sound = .default
             content.threadIdentifier = "timer"
+            IronBell.dress(content)
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(0.2, at - Date().timeIntervalSince1970), repeats: false)
             try? await center.add(UNNotificationRequest(identifier: ids[n], content: content, trigger: trigger))
         }

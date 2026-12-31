@@ -1,1 +1,2 @@
 "NSCameraUsageDescription" = "IRON uses the camera when you take a photo of a meal or an InBody sheet, or scan a food barcode.";
+"NSAlarmKitUsageDescription" = "IRON rings when your rest is over, also in Silent mode and Focus.";
