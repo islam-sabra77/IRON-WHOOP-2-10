@@ -9,7 +9,7 @@
    client shortens the period the older days are gone from the server at once, and from the coach's IRON the next
    time it looks. The analysis below runs on the coach's phone.
    ===================================================================== */
-const CH_SPANS = [['w6', ['6 weeks', '6 أسابيع'], 42], ['m3', ['3 months', '3 أشهر'], 91], ['m6', ['6 months', '6 أشهر'], 182], ['y1', ['1 year', 'سنة'], 365], ['all', ['Full history', 'السجل كاملًا'], 0], ['dates', ['My dates', 'تواريخ أختارها'], 0]];
+const CH_SPANS = [['w6', ['6 weeks', '6 أسابيع'], 42], ['m3', ['3 months', '3 أشهر'], 91], ['m6', ['6 months', '6 أشهر'], 182], ['y1', ['1 year', 'سنة'], 365], ['all', ['Full history', 'كل السجل'], 0], ['dates', ['My dates', 'تواريخ أختارها'], 0]];
 /* the days a span covers today: { a, b }, where '' means no limit on that side; null when no period was ever picked */
 function chDays(sp) {
   if (!sp || !sp.k) return null; const x = CH_SPANS.find((q) => q[0] === sp.k), ok = (d) => (/^\d{4}-\d\d-\d\d$/.test(d || '') ? d : '');
@@ -19,7 +19,7 @@ const chIn = (r, d) => !r || ((!r.a || d >= r.a) && (!r.b || d <= r.b));
 const chDate = (d) => trText(short(d)) + (d.slice(0, 4) === todayS().slice(0, 4) ? '' : ' ' + d.slice(0, 4));
 function chLabel(sp) {
   if (!sp) return LA('About 6 weeks', 'نحو 6 أسابيع'); if (sp.k !== 'dates') return LA(...(CH_SPANS.find((q) => q[0] === sp.k) || CH_SPANS[0])[1]);
-  const r = chDays(sp); return r.b ? `${r.a ? chDate(r.a) : LA('Start', 'البداية')} – ${chDate(r.b)}` : r.a ? LA(`Since ${chDate(r.a)}`, `منذ ${chDate(r.a)}`) : LA('Full history', 'السجل كاملًا');
+  const r = chDays(sp); return r.b ? `${r.a ? chDate(r.a) : LA('Start', 'البداية')} – ${chDate(r.b)}` : r.a ? LA(`Since ${chDate(r.a)}`, `منذ ${chDate(r.a)}`) : LA('Full history', 'كل السجل');
 }
 
 /* =========================== CLIENT: WHAT LEAVES THE PHONE =========================== */
