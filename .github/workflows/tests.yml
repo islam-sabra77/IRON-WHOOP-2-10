@@ -2,7 +2,7 @@ name: Tests
 on:
   pull_request:
   push:
-    branches: [main, 'claude/iphone-next']
+    branches: [main]
 jobs:
   test:
     runs-on: ubuntu-latest
