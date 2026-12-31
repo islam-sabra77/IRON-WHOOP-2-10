@@ -78,14 +78,43 @@ test('a recovery score has the color WHOOP gives it, whatever the session is', a
     for (const x of [t, d]) { for (let i = 1; i <= 12; i++) S.wdata[addD(x, -i)] = { rec: 80, hrv: 60, rhr: 50 }; }
     for (const x of [t, d]) S.wdata[x] = { rec: 45, hrv: 45, rhr: 60 }; // yellow in WHOOP, with HRV well below normal
     save(); UI.tab = 'home'; rerender();
-    return { arc: document.querySelectorAll('.hg-gauge path')[1].getAttribute('stroke'), txt: document.querySelector('.hg-rtx').textContent, lvl: whoopDay(d).lvl };
+    return { arc: document.querySelectorAll('.hg-gauge path')[1].getAttribute('stroke'), txt: document.querySelector('.hg-rtx').textContent, lvl: whoopDay(t).lvl };
   }, d);
   expect(seen.arc).toBe('#FFDE00'); expect(seen.txt).toContain('Yellow recovery');
-  expect(seen.lvl).toBe('r'); // the session still eases, as before
+  expect(seen.lvl).toBe('y'); expect(seen.txt).toContain('Lighter session today'); // a yellow day stays a lighter lifting day
   await openDay(page, d);
   expect(await page.locator('.rdy .whoop').evaluate((el) => getComputedStyle(el).getPropertyValue('--c').trim())).toBe('#FFDE00');
   await page.evaluate(() => { UI.tab = 'whoop'; rerender(); });
   const body = await page.locator('.whrec').innerHTML();
   expect(body).toContain('#FFDE00'); expect(body).not.toContain('#FF0026');
+  noErrors(page);
+});
+
+test('a yellow day with low HRV or a high resting heart rate is a lighter lifting day, red stays recovery only', async ({ page }) => {
+  await openApp(page);
+  const d = await liftingDay(page);
+  const go = (rec, hrv, rhr, yl) => page.evaluate(([d, rec, hrv, rhr, yl]) => {
+    S.whoop.connected = true; S.whoop.auto = true; delete S.ready[d]; S.yl = yl || S.start;
+    for (let i = 1; i <= 12; i++) S.wdata[addD(d, -i)] = { rec: 80, hrv: 60, rhr: 50 };
+    S.wdata[d] = { rec, hrv, rhr }; save();
+    return { lvl: readyOf(d), lift: blocksFor(d).length > 0, why: dayWhy(d)[0] };
+  }, [d, rec, hrv, rhr, yl]);
+  for (const [hrv, rhr] of [[45, 50], [60, 58], [45, 58], [60, 50]]) {
+    const y = await go(50, hrv, rhr);
+    expect(y).toMatchObject({ lvl: 'y', lift: true, why: { t: 'Lighter session today' } });
+  }
+  expect((await go(50, 45, 50)).why.why).toContain('HRV 25% below your 30-day average');
+  expect(await go(80, 45, 50)).toMatchObject({ lvl: 'y', lift: true });
+  expect(await go(80, 60, 50)).toMatchObject({ lvl: 'g', lift: true });
+  expect(await go(25, 60, 50)).toMatchObject({ lvl: 'r', lift: false, why: { t: 'Recovery only today' } });
+  expect(await go(50, 45, 50, await page.evaluate((d) => addD(d, 1), d))).toMatchObject({ lvl: 'r', lift: false }); // days before the change stay as they were
+  await go(50, 45, 58); await openDay(page, d);
+  await expect(page.locator('.whycard')).toContainText('Lighter');
+  // the words that explain it, in both languages
+  await page.evaluate(() => settingsSheet('recovery'));
+  expect(await page.locator('#panel').innerHTML()).toContain('yellow a lighter one, red recovery only');
+  await page.evaluate(() => { prefs().lang = 'ar'; applyDisplay(); settingsSheet('recovery'); });
+  expect(await page.locator('#panel').innerHTML()).toContain('والأصفر جلسة أخف، والأحمر تعافٍ فقط');
+  expect(await page.evaluate((d) => readyWhy(d), d)).toContain('التعافي 50%');
   noErrors(page);
 });
