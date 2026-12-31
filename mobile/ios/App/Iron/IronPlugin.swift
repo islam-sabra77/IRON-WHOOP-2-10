@@ -173,7 +173,10 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Asks for Apple's alarms, for a rest that also rings in Silent mode.
     @objc func alarmAsk(_ call: CAPPluginCall) {
-        Task { call.resolve(["state": await IronBell.ask() ? "granted" : "denied"]) }
+        Task { @MainActor in
+            let state = await IronBell.ask() ? "granted" : "denied"
+            call.resolve(["state": state, "due": (IronBell.due?.timeIntervalSince1970 ?? 0) * 1000, "waiting": IronBell.waiting])
+        }
     }
 
     @objc func liveTake(_ call: CAPPluginCall) {

@@ -37,12 +37,17 @@ if [ "$SCRIPT" = widgets.js ] && [ "${2:-timer}" = timer ]; then # what stays of
   xcrun simctl io "$SIM" screenshot /tmp/pictures/99-after-restart.png
 fi || true
 cat /tmp/server.log
+# anything on the simulated iPhone that crashed: its name, why and where
+find ~/Library/Logs/DiagnosticReports -name '*.ips' -newer /tmp/build.log 2>/dev/null | head -8 | while read -r f; do
+  node -e 'const t=require("fs").readFileSync(process.argv[1],"utf8"),i=t.indexOf("\n");const h=JSON.parse(t.slice(0,i)),d=JSON.parse(t.slice(i));const im=d.usedImages||[];console.log("crash "+h.app_name+" "+h.timestamp+" "+JSON.stringify(d.exception)+" "+JSON.stringify(d.termination||{})+" "+JSON.stringify(d.asi||{}).slice(0,900));const th=(d.threads||[]).find(x=>x.triggered);console.log(((d.lastExceptionBacktrace||(th&&th.frames)||[]).slice(0,14)).map(x=>"  "+((im[x.imageIndex]||{}).name)+" "+(x.symbol||x.imageOffset)).join("\n"))' "$f" 2>&1 | cut -c1-1500
+done || true
+xcrun simctl spawn "$SIM" log show --last 20m --style compact --predicate 'process == "SpringBoard" AND eventMessage CONTAINS "unrecognized selector"' 2>/dev/null | tail -3 | cut -c1-600 || true
 curl -s http://localhost:8790/__test/report > /tmp/report.json
 kill "$PICTURES" "$SERVER" || true; cat /tmp/pictures.log
 # small copies of the pictures go in the log too
 if [ -n "$GITHUB_ACTIONS" ]; then for f in /tmp/pictures/*.png; do
   n=$(basename "$f" .png)
-  sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out /tmp/p.jpg > /dev/null 2>&1 && base64 -i /tmp/p.jpg | fold -w 4000 | sed "s/^/PIC $n /"
+  sips -s format jpeg -s formatOptions 70 -Z 1500 "$f" --out /tmp/p.jpg > /dev/null 2>&1 && base64 -i /tmp/p.jpg | fold -w 4000 | sed "s/^/PIC $n /"
 done || true; fi
 node -e 'const r=JSON.parse(require("fs").readFileSync("/tmp/report.json"));const bad=r.filter(x=>!x.ok);console.log(r.length+" checks, "+bad.length+" failed");if(bad.length||r.length<+process.env.LEAST){console.log(JSON.stringify(bad,null,1));process.exit(1)}' || exit 1
 grep -q "TEST EXECUTE SUCCEEDED" /tmp/ui.log || { grep -m1 -A60 "stopped answering" /tmp/ui.log; tail -40 /tmp/ui.log; exit 1; }

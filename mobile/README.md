@@ -19,6 +19,7 @@ Read in Apple's documentation, December 31, 2026.
 - While IRON sleeps nothing can change the view, except iOS drawing it once more after its "stale date": measured by others and in our runs up to about two minutes late. So the view only holds what stays true by itself: at the end of a rest it reads 0:00 with the next set beside it, and turns into "Your turn." when iOS gets to it. Intervals count the total time left, with an alert for each phase. Changing at the exact second needs a push from a server.
 - It starts only from IRON on screen or from one of its buttons, stays up to 8 hours, and then up to 4 more on the lock screen.
 - Its buttons need iOS 17, and on a locked phone they wait for Face ID.
+- An alarm that rings makes the simulator's own Home Screen crash (Apple's fault, only in the iOS 26 simulator). The tests check that the alarm is set for the right moment and taken back; hearing it needs a real iPhone. iOS 26.0 plays Apple's sound instead of IRON's.
 - One sound per rest: IRON's own on an alert (`make-sound.py`), or Apple's alarm on iOS 26 and later (rings in Silent mode and Focus until it is stopped), or none.
 - Widgets show what IRON last wrote. A recovery score shows only on its own day.
 
@@ -62,5 +63,5 @@ Read December 28, 2026, in the App Review Guidelines.
 - **3.1.1 and 3.1.3(b), paid features:** anything unlocked in the app has to be sold through Apple's in-app purchase. Don't mention a paid plan in the app until that exists.
 - **5.1.2(i), AI:** say what goes to a third-party AI and get permission first (`js/40-ai-permission.js`).
 - **5.1.1(v), deletion:** Settings, Account, Delete my account.
-- **4.2, more than a website:** the native parts above. A Home Screen widget comes next.
+- **4.2, more than a website:** the native parts above. Widgets and a live timer are on `claude/widgets`: IRON does something outside its own screens that no website can.
 - **2.1, the reviewer:** needs a working username and password. The Body page has sample data for anyone without a WHOOP.

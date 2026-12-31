@@ -86,7 +86,7 @@ class IronPhoneTest: XCTestCase {
     /// pictures.mjs takes it; a picture that doesn't come is only missed
     func picture(_ name: String) {
         _ = get("/__test/snap?want=\(name)")
-        _ = wait(30) { self.get("/__test/snap").isEmpty }
+        _ = wait(55) { self.get("/__test/snap").isEmpty }
     }
 
     /// As a tap in WhatsApp or Notes: iOS itself picks the app. Just after the install it may not have fetched

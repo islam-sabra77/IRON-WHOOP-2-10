@@ -86,9 +86,9 @@ struct Coming: View {
     let s: IronActivity.ContentState, m: Moment, look: Look
     var body: some View {
         VStack(alignment: .trailing, spacing: 2) {
-            if !s.scene.lead.isEmpty, m.kind != .set { Text(s.scene.lead).font(look.bold(12)).foregroundStyle(.white.opacity(0.6)) }
-            Text(s.scene.name).font(look.bold(16)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
-            if !s.scene.detail.isEmpty { Text(s.scene.detail).font(look.text(13)).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7) }
+            if !s.scene.lead.isEmpty, m.kind != .set { Text(s.scene.lead).font(look.bold(12)).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true).padding(.vertical, look.tight) }
+            Text(s.scene.name).font(look.name(s.scene.name, 16)).foregroundStyle(.white).lineLimit(Look.arabic(s.scene.name) ? 1 : 2).minimumScaleFactor(0.8)
+            if !s.scene.detail.isEmpty { Text(s.scene.detail).font(look.text(13)).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true).padding(.vertical, look.tight) }
         }
         .multilineTextAlignment(.trailing)
     }
@@ -162,6 +162,23 @@ struct Ring: View {
     }
 }
 
+/// The two sides of the open Dynamic Island.
+struct IslandTime: View {
+    let s: IronActivity.ContentState, m: Moment, look: Look
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if m.kind == .timer || m.kind == .paused { Text(m.label).font(look.bold(13)).foregroundStyle(m.color).lineLimit(1).fixedSize(horizontal: false, vertical: true).padding(.vertical, look.tight) }
+            BigTime(m: m, look: look, size: 42).frame(height: 44)
+        }
+        .frame(width: 116, alignment: .leading).padding(.leading, 6).iron(s.scene.ar)
+    }
+}
+
+struct IslandNext: View {
+    let s: IronActivity.ContentState, m: Moment, look: Look
+    var body: some View { Coming(s: s, m: m, look: look).padding(.trailing, 6).iron(s.scene.ar) }
+}
+
 struct LiveTimer: Widget {
     static let door = URL(string: "trainiron://timer")!
 
@@ -172,16 +189,14 @@ struct LiveTimer: Widget {
                 .widgetURL(Self.door)
         } dynamicIsland: { context in
             let s = context.state, m = Moment(s, stale: context.isStale), look = Look(ar: s.scene.ar)
+            // the island's sides follow the phone's language, what is on them follows IRON's
+            let flip = s.scene.ar != Look.phoneFlips
             return DynamicIsland {
-                DynamicIslandExpandedRegion(.leading, priority: 1) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        if m.kind == .timer || m.kind == .paused { Text(m.label).font(look.bold(13)).foregroundStyle(m.color).lineLimit(1) }
-                        BigTime(m: m, look: look, size: 42).frame(height: 44)
-                    }
-                    .frame(width: 116, alignment: .leading).padding(.leading, 6).iron(s.scene.ar)
+                DynamicIslandExpandedRegion(.leading, priority: flip ? 0 : 1) {
+                    if flip { IslandNext(s: s, m: m, look: look) } else { IslandTime(s: s, m: m, look: look) }
                 }
-                DynamicIslandExpandedRegion(.trailing) {
-                    Coming(s: s, m: m, look: look).padding(.trailing, 6).iron(s.scene.ar)
+                DynamicIslandExpandedRegion(.trailing, priority: flip ? 1 : 0) {
+                    if flip { IslandTime(s: s, m: m, look: look) } else { IslandNext(s: s, m: m, look: look) }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 10) {

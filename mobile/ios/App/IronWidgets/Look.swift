@@ -25,6 +25,13 @@ struct Look {
     func bold(_ size: CGFloat) -> Font { .custom(ar ? "IronCairo-Bold" : "IronArchivo-Bold", fixedSize: size) }
     /// Headlines: IRON's narrow, heavy letters. Arabic letters need more room, so they are a little smaller.
     func display(_ size: CGFloat) -> Font { ar ? .custom("IronCairo-Bold", fixedSize: size * 0.8) : Look.clock(size) }
+    /// Exercise names are often in Latin letters, also in Arabic.
+    func name(_ s: String, _ size: CGFloat) -> Font { Look.arabic(s) ? .custom("IronCairo-Bold", fixedSize: size) : .custom("IronArchivo-Bold", fixedSize: size) }
+    static func arabic(_ s: String) -> Bool { s.unicodeScalars.contains { (0x0600...0x06FF).contains($0.value) } }
+    /// Cairo leaves far more air above and below a line than Archivo.
+    var tight: CGFloat { ar ? -4 : 0 }
+    /// The phone runs from right to left, whatever IRON's language is.
+    static let phoneFlips = Locale.Language(identifier: Locale.preferredLanguages.first ?? "en").characterDirection == .rightToLeft
     static func clock(_ size: CGFloat) -> Font { .custom("IronArchivo-Display", fixedSize: size) }
 }
 
