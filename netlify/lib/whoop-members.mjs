@@ -14,6 +14,7 @@ import { hashKey, API } from './whoop-token.mjs';
 
 const DAY = 864e5, TOKEN_LIFE = 3480e3; // a login's expiry is saved as "now + 3,600 s - 120 s" each time it is used
 export const sha = async (s) => (await hashKey(s)).slice(0, 24);
+export const lastUse = (tok) => (tok.exp || 0) - TOKEN_LIFE;
 export const loginOf = (tokKey) => tokKey.replace(/^tok:/, '').slice(0, 16);
 export const keysOf = async (store, prefix) => { const r = await store.list({ prefix }); return (r && r.blobs ? r.blobs : []).map((b) => b.key); };
 const isMember = (u) => typeof u === 'string' && /^[a-f0-9]{24}$/.test(u); // older notes can hold a login id ("c…") instead of a member
@@ -61,14 +62,12 @@ export async function ownerOf(whoop, usage, whoopKey, phone) {
 }
 
 // After a member disconnects, WHOOP withdraws IRON's access for them, so their logins on other phones stop working too.
-export async function endMember(whoop, usage, login) {
-  const me = await usage.get('lu:' + login, { type: 'json' });
-  await usage.delete('lu:' + login);
-  if (!me || !isMember(me.u)) return;
+export async function endMember(whoop, usage, login, u) {
+  if (!isMember(u)) return;
   const keys = await keysOf(whoop, 'tok:'), notes = await getAll(usage, keys.map((k) => 'lu:' + loginOf(k)));
-  for (let i = 0; i < keys.length; i++) if (notes[i] && notes[i].u === me.u && loginOf(keys[i]) !== login) {
+  for (let i = 0; i < keys.length; i++) if (notes[i] && notes[i].u === u && loginOf(keys[i]) !== login) {
     const tok = await whoop.get(keys[i], { type: 'json' });
-    if (tok) await usage.setJSON('lu:' + loginOf(keys[i]), { u: me.u, x: tok.exp || 0 });
+    if (tok) await usage.setJSON('lu:' + loginOf(keys[i]), { u, x: tok.exp || 0 });
   }
 }
 
@@ -76,6 +75,7 @@ export async function endMember(whoop, usage, login) {
 //   members   people with at least one working login
 //   week, idle   of those, how many used WHOOP in IRON in the last 7 days, and how many not for 30 days
 //   logins    their working logins (website, iPhone app, older ones)
+//   leaving   disconnects that WHOOP still has to be told about
 //   ended     logins that stopped working when their owner disconnected
 //   unknown   logins whose owner isn't known yet; unknownWeek of them were used in the last 7 days; unknownLast is the newest use
 export async function census(whoop, usage, now = Date.now()) {
@@ -92,12 +92,12 @@ export async function census(whoop, usage, now = Date.now()) {
       note = u ? { u } : null;
       if (u) await noteOwner(usage, login, u).catch(() => {});
     }
-    const used = Math.min(now, (tok.exp || 0) - TOKEN_LIFE);
+    const used = Math.min(now, lastUse(tok));
     if (!note) { out.unknown++; if (now - used < 7 * DAY) out.unknownWeek++; if (tok.exp && used > (out.unknownLast || 0)) out.unknownLast = used; continue; }
     if (note.x != null && note.x === (tok.exp || 0)) { out.ended++; continue; }
     out.logins++; last.set(note.u, Math.max(last.get(note.u) || 0, used));
   }
-  out.members = last.size;
+  out.members = last.size; out.leaving = (await keysOf(whoop, 'bye:')).length;
   for (const t of last.values()) { if (now - t < 7 * DAY) out.week++; if (now - t >= 30 * DAY) out.idle++; }
   return out;
 }

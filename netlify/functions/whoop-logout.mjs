@@ -1,18 +1,18 @@
-// Disconnects WHOOP: revokes access and deletes the saved login.
+// Disconnects WHOOP: forgets the saved login and withdraws IRON's access at WHOOP (see ../lib/whoop-leave.mjs).
+//   POST /api/whoop-logout  header x-iron-key, and x-iron-ago: <seconds> when the phone was offline at the time
+// Answers { ok, done }: ok means disconnected in IRON; done is false while WHOOP still has to be told.
 import { getStore } from '@netlify/blobs';
-import { endMember, loginOf } from '../lib/whoop-members.mjs';
-const hash = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map(b => b.toString(16).padStart(2, '0')).join('');
+import { hashKey } from '../lib/whoop-token.mjs';
+import { startLeave, finishLeave } from '../lib/whoop-leave.mjs';
+
 export default async (req) => {
-  const k = req.headers.get('x-iron-key') || '';
+  const k = req.headers.get('x-iron-key') || '', ago = Math.min(90 * 86400, Math.max(0, parseInt(req.headers.get('x-iron-ago') || '0', 10) || 0));
+  let done = true;
   if (k.length >= 32) {
-    const store = getStore('whoop'), id = 'tok:' + (await hash(k));
-    const tok = await store.get(id, { type: 'json' });
-    let ended = false;
-    if (tok && tok.at) { try { const r = await fetch('https://api.prod.whoop.com/developer/v2/user/access', { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok.at } }); ended = r.ok; } catch (e) {} }
-    await store.delete(id);
-    // the user count: forget whose login this was, and stop counting their other logins that WHOOP has just closed
-    try { if (ended) await endMember(store, getStore('usage'), loginOf(id)); else await getStore('usage').delete('lu:' + loginOf(id)); } catch (e) {}
+    const whoop = getStore('whoop'), usage = getStore('usage'), id = await startLeave(whoop, usage, 'tok:' + (await hashKey(k)), ago);
+    // heard late: the member may have connected again since, so it's checked like a later try
+    if (id) done = (await finishLeave(whoop, usage, id, { later: ago > 60 }).catch(() => 'wait')) !== 'wait';
   }
-  return new Response('{"ok":true}', { headers: { 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify({ ok: true, done }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 };
 export const config = { path: '/api/whoop-logout' };

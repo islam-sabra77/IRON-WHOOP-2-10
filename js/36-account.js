@@ -247,7 +247,7 @@ async function acctSignOut(any) {
 /* removes everyone's data from this phone only: the account, its backup and its WHOOP connection stay as they are */
 async function phoneClear() {
   PHONE_OFF = true; clearTimeout(SYNC_T); TM = null;
-  const lang = prefs().lang, keep = ['iron-acct-on', 'iron-usage-id', 'iron-seen', KEY + '-theme'].map((k) => [k, localStorage.getItem(k)]);
+  const lang = prefs().lang, keep = ['iron-acct-on', 'iron-usage-id', 'iron-seen', 'iron-wbye', KEY + '-theme'].map((k) => [k, localStorage.getItem(k)]);
   if (NATIVE) { await nQuiet('alertsClear'); wakeOff(); } else {
     const soon = (p) => Promise.race([p, new Promise((r) => setTimeout(r, 4000))]);
     try { const sub = PUSH_SUB || JSON.parse(localStorage.getItem(PUSH_LS) || 'null'); if (sub) await soon(fetch('/api/push?step=reminders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: remDevice(), sub, items: [] }) })); } catch (e) { /* offline: they stop once the phone's address is gone */ }

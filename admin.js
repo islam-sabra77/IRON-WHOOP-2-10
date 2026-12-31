@@ -126,7 +126,7 @@
     const c = w.connected;
     el.innerHTML = '<div class="hd"><h2>WHOOP members</h2><span class="sm">Each person once</span></div><div class="g3">' +
       st(num(c.members) + '<small>of ' + num(w.limit) + '</small>', 'Connected') + st(c.week, 'Used, 7 days') + st(c.idle, 'Idle, 30 days') + '</div>' +
-      rows([['Their logins, on all phones and browsers', num(c.logins)]].concat(c.unknown ? [['Other logins, owner not known', num(c.unknown) + (c.unknownLast ? ', last used ' + day(c.unknownLast) : '')]] : [], c.unknownWeek ? [['Of those, used this week', num(c.unknownWeek)]] : [], c.ended ? [['Logins that ended', num(c.ended)]] : [], [['Every member seen so far', num(w.total)]])) +
+      rows([['Their logins, on all phones and browsers', num(c.logins)]].concat(c.unknown ? [['Other logins, owner not known', num(c.unknown) + (c.unknownLast ? ', last used ' + day(c.unknownLast) : '')]] : [], c.unknownWeek ? [['Of those, used this week', num(c.unknownWeek)]] : [], c.ended ? [['Logins that ended', num(c.ended)]] : [], c.leaving ? [['Disconnects WHOOP hasn\u2019t confirmed', num(c.leaving)]] : [], [['Every member seen so far', num(w.total)]])) +
       fold('limit', 'Change the member limit', '<form class="ctl" id="wlimit"><label>Members WHOOP allows<input type="number" min="1" name="limit" class="wide" value="' + esc(w.limit) + '"></label><button type="submit" class="btn">Save</button></form>') + '<p class="msg" id="w-msg" role="status" hidden></p>';
   }
   $('whoop').addEventListener('submit', async (e) => {
