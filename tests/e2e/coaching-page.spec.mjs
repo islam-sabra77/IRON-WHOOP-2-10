@@ -139,6 +139,43 @@ test('a client sends a movement video, the coach answers on a moment of it, and 
   noErrors(coach); noErrors(client); await a.close(); await b.close();
 });
 
+test('a video for every move: they go out while the client trains, and the coach goes through them in a row', async ({ browser, browserName }) => {
+  test.skip(browserName === 'webkit', 'the Linux build of WebKit can’t record; the shrink step is checked on the simulated iPhone');
+  const { a, b, coach, client } = await pair(browser, { age: 30 }), moves = ['bbBench', 'bbSquat', 'dbRow'];
+  const file = { name: 'move.webm', mimeType: 'video/webm', buffer: Buffer.from(await clip(client, 1), 'base64') };
+  await client.evaluate(async () => { await cmPull(); S.coachLink.vok = 1; save(); cpOpen('me'); });
+  let down = true; await client.route('**/api/coachvideo**', (r) => (down ? r.abort() : r.continue())); // no signal at first
+  for (const m of moves) { await client.evaluate((m) => { cvNewSheet('other'); UI.cv.ex = m; const s = document.querySelector('[data-in="cvex"]'); s.add(new Option(m, m)); s.value = m; }, m); const [ch] = await Promise.all([client.waitForEvent('filechooser'), client.click('#panel [data-a="cvpick"]')]); await ch.setFiles(file); await expect(client.locator('#sheet')).toHaveClass(/hide/); }
+  await expect(client.locator('#cvpill')).toContainText('Sending 3 videos');
+  // IRON is closed halfway and opened again: nothing is lost
+  await client.reload(); await client.evaluate(() => { cvResume(); }); await expect(client.locator('#cvpill')).toContainText('Sending 3 videos'); down = false;
+  await client.waitForFunction(() => (S.coachLink.vids || []).length === 3 && !CVQ.l.length, null, { timeout: 60_000 }); await expect(client.locator('#cvpill')).toHaveCount(0);
+  expect(await client.evaluate(() => cvDb((o) => o.count()))).toBe(0); await client.evaluate(() => cmPush(true));
+
+  await coach.evaluate(async () => { await cmRefresh(true); cpDraw(); }); await expect(coach.locator('.cxhero')).toContainText('Omar sent 3 videos'); await coach.click('.cxhero [data-a="cvopen"]');
+  await expect(coach.locator('#panel')).toContainText('Barbell bench press'); await expect(coach.locator('#panel')).toContainText('2 more to watch'); await coach.click('#panel [data-a="cvgood"]');
+  await expect(coach.locator('#panel')).toContainText('Barbell back squat'); await expect.poll(() => coach.evaluate(() => { const v = document.querySelector('#cvbox video'); return !!v && v.readyState >= 2; }), { timeout: 15_000 }).toBe(true);
+  await coach.fill('#cvnt', 'Sit back more'); await coach.click('#panel [data-a="cvnadd"]'); await coach.click('#panel [data-a="cvreply"]');
+  await expect(coach.locator('#panel')).toContainText('row'); await expect(coach.locator('#panel [data-a="cvnext"]')).toHaveCount(0); await coach.click('#panel [data-a="cvgood"]'); await expect(coach.locator('#sheet')).toHaveClass(/hide/);
+  await expect(coach.locator('#toast')).toContainText('Answer sent'); await client.evaluate(() => cmPull());
+  expect(await client.evaluate((m) => m.map((e) => { const v = S.coachLink.vids.find((x) => x.ex === e); return [v.r.ok, v.r.n.length]; }), moves)).toEqual([[1, 0], [0, 1], [1, 0]]);
+  noErrors(coach); noErrors(client); await a.close(); await b.close();
+});
+
+test('a month of a video per move fits, and both sides hear when storage is full', async ({ browser }) => {
+  const { a, b, coach, client } = await pair(browser, { age: 30 });
+  const size = await client.evaluate(async () => { const th = 'data:image/jpeg;base64,' + 'A'.repeat(8900), L = S.coachLink, ex = Object.keys(E); L.vids = cvPics(Array.from({ length: 150 }, (_, i) => ({ id: i.toString(16).padStart(24, '0'), n: 2, ex: ex[i % 40], note: 'Is this deep enough on the last rep?', at: Date.now() - Math.floor(i / 7) * 1.4 * 864e5 - (i % 7) * 6e4, s: 30, th }))); L.vfull = cvMonth(); save(); await cmPush(true); return JSON.stringify(cmClientData()).length; });
+  expect(size).toBeLessThan(200_000);
+  await client.evaluate(() => cpOpen('me')); await expect(client.locator('#view')).toContainText('Videos are full for this month');
+  await coach.evaluate(async () => { await cmRefresh(true); cpOpen('clients', { v: 'client', id: cmClients()[0].id }); }); await expect(coach.locator('#view')).toContainText('can’t send videos until'); await expect(coach.locator('.cxhero')).toContainText('Omar sent 150 videos');
+  expect(await coach.locator('.cxday').count()).toBeGreaterThan(15); await coach.locator('.cxday summary').first().click(); await expect(coach.locator('.cxday[open] .cxvid').first()).toBeVisible();
+  // one switch asks for every move in a session
+  await coach.evaluate(() => { const c = cmClients()[0], b = bxBlank(c), k = bxAddSession(b); b.plan.tpls[k].blocks = [{ i: [['bbBench', 'main', 0, { s: 4, r: '6-8', i: 1, q: 150 }]] }, { i: [['bbSquat', 'main', 0]] }]; UI.cm = { cid: c.id, pkg: b }; cpGo({ v: 'sess', id: c.id, k }); });
+  const asked = () => coach.evaluate(() => bxMoves(bxT()).map((x) => (bxNums(x).v ? 1 : 0)));
+  await coach.click('[data-a="bxvall"]'); expect(await asked()).toEqual([1, 1]); await coach.click('[data-a="bxvall"]'); expect(await asked()).toEqual([0, 0]);
+  noErrors(coach); noErrors(client); await a.close(); await b.close();
+});
+
 test('people under 18 are not offered videos', async ({ browser }) => {
   const { a, b, client } = await pair(browser, { age: 16 });
   await client.evaluate(async () => { await cmPull(); cpOpen('me'); });

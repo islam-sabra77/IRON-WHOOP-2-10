@@ -4,8 +4,10 @@
 //                  send and fetch the pieces straight to and from the bucket with short-lived signed addresses.
 //   Netlify Blobs: used when COACH_VIDEO is "on". The pieces pass through this site, which uses its credits.
 //   Neither:       the feature is off and the app shows no video buttons.
-// Records: v:<link>:<video> = { n, b, at, done }, pieces c:<link>:<video>:<i>, and the bytes sent in a month m:<yyyy-mm>.
-export const LIMITS = { pieces: 14, piece: 3 * 1024 * 1024 + 28, perLink: 20, days: 30, urlSecs: 900 };
+// Records: v:<link>:<video> = { n, b, at, done }, pieces c:<link>:<video>:<i>, sends not finished yet u:<link>:<video>, and
+// the bytes sent in a month m:<yyyy-mm>. A video's name starts with the second it was made, so the daily clean-up can tell
+// its age without opening each record: with a video for every move there are about 90 a month for each client.
+export const LIMITS = { pieces: 14, piece: 3 * 1024 * 1024 + 28, perLink: 150, days: 30, urlSecs: 900 };
 export const videoMode = (env = process.env) => (env.R2_ACCOUNT_ID && env.R2_BUCKET && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY ? 'r2' : env.COACH_VIDEO === 'on' ? 'blobs' : 'off');
 export const monthCap = (env = process.env) => (+env.COACH_VIDEO_GB || (videoMode(env) === 'r2' ? 8 : 5)) * 1e9;
 
@@ -31,19 +33,25 @@ export const putUrl = (link, vid, i, length) => r2('PUT', `${link}/${vid}/${i}`,
 export const getUrl = (link, vid, i) => r2('GET', `${link}/${vid}/${i}`, null);
 
 export async function dropVideo(store, link, vid, rec) {
-  const n = (rec && rec.n) || LIMITS.pieces;
-  for (let i = 0; i < n; i++) { if (videoMode() === 'r2') { try { await fetch(await r2('DELETE', `${link}/${vid}/${i}`, null), { method: 'DELETE' }); } catch { /* the bucket's own 30-day rule removes it */ } } await store.delete(`c:${link}:${vid}:${i}`); }
-  await store.delete(`v:${link}:${vid}`);
+  const n = (rec && rec.n) || LIMITS.pieces, inR2 = videoMode() === 'r2';
+  await Promise.all(Array.from({ length: n }, async (_, i) => { if (inR2) { try { await fetch(await r2('DELETE', `${link}/${vid}/${i}`, null), { method: 'DELETE' }); } catch { /* the bucket's own 30-day rule removes it */ } } else await store.delete(`c:${link}:${vid}:${i}`); }));
+  await store.delete(`u:${link}:${vid}`); await store.delete(`v:${link}:${vid}`);
 }
+const inTurn = async (l, n, f) => { let i = 0; await Promise.all(Array.from({ length: Math.min(n, l.length) }, async () => { while (i < l.length) await f(l[i++]); })); };
+export const newVid = (now = Date.now()) => Math.floor(now / 1000).toString(16).padStart(8, '0') + hex(crypto.getRandomValues(new Uint8Array(8)));
+const madeAt = (vid, now) => { const t = /^[a-f0-9]{24}$/.test(vid) ? parseInt(vid.slice(0, 8), 16) * 1000 : 0; return t > 1.7e12 && t < now + 86400_000 ? t : 0; };
+export const countVideos = async (store, link) => (await store.list({ prefix: `v:${link}:` })).blobs.length;
 export async function listVideos(store, link) {
   const out = []; const { blobs } = await store.list({ prefix: `v:${link}:` });
-  for (const b of blobs) { const rec = await store.get(b.key, { type: 'json' }); if (rec) out.push({ vid: b.key.split(':')[2], rec }); }
+  await inTurn(blobs, 20, async (b) => { const rec = await store.get(b.key, { type: 'json' }); if (rec) out.push({ vid: b.key.split(':')[2], rec }); });
   return out;
 }
-export async function dropLink(store, link) { for (const v of await listVideos(store, link)) await dropVideo(store, link, v.vid, v.rec); }
-// everything past its 30 days, and sends that never finished
-export async function sweep(store, now = Date.now()) {
-  let n = 0; const { blobs } = await store.list({ prefix: 'v:' });
-  for (const b of blobs) { const rec = await store.get(b.key, { type: 'json' }), [, link, vid] = b.key.split(':'); if (!rec || now - rec.at > (rec.done ? LIMITS.days * 86400_000 : 86400_000)) { await dropVideo(store, link, vid, rec); n++; } }
+export async function dropLink(store, link) { await inTurn(await listVideos(store, link), 10, (v) => dropVideo(store, link, v.vid, v.rec)); }
+// everything past its 30 days, and sends that never finished. What doesn't fit in the time is done on the next run;
+// nobody can open a video past its 30 days in the meantime
+export async function sweep(store, now = Date.now(), secs = 20) {
+  let n = 0; const end = Date.now() + secs * 1000, part = (b) => b.key.split(':'), age = (b) => { const t = madeAt(part(b)[2], now); return t ? now - t : null; };
+  const old = (await store.list({ prefix: 'v:' })).blobs.filter((b) => { const a = age(b); return a == null || a > LIMITS.days * 86400_000; }), undone = (await store.list({ prefix: 'u:' })).blobs.filter((b) => { const a = age(b); return a == null || a > 86400_000; });
+  await inTurn([...old, ...undone], 30, async (b) => { if (Date.now() > end) return; const [, link, vid] = part(b), rec = await store.get(`v:${link}:${vid}`, { type: 'json' }); if (!rec) { await dropVideo(store, link, vid, rec); return; } if (now - rec.at > (rec.done ? LIMITS.days * 86400_000 : 86400_000)) { await dropVideo(store, link, vid, rec); n++; } });
   return n;
 }

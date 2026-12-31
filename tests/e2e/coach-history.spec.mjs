@@ -42,7 +42,7 @@ test('only the period the client picks leaves their phone, and they can change i
 test('the coach sees progress over time, and what to act on', async ({ browser }) => {
   const { a, b, coach, client } = await pair(browser, 'all');
   await expect(coach.locator('#view')).toContainText('Barbell bench press: no new best in', { timeout: 10_000 });
-  await coach.click('[data-a="chprog"]'); await expect(coach.locator('.chshared')).toContainText('Full history shared');
+  await coach.click('[data-a="chprog"]'); await expect(coach.locator('.chshared')).toContainText('Full history');
   await expect(coach.locator('#view')).toContainText('Misses most Thursdays'); await expect(coach.locator('#view')).toContainText('HRV is 27% below normal');
   await coach.click('[data-a="chr"][data-v="w6"]'); const box = coach.locator('.cxgrid .stat').first(); await expect(box).toContainText('Sessions done'); await expect(box).toContainText('8'); // about 83%
   await coach.click('[data-a="chr"][data-v="all"]'); await coach.click('[data-a="chtab"][data-v="lifts"]'); await coach.locator('[data-a="chlift"]', { hasText: 'squat' }).click(); await expect(coach.locator('.chlift.open')).toContainText('Start'); await expect(coach.locator('.chlift.open .achart')).toHaveCount(1);
@@ -57,7 +57,7 @@ test('a client who joined before periods keeps today’s sharing until they choo
   // as an older version left it: no period, no history box
   await client.evaluate(async () => { delete S.coachLink.span; delete S.coachLink.histDue; S.coachLink.histTry = 0; save(); await cmPush(true); await chPush(true); cpOpen('me'); });
   await expect(client.locator('#view')).toContainText('Your coach sees about 6 weeks now'); expect(await client.evaluate(() => { const d = cmClientData(); return [d.span, d.snap.sessions.every((s) => s.d >= addD(todayS(), -41)), d.adh14.of > 0]; })).toEqual([null, true, true]);
-  await coach.evaluate(() => { const c = cmClients()[0]; delete CH[c.id]; c.histAt = 0; cpGo({ v: 'prog', id: c.id }); }); await expect(coach.locator('.chshared')).toContainText('6 weeks shared');
+  await coach.evaluate(() => { const c = cmClients()[0]; delete CH[c.id]; c.histAt = 0; cpGo({ v: 'prog', id: c.id }); }); await expect(coach.locator('.chshared')).toContainText('6 weeks');
   const say = await coach.evaluate(() => { const t = todayS(), h = chClean({ s: [[addD(t, -3), 'A', 1, 50, 0, [['bbBench', [[60, 8]]]]]], p: [addD(t, -3)] }), o = chStats(h, addD(t, -30), t); return [chFind(h, o, 'muscle').length, o.str, o.lifts[0].pc == null, o.mus == null]; }); expect(say).toEqual([0, null, true, true]);
   noErrors(coach); noErrors(client); await a.close(); await b.close();
 });

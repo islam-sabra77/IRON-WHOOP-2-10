@@ -710,13 +710,13 @@ test('coach videos: encrypted pieces, only for the two people on the link, withi
   assert.ok((await (await link('GET', `id=${id}`, client)).json()).replyAt > 0);
   // the monthly ceiling
   process.env.COACH_VIDEO_GB = '0.0000001'; assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 429); delete process.env.COACH_VIDEO_GB;
-  // at most 20 at a time
-  for (let i = 0; i < 19; i++) assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 200);
+  // a month of one video per move fits, and no more than 150 at a time
+  for (let i = 0; i < 149; i++) assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 200);
   assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 409);
   // ending the link deletes them all
   assert.equal((await link('DELETE', `id=${id}`, client)).status, 200);
   assert.equal((await globalThis.__ironStore('coachvideo').list({ prefix: 'v:' + id })).blobs.length, 0);
-  assert.equal((await globalThis.__ironStore('coachvideo').list({ prefix: 'c:' + id })).blobs.length, 0);
+  for (const k of ['c:', 'u:']) assert.equal((await globalThis.__ironStore('coachvideo').list({ prefix: k + id })).blobs.length, 0);
   if (was == null) delete process.env.COACH_VIDEO; else process.env.COACH_VIDEO = was;
 });
 
@@ -725,6 +725,11 @@ test('coach videos: old ones are swept, and the bucket addresses are signed the 
   await st.setJSON('v:l1:a', { n: 1, b: 1, at: now - 31 * day, done: true }); await st.setJSON('c:l1:a:0', { d: 'x' }); await st.setJSON('v:l1:b', { n: 1, b: 1, at: now - 29 * day, done: true }); await st.setJSON('v:l1:c', { n: 1, b: 1, at: now - 2 * day });
   assert.equal(await lib.sweep(st, now), 2);
   assert.deepEqual((await st.list({ prefix: '' })).blobs.map((b) => b.key), ['v:l1:b']);
+  // with a video for every move there are thousands of records: the clean-up opens only the ones that are due
+  const s2 = globalThis.__ironStore('sweepmany'); let opened = 0; const seen = { list: (o) => s2.list(o), delete: (k) => s2.delete(k), get: (k, o) => { opened++; return s2.get(k, o); } };
+  const add = async (days, done) => { const at = now - days * day, v = lib.newVid(at); await s2.setJSON('v:l2:' + v, { n: 2, b: 1, at, done }); if (!done) await s2.setJSON('u:l2:' + v, 1); };
+  for (let i = 0; i < 300; i++) await add(1 + (i % 28), true); await add(31, true); await add(40, true); await add(3, false); await add(0.1, false);
+  assert.equal(await lib.sweep(seen, now), 3); assert.equal(opened, 3); assert.equal((await s2.list({ prefix: 'v:' })).blobs.length, 301); assert.equal((await s2.list({ prefix: 'u:' })).blobs.length, 1);
   // the worked example in Amazon's Signature Version 4 guide
   const u = await lib.presign({ method: 'GET', host: 'examplebucket.s3.amazonaws.com', path: '/test.txt', keyId: 'AKIAIOSFODNN7EXAMPLE', secret: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', region: 'us-east-1', secs: 86400, now: new Date('2013-05-24T00:00:00Z') });
   assert.ok(u.endsWith('X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404'));

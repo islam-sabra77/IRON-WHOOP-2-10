@@ -232,6 +232,7 @@ function bxExHTML(t, x, part, bi, ii, lab, last) {
     ${tgl(esc(LA('Ask for a video', 'اطلب فيديو')), n.v, 'data-a="bxtog" data-f="p.v"')}
     <div class="tools even">${b('bxmove', '↑', `data-v="-1" aria-label="${esc(LA('Move up', 'لأعلى'))}"`, part === 's' ? !bi && !ii : !ii)}${b('bxmove', '↓', `data-v="1" aria-label="${esc(LA('Move down', 'لأسفل'))}"`, last)}${part === 's' ? b('bxlink', esc(ii ? LA('Split', 'افصل') : LA('Superset', 'مزدوجة')), '', !ii && last) : ''}${b('bxpick', esc(LA('Replace', 'استبدل')), `data-v="rep" data-p="${part}"`)}${b('bxdel', '✕', `aria-label="${esc(LA('Remove', 'احذف'))}"`)}</div></div>` : ''}</article>`;
 }
+const bxMoves = (t) => [...bxFlat(t).map((o) => o.x), ...(t.core || [])], bxVidAll = (t) => bxMoves(t).every((x) => bxNums(x).v);
 function bxSessHTML() {
   const p = UI.cm.pkg, k = cpAt().k, t = p.plan.tpls[k]; if (!t) return '';
   const fl = bxFlat(t), st = bxStats(t), cd = t.cardio || {}, core = t.core || [], mode = cd.none ? 'none' : cd.z === 'int' ? 'int' : 'z2', nm = String(cd.m || '').replace(/^Intervals: /, ''), known = BX_CARDIO.find((x) => x[0].toLowerCase() === nm.toLowerCase());
@@ -239,7 +240,7 @@ function bxSessHTML() {
   <div class="card"><div class="bxtwo"><div class="bxsel" data-raw><span>${esc(LA('Name', 'الاسم'))}</span><input type="text" data-in="bx" data-f="t.n" maxlength="40" value="${esc(t.n)}" aria-label="${esc(LA('Session name', 'اسم الجلسة'))}"></div><div class="bxsel" data-raw><span>${esc(LA('Focus', 'التركيز'))}</span><input type="text" data-in="bx" data-f="t.f" maxlength="80" value="${esc(t.f)}" placeholder="${esc(LA('Chest and back', 'الصدر والظهر'))}" aria-label="${esc(LA('Focus', 'التركيز'))}"></div></div>
     <div class="u-mt-12">${bxChips('t.k', BX_KINDS.map((x) => [x[0], LA(x[1], x[2])]), t.k)}</div></div>
   <div class="card"><h4 class="disp" data-raw>${esc(LA('Exercises', 'التمارين'))}</h4>${t.blocks.map((b, bi) => { const L0 = String.fromCharCode(65 + bi); return b.i.length ? `<div class="${b.i.length > 1 ? 'bxss' : ''}" style="--c:${KCOLOR(t.k)}">${b.i.map((x, ii) => bxExHTML(t, x, 's', bi, ii, L0 + (b.i.length > 1 ? ii + 1 : ''), bi === t.blocks.length - 1 && ii === b.i.length - 1)).join('')}</div>` : ''; }).join('')}
-    <button class="cta ${fl.length ? 'ghost' : ''}" data-a="bxpick" data-v="add" data-p="s">${IC.plus}<span data-raw>${esc(LA('Add exercises', 'أضف تمارين'))}</span></button></div>
+    <button class="cta ${fl.length ? 'ghost' : ''}" data-a="bxpick" data-v="add" data-p="s">${IC.plus}<span data-raw>${esc(LA('Add exercises', 'أضف تمارين'))}</span></button>${fl.length > 1 ? tgl(esc(LA('Ask for a video of every move', 'اطلب فيديو لكل حركة')), bxVidAll(t), 'data-a="bxvall"') : ''}</div>
   <div class="card"><h4 class="disp" data-raw>${esc(LA('Core', 'الجذع'))}</h4>${core.map((x, i) => bxExHTML(t, x, 'c', 0, i, String(i + 1), i === core.length - 1)).join('')}
     ${core.length < 4 ? `<button class="cta ghost" data-a="bxpick" data-v="add" data-p="c">${IC.plus}<span data-raw>${esc(LA('Add core', 'أضف تمارين الجذع'))}</span></button>` : ''}</div>
   <div class="card"><h4 class="disp" data-raw>${esc(LA('Cardio', 'الكارديو'))}</h4>${bxChips('c.z', [['none', LA('None', 'بدون')], ['z2', LA('Easy', 'سهل')], ['int', LA('Intervals', 'فترات')]], mode)}
@@ -333,6 +334,7 @@ document.addEventListener('click', (ev) => {
   if (a === 'bxstep') cpGo({ v: 'build', id: st.cid, step: v }, 1);
   else if (a === 'bxover') { if (!confirm(LA('Start this plan again? What you changed here is lost.', 'البدء من جديد؟ ستفقد ما غيّرته هنا.'))) return; const id = st.cid; bxDrop(id); bxOpen(id, 'new'); }
   else if (a === 'bxset') { bxWrite(f, v); bxDone(); }
+  else if (a === 'bxvall') { const t = bxT(), on = bxVidAll(t); bxMoves(t).forEach((x) => { const n = bxOwn(x); if (on) delete n.v; else n.v = 1; const c = cmNums(n, x[0]); if (c) x[3] = c; }); bxKeep(); bxDone(); }
   else if (a === 'bxtog') { bxWrite(f, bxRead(f) ? 0 : 1); bxDone(); }
   else if (a === 'bxadj') { const c = bxRead(f), d = +v; let n;
     if (f === 'p.r' && !/^\d+$/.test(String(c))) { const [lo, hi] = rangeOf(String(c)); n = lo + d < 1 ? c : `${lo + d}-${hi + d}`; } else if (f === 'p.w' && (c == null || c === '')) n = st.pc ? 70 : d > 0 ? 20 : ''; else n = Math.max(0, Math.round(((+c || 0) + d) * 100) / 100);

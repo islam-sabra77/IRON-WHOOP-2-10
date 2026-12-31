@@ -8,7 +8,7 @@
 //   DELETE /api/coachvideo?id=&vid=         (either) removes it for both
 import { getStore } from '@netlify/blobs';
 import { rateLimit } from '../lib/guard.mjs';
-import { LIMITS, videoMode, monthCap, putUrl, getUrl, dropVideo, listVideos } from '../lib/coach-video.mjs';
+import { LIMITS, videoMode, monthCap, putUrl, getUrl, dropVideo, listVideos, countVideos, newVid } from '../lib/coach-video.mjs';
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
@@ -16,7 +16,7 @@ const sha = async (s) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256'
 const okId = (s) => typeof s === 'string' && /^[a-f0-9]{24}$/.test(s);
 
 export default async (req) => {
-  { const lim = await rateLimit(getStore('limits'), req, 'coachvideo', 60, 600); if (lim) return lim; }
+  { const lim = await rateLimit(getStore('limits'), req, 'coachvideo', 60, 1500); if (lim) return lim; }
   const mode = videoMode(), url = new URL(req.url), id = url.searchParams.get('id'), vid = url.searchParams.get('vid'), at = url.searchParams.get('i');
   if (mode === 'off') return json({ error: 'off' }, 501);
   const tok = req.headers.get('x-cl-tok') || '';
@@ -34,18 +34,18 @@ export default async (req) => {
     if (b && b.op === 'start') {
       const z = Array.isArray(b.sizes) ? b.sizes : [];
       if (!z.length || z.length > LIMITS.pieces || !z.every((x) => Number.isInteger(x) && x > 28 && x <= LIMITS.piece)) return json({ error: 'too_large' }, 413);
-      const now = Date.now(), live = (await listVideos(store, id)).filter((v) => now - v.rec.at < LIMITS.days * 86400_000 && (v.rec.done || now - v.rec.at < 3600_000));
-      if (live.length >= LIMITS.perLink) return json({ error: 'full' }, 409);
+      const now = Date.now(), live = (v) => now - v.rec.at < LIMITS.days * 86400_000 && (v.rec.done || now - v.rec.at < 3600_000);
+      if (await countVideos(store, id) >= LIMITS.perLink && (await listVideos(store, id)).filter(live).length >= LIMITS.perLink) return json({ error: 'full' }, 409);
       const total = z.reduce((a, x) => a + x, 0), mk = 'm:' + new Date(now).toISOString().slice(0, 7), used = ((await store.get(mk, { type: 'json' })) || {}).b || 0;
       if (used + total > monthCap()) return json({ error: 'month' }, 429); // the month's ceiling keeps the cost known
-      const nv = hex(crypto.getRandomValues(new Uint8Array(12)));
-      await store.setJSON(mk, { b: used + total }); await store.setJSON(`v:${id}:${nv}`, { n: z.length, b: total, at: now });
+      const nv = newVid(now);
+      await store.setJSON(mk, { b: used + total }); await store.setJSON(`v:${id}:${nv}`, { n: z.length, b: total, at: now }); await store.setJSON(`u:${id}:${nv}`, 1);
       return json({ vid: nv, put: mode === 'r2' ? await Promise.all(z.map((x, i) => putUrl(id, nv, i, x))) : null });
     }
     if (b && b.op === 'done') {
       if (!okId(b.vid)) return json({ error: 'id' }, 400);
       const k = `v:${id}:${b.vid}`, rec = await store.get(k, { type: 'json' }); if (!rec) return json({ error: 'gone' }, 404);
-      rec.done = true; await store.setJSON(k, rec); return json({ ok: true });
+      rec.done = true; await store.setJSON(k, rec); await store.delete(`u:${id}:${b.vid}`); return json({ ok: true });
     }
     return json({ error: 'op' }, 400);
   }

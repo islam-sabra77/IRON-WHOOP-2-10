@@ -253,6 +253,7 @@ async function phoneClear() {
     try { const sub = PUSH_SUB || JSON.parse(localStorage.getItem(PUSH_LS) || 'null'); if (sub) await soon(fetch('/api/push?step=reminders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: remDevice(), sub, items: [] }) })); } catch (e) { /* offline: they stop once the phone's address is gone */ }
     try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(), s = reg && reg.pushManager && await reg.pushManager.getSubscription(); if (s) await soon(s.unsubscribe()); } catch (e) { /* never had alerts */ }
   }
+  await cvClear();
   try { localStorage.clear(); keep.forEach(([k, v]) => { if (v != null) localStorage.setItem(k, v); }); if (lang) localStorage.setItem('iron-lang', lang); sessionStorage.setItem('iron-toast', LA('Signed out', 'تم تسجيل الخروج')); sessionStorage.setItem('iron-intro', '1'); } catch (e) { /* storage blocked: nothing was kept */ }
   location.replace(location.pathname);
 }
