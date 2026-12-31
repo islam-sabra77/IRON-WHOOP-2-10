@@ -29,8 +29,21 @@ const SET_IC = {
 const SET_PAGE = {
   home: ['Home page', 'الصفحة الرئيسية'], bar: ['Bottom bar', 'الشريط السفلي'], display: ['Display and language', 'العرض واللغة'],
   workouts: ['Workouts', 'التمارين'], plan: ['Your plan', 'خطتك'], injuries: ['Injuries', 'الإصابات'],
-  recovery: ['WHOOP and recovery', 'WHOOP والتعافي'], alerts: ['Reminders and alerts', 'التذكيرات والتنبيهات'],
+  recovery: ['WHOOP and recovery', 'بيانات WHOOP والتعافي'], alerts: ['Reminders and alerts', 'التذكيرات والتنبيهات'],
 };
+/* Arabic for these pages; anything not here falls back to the lists in 08 and 19 */
+Object.assign(AR, {
+  'Disconnect': 'فصل', 'Connect': 'ربط', 'Connected': 'متصل', 'Coming': 'قريبًا', 'Check in': 'ابدأ', 'Recovery source': 'مصدر التعافي',
+  'Morning check-in': 'الفحص الصباحي', 'morning check-in (no wearable)': 'الفحص الصباحي (بدون جهاز)', 'Use WHOOP in Claude chats': 'استخدم WHOOP في محادثات Claude',
+  'Build my personal plan': 'أنشئ خطتي الشخصية', 'Retake the questionnaire': 'أعد الاستبيان', 'Restore my previous plan': 'استعد خطتي السابقة',
+  'This browser can’t receive alerts in the background.': 'لا يمكن لهذا المتصفح استقبال التنبيهات في الخلفية.',
+  'Add IRON to your Home Screen (Share → Add to Home Screen), open it from there, then turn on alerts.': 'أضف IRON إلى الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية)، ثم افتحه منها وفعّل التنبيهات.',
+  'Using the sample plan. Build your own anytime in Settings.': 'تستخدم الخطة النموذجية. يمكنك إنشاء خطتك في أي وقت من الإعدادات.',
+  'IRON adapts training around an injury but is not medical advice. If pain is sharp, getting worse, or follows a fall or a pop, see a doctor or physical therapist first.': 'يكيّف IRON التمرين حول الإصابة لكنه ليس نصيحة طبية. إذا كان الألم حادًا أو يزداد، أو جاء بعد سقوط أو سماع طقطقة، فاستشر طبيبًا أو أخصائي علاج طبيعي أولًا.',
+});
+{ const MS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  AR_PART.push([new RegExp(`^(\\d{1,2}) (${MS.join('|')})$`), (m, d, mo) => `${d} ${AR_MON[MS.indexOf(mo)]}`],
+    [/^(\d+) × (\d+) s( \/ side)?( · .*)?$/, (m, n, s, side, rest) => `${n} × ${s} ث${side ? ' / جانب' : ''}${rest || ''}`]); }
 const setOpts = (label, list) => `<div class="setf"><label class="fl2">${esc(label)}</label><div class="obrow">${list.map(([on, attrs, t]) => `<button class="obopt ${on ? 'on' : ''}" aria-pressed="${!!on}" ${attrs}><b>${esc(t)}</b></button>`).join('')}</div></div>`;
 const SET_HTML = {
   home: () => `<div class="tbpick">${Object.keys(HOME_PARTS).map((k) => { const x = HOME_PARTS[k], on = homeOn(k); return `<button class="tbopt ${on ? 'on' : ''}" data-a="homepart" data-v="${k}" aria-pressed="${on}"><i aria-hidden="true">${IC[x[2]] || ''}</i><b>${esc(LA(x[0], x[1]))}</b><em aria-hidden="true">${on ? IC.check : ''}</em></button>`; }).join('')}</div>
@@ -46,10 +59,10 @@ const SET_HTML = {
   },
   workouts: () => `<div class="card settog">${[['rpe', LA('Rate each set (RPE)', 'تقييم كل مجموعة (RPE)')], ['wake', LA('Keep the screen on', 'إبقاء الشاشة مضاءة')], ['mauto', LA('Move missed workouts', 'نقل التمارين الفائتة')]].map(([f, l]) => tgl(l, prefs()[f], `data-a="preftog" data-f="${f}"`)).join('')}${tgl(LA('Show today’s adjustments', 'إظهار تعديلات اليوم'), !prefs().whyHide, 'data-a="preftog" data-f="whyHide"')}${typeof coachPrefsHTML === 'function' ? coachPrefsHTML() : ''}</div>
   <button class="cta ghost" data-a="plates" data-e="">${IC.plate} ${LA('Plate calculator', 'حاسبة الأقراص')}</button>`,
-  plan: () => `<div class="card" id="set-plan"><p class="muted u-fs-14 u-m-0-0-8">${S.prof ? `${LA('Built on', 'بُنيت في')} ${nice(S.prof.created)}` : LA('No personal plan yet', 'لا توجد خطة شخصية بعد')}</p><button class="cta u-c-upper u-m-0" data-a="obopen">${S.prof ? 'Retake the questionnaire' : 'Build my personal plan'}</button>${S.planBackup ? '<button class="cta ghost" data-a="obrestore">Restore my previous plan</button>' : ''}</div>`,
+  plan: () => `<div class="card" id="set-plan"><p class="muted u-fs-14 u-m-0-0-8">${S.prof ? `${LA('Built on', 'بُنيت في')} ${trText(nice(S.prof.created))}` : LA('No personal plan yet', 'لا توجد خطة شخصية بعد')}</p><button class="cta u-c-upper u-m-0" data-a="obopen">${S.prof ? 'Retake the questionnaire' : 'Build my personal plan'}</button>${S.planBackup ? '<button class="cta ghost" data-a="obrestore">Restore my previous plan</button>' : ''}</div>`,
   injuries: () => injCard(),
   recovery: () => `<div class="card" id="set-whoop"><h4 class="disp">WHOOP</h4>
-  ${!WH_ON ? '<p class="muted u-fs-14 u-m-0">WHOOP works once IRON is online on your Netlify site.</p>' : S.whoop.connected ? `<p class="u-fs-14 u-m-0-0-8">Connected. Last sync ${S.whoop.last ? new Date(S.whoop.last).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : 'never'}.</p>
+  ${!WH_ON ? '<p class="muted u-fs-14 u-m-0">WHOOP works once IRON is online on your Netlify site.</p>' : S.whoop.connected ? `<p class="u-fs-14 u-m-0-0-8">Connected. Last sync ${S.whoop.last ? new Date(S.whoop.last).toLocaleString(isAr() ? 'ar-u-nu-latn' : [], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : 'never'}.</p>
   ${tgl(LA('Workouts follow WHOOP', 'التمارين تتبع WHOOP'), S.whoop.auto, 'data-a="wauto"')}
   <div class="grid2 u-mt-8"><button class="cta ghost u-m-0" data-a="wsync">Sync now</button><button class="cta ghost u-m-0 u-tc-bad" data-a="wdisconnect">Disconnect</button></div>
   <button class="cta ghost u-m-8-0-0" data-a="wclaude">Use WHOOP in Claude chats</button>` : `${S.whoop.pending ? '<p class="u-fs-14 u-m-0-0-8"><b>Waiting for WHOOP approval.</b> If the login finished in Safari, come back here and tap Check connection.</p><button class="cta ghost u-m-0-0-8" data-a="wsync">Check connection</button>' : ''}<button class="cta u-c-ink u-tc-bg u-m-0" data-a="wconnect">Connect WHOOP</button>`}

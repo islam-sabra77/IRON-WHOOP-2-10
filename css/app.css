@@ -663,8 +663,8 @@ html[dir="rtl"] .backlink svg{transform:scaleX(-1)}
 /* ---------- Home ---------- */
 .hg-hero{background:#191A4A;color:#EEF0FF;margin:-6px -14px 14px;padding:10px 14px 20px;border-radius:0 0 30px 30px}
 .hg-date{margin:0;font-size:14px;color:#A5AAD8}.hg-hi{margin:2px 0 12px;font-size:34px;line-height:1;color:#fff}
-.hg-ready{width:100%;border:0;background:#23265C;color:#EEF0FF;border-radius:22px;padding:12px 14px;display:flex;align-items:center;gap:14px;text-align:left;font:inherit;cursor:pointer;min-height:64px}
-.hg-ready:active{transform:scale(.98)}.hg-ready .lhgo{color:#A5AAD8;margin-left:auto}
+.hg-ready{width:100%;border:0;background:#23265C;color:#EEF0FF;border-radius:22px;padding:12px 14px;display:flex;align-items:center;gap:14px;text-align:start;font:inherit;cursor:pointer;min-height:64px}
+.hg-ready:active{transform:scale(.98)}.hg-ready .lhgo{color:#A5AAD8;margin-inline-start:auto}
 .hg-rtx{display:flex;flex-direction:column;gap:2px;min-width:0}.hg-rtx b{font-size:18px;font-weight:800}.hg-rtx span{font-size:14px;color:#C9CCF2}
 .hg-arc{animation:hgarc 1.1s cubic-bezier(.3,0,.2,1) .2s both}@keyframes hgarc{from{stroke-dashoffset:204.2}}
 .hg-why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;animation:infade .25s ease both}
@@ -1366,7 +1366,7 @@ textarea{border-radius:14px;padding:12px;font:inherit;font-size:16px}
 html[dir="rtl"] .chev{transform:none}
 html[dir="rtl"] .closed .chev,html[dir="rtl"] .ex.shut .exh .chev,html[dir="rtl"] .mv.shut .chevbtn{transform:rotate(90deg)}
 html[dir="rtl"] .hg-ready .chev.up{transform:rotate(180deg)}
-html[dir="rtl"] :is(.hero h2,.hero .when,.hero .focus){text-align:right}
+html[dir="rtl"] :is(.hero h2,.hero .when,.hero .focus,.hg-sess h3,.hg-sess p,.hg-rtx b,.hg-rtx span){text-align:right}
 
 /* Train */
 .hero{border-radius:20px;padding:16px;margin:8px 0 12px}
@@ -1575,7 +1575,7 @@ button.hg-chead{width:100%;border:0;background:none;color:inherit;font:inherit;t
 .setbody>.card:first-child{margin-top:0!important}
 .settog>.obopt.tgl:first-child{border-top:0}.settog{padding-top:8px;padding-bottom:8px}.settog>.obrow{margin-bottom:8px}
 .setf+.setf{margin-top:14px}.setf .fl2{margin-top:0}.setf .obrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
-.setf .obopt{min-height:48px;margin:0;text-align:center;justify-content:center;align-items:center}.setf .obopt b{font-size:14px}
+.setf .obopt{min-height:48px;margin:0;text-align:center;justify-content:center;align-items:center}.setf .obopt b{font-size:14px;text-align:center}
 .tbopt em svg{width:14px;height:14px}
 
 /* Focus mode: the workout fills the screen, with nothing of the app around it */
@@ -1590,12 +1590,12 @@ body.infocus>:is(.wrap,.top,.tabs,.timer),body.infocus :is(.top,.tabs,.timer){vi
 .fxhead .icbtn svg{width:20px;height:20px}
 .fxseg{display:flex;gap:6px;margin-top:4px}
 .fxseg button{flex:1;min-width:0;min-height:36px;padding:0;border:0;background:none}
-.fxseg i{display:block;height:6px;border-radius:3px;background:var(--sf2);overflow:hidden}.fxseg .on i{height:10px;border-radius:5px}
+.fxseg i{display:block;height:6px;border-radius:3px;background:color-mix(in srgb,var(--mu) 24%,var(--sf2));overflow:hidden}.fxseg .on i{height:10px;border-radius:5px;background:color-mix(in srgb,var(--mu) 62%,var(--sf2))}
 .fxseg u{display:block;height:100%}
 .fxbody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:safe center;align-items:center;gap:24px;text-align:center;padding:8px 0}
 .fxname h2{margin:0;font-size:36px;line-height:1.05;text-wrap:balance}.fxname p{margin:8px 0 0;font-size:16px;font-weight:650;color:var(--mu)}
 .fxname small{display:block;margin-bottom:6px;font-size:14px;font-weight:800;color:var(--upper)}
-.fxdots{display:flex;justify-content:center;gap:8px;margin-top:14px}.fxdots i{width:10px;height:10px;border-radius:50%;background:var(--sf2)}
+.fxdots{display:flex;justify-content:center;gap:8px;margin-top:14px}.fxdots i{width:10px;height:10px;border-radius:50%;background:color-mix(in srgb,var(--mu) 30%,var(--sf2))}
 .fxdots .on{background:var(--ok)}.fxdots .now{background:var(--ink)}
 .fxnums{width:100%;display:grid;gap:14px}
 .fxcue{margin:0;font-size:16px;line-height:1.4;color:var(--mu)}
