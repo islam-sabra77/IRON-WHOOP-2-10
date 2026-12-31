@@ -65,6 +65,30 @@ test('server calls, sign-in, saving and links use the phone', async ({ page }) =
   noErrors(page);
 });
 
+test('Save image puts the picture straight in Photos, and says what to do when Photos is off', async ({ page }) => {
+  await phone(page); await openApp(page);
+  const called = (m) => page.evaluate((x) => __calls.filter((c) => c[0] === x).map((c) => c[1]), m);
+  const answer = (state) => page.evaluate((s) => { const old = Capacitor.nativePromise; Capacitor.nativePromise = (p, m, o) => (m === 'photoSave' ? (__calls.push([m, o]), s ? Promise.resolve({ state: s }) : Promise.reject(new Error('full'))) : old(p, m, o)); }, state);
+  const save = page.locator('#panel a[download]'), note = page.locator('#panel .photonote');
+  await answer('denied');
+  for (const [open, name] of [['shareSheet(todayS())', /^iron-workout-[\d-]+\.png$/], ['recapSheet(ymOf(todayS()))', /^iron-\d{4}-\d\d\.png$/]]) {
+    await page.evaluate(open); await save.click(); await expect(note).toBeVisible();
+    const o = (await called('photoSave')).at(-1); expect(o.name).toMatch(name); expect(o.data.startsWith('iVBORw0KGgo')).toBe(true);
+    await note.getByRole('button').click(); expect((await called('phoneSettings')).at(-1)).toEqual({ page: 'app' });
+    await save.click(); await expect.poll(async () => (await called('photoSave')).length % 2).toBe(0); await expect(note).toHaveCount(1);
+  }
+  await answer('saved'); await save.click();
+  await expect(page.locator('#toast')).toHaveText('Saved to Photos'); await expect(note).toHaveCount(0);
+  await answer(null); await save.click(); await expect(page.locator('#toast')).toHaveText('Couldn’t save the image');
+  expect(await called('share')).toHaveLength(0);
+  // sharing still opens the phone's sheet
+  await page.click('#panel [data-a="recapshare"]'); await expect.poll(async () => (await called('share')).length).toBe(1);
+  // Arabic
+  await answer('denied'); await page.evaluate(() => { S.prefs.lang = 'ar'; applyDisplay(); shareSheet(todayS()); }); await save.click();
+  await expect(note).toContainText('إذن الصور متوقف'); await expect(note.getByRole('button')).toHaveText('فتح الإعدادات');
+  noErrors(page);
+});
+
 test('the barcode button uses the phone’s scanner', async ({ page }) => {
   await phone(page); await page.route('**/api/food?code=**', (r) => r.fulfill({ json: { ok: true, item: { code: '5000159407236', name: 'Test bar', brand: '', per100: { kcal: 400, p: 20, c: 40, f: 15 }, serving: null } } }));
   await openApp(page);

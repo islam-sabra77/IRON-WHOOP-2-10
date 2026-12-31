@@ -26,6 +26,8 @@
 	<string>IRON uses the camera when you take a photo of a meal or an InBody sheet, scan a food barcode, or record a movement for your coach.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>The camera asks for the microphone when you record a movement for your coach. IRON removes the sound before sending.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>IRON adds a picture to Photos when you save a workout or a monthly recap. It can’t see your other photos.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

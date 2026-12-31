@@ -3,6 +3,7 @@ import Capacitor
 import AuthenticationServices
 import SafariServices
 import UserNotifications
+import Photos
 
 /// What IRON's screens ask of the phone. The other side of this is js/00-native.js.
 @objc(IronPlugin)
@@ -22,6 +23,7 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "awake", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "theme", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "share", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "photoSave", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "phoneSettings", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "scan", returnType: CAPPluginReturnPromise),
@@ -238,6 +240,32 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// Puts a picture in Photos. IRON may only add: it never sees what is there. iOS asks the person the first time.
+    @objc func photoSave(_ call: CAPPluginCall) {
+        guard let data = Data(base64Encoded: call.getString("data") ?? ""), UIImage(data: data) != nil else {
+            call.reject("not a picture")
+            return
+        }
+        let name = ((call.getString("name") ?? "iron.png") as NSString).lastPathComponent
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { state in
+            guard state == .authorized || state == .limited else {
+                call.resolve(["state": "denied"])
+                return
+            }
+            PHPhotoLibrary.shared().performChanges({
+                let options = PHAssetResourceCreationOptions()
+                options.originalFilename = name
+                PHAssetCreationRequest.forAsset().addResource(with: .photo, data: data, options: options)
+            }, completionHandler: { done, error in
+                if done {
+                    call.resolve(["state": "saved"])
+                } else {
+                    call.reject(error?.localizedDescription ?? "not saved", "PHOTOS")
+                }
+            })
+        }
+    }
+
     /// IRON's own pages open inside the app; everything else (YouTube, mail) opens where it belongs.
     @objc func open(_ call: CAPPluginCall) {
         guard let text = call.getString("url"), let url = URL(string: text),
@@ -255,9 +283,11 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// IRON's page in the phone's Settings: the alerts part, or with page "app" the one with its permissions.
     @objc func phoneSettings(_ call: CAPPluginCall) {
+        let page = call.getString("page") == "app" ? UIApplication.openSettingsURLString : UIApplication.openNotificationSettingsURLString
         DispatchQueue.main.async {
-            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
+            if let url = URL(string: page) { UIApplication.shared.open(url) }
             call.resolve()
         }
     }

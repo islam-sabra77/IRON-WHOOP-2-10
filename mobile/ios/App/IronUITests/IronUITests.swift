@@ -28,7 +28,7 @@ final class IronUITests: XCTestCase {
             _ = get("/__test/stop?n=\(number)&state=go")
             switch name {
             case "ask-alerts":
-                answer("Allow", picture: "ask-alerts-dialog", "the phone asks about alerts")
+                answer(["Allow"], picture: "ask-alerts-dialog", "the phone asks about alerts")
             case "alert-arrives":
                 XCTAssertTrue(wait(20) { self.get("/__test/report").contains("the test alert is waiting") }, "the alert is set")
                 XCUIDevice.shared.press(.home)
@@ -37,7 +37,11 @@ final class IronUITests: XCTestCase {
                 picture("alert-arrived")
                 app.activate()
             case "sign-in-sheet":
-                answer("Continue", picture: "sign-in-dialog", "the phone asks before opening the sign-in sheet")
+                answer(["Continue"], picture: "sign-in-dialog", "the phone asks before opening the sign-in sheet")
+            case "photos-no":
+                answer(["Don’t Allow", "Don't Allow"], picture: "photos-dialog", "the phone asks about Photos")
+            case "photos-yes":
+                answer(["Allow", "OK", "Add Photos Only"], picture: "photos-dialog-again", "the phone asks about Photos again")
             case "share":
                 // sim.js checks that the sheet opened and was closed; it goes on by itself once it is gone
                 Thread.sleep(forTimeInterval: 5)
@@ -55,6 +59,7 @@ final class IronUITests: XCTestCase {
             case "coach-link-closed":
                 app.terminate()
                 XCTAssertTrue(app.wait(for: .notRunning, timeout: 30), "IRON is closed")
+                picture("forget-photos") // not a picture: pictures.mjs makes the phone forget the answer about Photos
                 XCTAssertTrue(tapLink(stop["url"] as? String ?? "", app), "an invite starts IRON")
             default:
                 break
@@ -64,8 +69,8 @@ final class IronUITests: XCTestCase {
         XCTFail("the app stopped answering after \(last) stops")
     }
 
-    private func answer(_ button: String, picture name: String, _ what: String) {
-        let it = springboard.buttons[button].firstMatch
+    private func answer(_ names: [String], picture name: String, _ what: String) {
+        let it = springboard.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch
         XCTAssertTrue(it.waitForExistence(timeout: 90), what)
         picture(name)
         // a tap while the dialog is still opening does nothing, so go on until it is gone
@@ -73,7 +78,7 @@ final class IronUITests: XCTestCase {
             it.tap()
             if it.waitForNonExistence(timeout: 5) { break }
         }
-        XCTAssertFalse(it.exists, "\(button) closes the dialog")
+        XCTAssertFalse(it.exists, "\(names[0]) closes the dialog")
     }
 
     private func point(_ y: CGFloat) -> XCUICoordinate {

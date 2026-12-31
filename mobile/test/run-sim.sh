@@ -29,11 +29,14 @@ for try in 1 2 3; do
 done
 cat /tmp/server.log
 curl -s http://localhost:8790/__test/report > /tmp/report.json
+# what the phone's own Photos holds now; a new simulator has no PNG in it
+SAVED=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$SIM/data/Media/DCIM" -iname '*.png' | wc -l | tr -d ' '); echo "$SAVED pictures from IRON in Photos"
 kill "$PICTURES" "$SERVER" || true; cat /tmp/pictures.log
 # small copies of the pictures go in the log too
 if [ -n "$GITHUB_ACTIONS" ]; then for f in /tmp/pictures/*.png; do
   n=$(basename "$f" .png)
   sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out /tmp/p.jpg > /dev/null 2>&1 && base64 -i /tmp/p.jpg | fold -w 4000 | sed "s/^/PIC $n /"
 done || true; fi
-node -e 'const r=JSON.parse(require("fs").readFileSync("/tmp/report.json"));const bad=r.filter(x=>!x.ok);console.log(r.length+" checks, "+bad.length+" failed");if(bad.length||r.length<41){console.log(JSON.stringify(bad,null,1));process.exit(1)}' || exit 1
+node -e 'const r=JSON.parse(require("fs").readFileSync("/tmp/report.json"));const bad=r.filter(x=>!x.ok);console.log(r.length+" checks, "+bad.length+" failed");if(bad.length||r.length<47){console.log(JSON.stringify(bad,null,1));process.exit(1)}' || exit 1
+[ "$SAVED" -ge 2 ] || { echo "Photos doesn't hold both pictures"; exit 1; }
 grep -q "TEST EXECUTE SUCCEEDED" /tmp/ui.log || { grep -m1 -A60 "stopped answering" /tmp/ui.log; tail -40 /tmp/ui.log; exit 1; }

@@ -15,7 +15,7 @@ A change to IRON's screens reaches iPhone users only in a new App Store version.
 ## Tests
 
 - `tests/e2e/native.spec.mjs`: the app's screens with a stand-in for the phone.
-- `.github/workflows/iphone.yml`: builds the app and uses it on a simulated iPhone. The pictures are in the run's `iphone-pictures` file.
+- `.github/workflows/iphone.yml`: builds the app and uses it on a simulated iPhone, which must end with IRON's two pictures in its Photos. The pictures are in the run's `iphone-pictures` file.
 - Only on a real iPhone: Face ID passkeys, the camera and barcode scanner, haptics, sound with the phone locked, and signing in to WHOOP.
 
 ## Builds for TestFlight and the App Store (Codemagic)

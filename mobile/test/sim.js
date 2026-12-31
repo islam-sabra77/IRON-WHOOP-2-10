@@ -15,6 +15,10 @@
   /* how long the phone takes to draw a change: two frames after it */
   const drawn = async () => { const t = performance.now(); await Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), sleep(20000)]); return Math.round(performance.now() - t); };
   const show = async (tab) => { UI.tab = tab; rerender(); scrollTo(0, 0); await sleep(1500); };
+  /* a training day of this week with every set done, and its picture */
+  const workoutDay = () => { const t = todayS(), d = [0, 1, 2, 3, 4, 5, 6].map((i) => addD(t, i)).find((x) => T[tplOf(x)] && T[tplOf(x)].blocks) || t; const l = S.logs[d] = S.logs[d] || {};
+    blocksFor(d).forEach((b) => b.items.forEach((it) => { l[it.slot] = { ex: it.ex, sets: Array.from({ length: it.rx.sets }, () => ({ w: '40', r: '8', d: 1 })) }; })); return d; };
+  const workoutFile = () => new Promise((r) => workoutCanvas(workoutData(workoutDay())).toBlob((b) => r(new File([b], 'iron-workout.png', { type: 'image/png' })), 'image/png'));
   const step = +(localStorage.getItem(K) || 0), next = (n) => localStorage.setItem(K, n);
   const user = 'sim_' + (localStorage.getItem('sim-u') || Date.now().toString(36)), mail = user + '@example.com', pw = 'a long simulator phrase';
   try {
@@ -72,8 +76,11 @@
       /* sign-in sheet, sharing, permission for AI */
       await pause('sign-in-sheet'); const q = await nSignIn('/__test/signin?k=1');
       await ok('the sign-in sheet hands back to the app', q && q.get('whoop') === 'connected', q && q.toString());
-      await pause('share'); let shared = 'done'; try { await navigator.share({ text: 'IRON', files: [new File(['x'], 'iron.txt', { type: 'text/plain' })] }); } catch (e) { shared = e.name; }
+      await pause('share'); let shared = 'done'; try { await navigator.share({ text: 'IRON', files: [await workoutFile()] }); } catch (e) { shared = e.name; }
       await ok('the share sheet opens and closes', ['done', 'AbortError'].includes(shared), shared);
+      /* the workout picture goes to Photos: here the person says no, after the restart by a link they say yes */
+      shareSheet(workoutDay()); await sleep(800); await pause('photos-no'); await tap('#panel a[download]');
+      await ok('saying no to Photos shows the way on', await until(() => $('#panel .photonote button'), 240000), $('#toast') && $('#toast').textContent); await pause('photos-off'); closeSheet();
       const asked = aiFetch('/api/ask', { method: 'POST', body: '{}' }); await sleep(400); await pause('ai-permission'); $('[data-aiperm="0"]').click();
       await ok('nothing goes to AI without permission', (await (await asked).json()).error === 'consent' && !aiAllowed());
       const soon = []; for (const t of ['home', 'train', 'whoop', 'plan', 'progress', 'supps', 'food', 'more']) { UI.tab = t; rerender(); if (/coming soon/i.test(document.body.innerText)) soon.push(t); }
@@ -119,6 +126,10 @@
       await ok('an invite link shows when it starts the app', await until(() => $('#panel') && $('#panel').textContent.includes('Your coach invited you'), 30000), $('#panel').textContent.slice(0, 60));
       await ok('it warns that there is a coach already', $('#panel').textContent.includes('You already have a coach')); await pause('coach-invite-closed');
       await tap('#panel [data-a="cmnojoin"]');
+      const said = () => $('#toast') && /Saved to Photos/.test($('#toast').textContent), quiet = () => { if ($('#toast')) $('#toast').textContent = ''; };
+      quiet(); shareSheet(workoutDay()); await sleep(800); await pause('photos-yes'); await tap('#panel a[download]');
+      await ok('the workout picture is saved to Photos', await until(said, 240000), $('#panel .photonote') ? 'denied' : $('#toast') && $('#toast').textContent); await pause('photo-saved');
+      quiet(); recapSheet(ymOf(todayS())); await sleep(800); await tap('#panel a[download]'); await ok('the monthly recap too, without asking again', await until(said, 60000), $('#toast') && $('#toast').textContent); closeSheet();
       /* sign out: the phone is emptied and the first screen opens. The test's own notes are put back after the wipe */
       const name = acct().username, wipe = Storage.prototype.clear; Storage.prototype.clear = function () { wipe.call(this); if (this === localStorage) { localStorage.setItem(K, 2.7); localStorage.setItem('sim-u', name.slice(4)); } };
       S.logs['2026-12-01'] = { 's0-0': { ex: 'incDB', sets: [{ w: '30', r: '8', d: 1 }] } }; save();

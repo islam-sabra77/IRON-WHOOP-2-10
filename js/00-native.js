@@ -34,15 +34,24 @@ if(NATIVE)(function(){
   set(navigator,'canShare',()=>true);
   set(navigator,'share',async d=>{const files=[];for(const f of(d&&d.files)||[])files.push({name:f.name||'iron',data:await b64(f)});
     const r=await nCall('share',{text:(d&&d.text)||'',url:(d&&d.url)||'',files});if(!r||!r.done)throw new DOMException('cancelled','AbortError')});
-  /* "Save" links: the phone's share sheet can save to Photos or Files */
+  /* "Save" links: pictures go straight to Photos, other files to the phone's share sheet, which can save to Files */
   const blobs=new Map(),mk=URL.createObjectURL.bind(URL),rv=URL.revokeObjectURL.bind(URL);
   URL.createObjectURL=b=>{const u=mk(b);blobs.set(u,b);return u};URL.revokeObjectURL=u=>{blobs.delete(u);rv(u)};
   const saveFile=async(href,name)=>{const d=/^data:[^,]*;base64,(.*)$/.exec(href),b=blobs.get(href);if(!d&&!b)return;
     try{await nCall('share',{files:[{name,data:d?d[1]:await b64(b)}]})}catch(e){if(typeof toast==='function')toast(LA('Couldn’t save the file','تعذّر حفظ الملف'))}};
+  let saving=false;
+  const savePhoto=async(a,name)=>{if(saving)return;saving=true;const spot=a.closest('.grid2')||a,old=spot.parentNode&&spot.parentNode.querySelector('.photonote');
+    try{const d=/^data:[^,]*;base64,(.*)$/.exec(a.href),r=await nCall('photoSave',{name,data:d?d[1]:await b64(blobs.get(a.href))});
+      if(old)old.remove();
+      if(r&&r.state==='saved'){toast(LA('Saved to Photos','حُفظت في الصور'));return}
+      if(!spot.isConnected)return;
+      spot.insertAdjacentHTML('afterend',`<div class="note photonote" role="status"><span>${LA('<b>Photos is off for IRON.</b> Turn it on in Settings, or share the image instead.','<b>إذن الصور متوقف لـ IRON.</b> فعّله من الإعدادات، أو شارك الصورة بدلًا من ذلك.')}</span><button class="mini">${LA('Open Settings','فتح الإعدادات')}</button></div>`);
+      const n=spot.nextElementSibling;n.querySelector('button').onclick=()=>nQuiet('phoneSettings',{page:'app'});if(n.scrollIntoView)n.scrollIntoView({block:'nearest'})}
+    catch(e){toast(LA('Couldn’t save the image','تعذّر حفظ الصورة'))}finally{saving=false}};
   const click=HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click=function(){if(this.download&&!this.isConnected){saveFile(this.href,this.download);return}return click.call(this)};
   document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('a[href]');if(!a)return;
-    if(a.hasAttribute('download')){ev.preventDefault();saveFile(a.href,a.getAttribute('download')||'iron');return}
+    if(a.hasAttribute('download')){ev.preventDefault();const n=a.getAttribute('download')||'iron';if(/\.(png|jpe?g)$/i.test(n))savePhoto(a,n);else saveFile(a.href,n);return}
     const h=a.getAttribute('href');if(h.startsWith('#'))return;ev.preventDefault();
     nQuiet('open',{url:/^(https?|mailto|tel):/i.test(h)?h:SITE+'/'+h.replace(/^\.?\//,'')})},true);
   const perm=()=>nQuiet('alertsStatus').then(r=>{if(r&&r.state)N_ALERTS=r.state});
