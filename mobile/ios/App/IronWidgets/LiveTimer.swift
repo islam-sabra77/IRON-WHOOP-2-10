@@ -84,11 +84,13 @@ struct Bars: View {
 
 struct Coming: View {
     let s: IronActivity.ContentState, m: Moment, look: Look
+    var narrow = false // beside the camera: "3 of 3" says enough under the name, where the Arabic line would be cut
+    private var detail: String { narrow && look.ar ? s.scene.detail.replacingOccurrences(of: "المجموعة ", with: "") : s.scene.detail }
     var body: some View {
         VStack(alignment: .trailing, spacing: 2) {
             if !s.scene.lead.isEmpty, m.kind != .set { Text(s.scene.lead).font(look.bold(12)).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true).padding(.vertical, look.tight) }
             Text(s.scene.name).font(look.name(s.scene.name, 16)).foregroundStyle(.white).lineLimit(Look.arabic(s.scene.name) ? 1 : 2).minimumScaleFactor(0.8)
-            if !s.scene.detail.isEmpty { Text(s.scene.detail).font(look.text(13)).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true).padding(.vertical, look.tight) }
+            if !detail.isEmpty { Text(detail).font(look.text(13)).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true).padding(.vertical, look.tight) }
         }
         .multilineTextAlignment(.trailing)
     }
@@ -176,7 +178,7 @@ struct IslandTime: View {
 
 struct IslandNext: View {
     let s: IronActivity.ContentState, m: Moment, look: Look
-    var body: some View { Coming(s: s, m: m, look: look).padding(.trailing, 6).iron(s.scene.ar) }
+    var body: some View { Coming(s: s, m: m, look: look, narrow: true).padding(.trailing, 6).iron(s.scene.ar) }
 }
 
 struct LiveTimer: Widget {
