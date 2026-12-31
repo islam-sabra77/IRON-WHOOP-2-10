@@ -94,10 +94,10 @@ function drawFocus() {
     const e = s.ex && E[s.ex], timed = s.t === 'cardio' || !!e.t; let sub, nums = '', dots = '';
     if (s.t === 'set') {
       const it = s.it, last = e.t ? lastHold(s.ex, q.d) : lastPerf(s.ex, q.d), ls = last && last.sets[Math.min(s.r, last.sets.length - 1)];
-      sub = [`${LA('Set', 'المجموعة')} ${s.r + 1}/${s.n}`, (e.t ? secTxt(secsOf(it)) : it.rx.reps + ' ' + LA('reps', 'تكرار')) + fxSide(e), /^core/.test(it.role) ? '' : 'RIR ' + it.rx.rir, it.rx.co && it.rx.co.t ? LA('tempo ', 'الإيقاع ') + it.rx.co.t : '', ls ? LA('last ', 'آخر مرة ') + (e.t ? secTxt(ls) : (ls.w !== '' ? toDisp(ls.w) + '×' : '') + ls.r) : ''];
+      sub = [`${LA('Set', 'المجموعة')} ${s.r + 1}/${s.n}`, (e.t ? secTxt(secsOf(it)) : it.rx.reps + ' ' + LA('reps', 'تكرار')) + fxSide(e), /^core/.test(it.role) ? '' : 'RIR ' + it.rx.rir, ls ? LA('last ', 'آخر مرة ') + (e.t ? secTxt(ls) : (ls.w !== '' ? toDisp(ls.w) + '×' : '') + ls.r) : ''];
       if (!e.bw && !e.t) nums += fxNum('w', LA('Weight', 'الوزن'), q.w === '' ? '' : toDisp(q.w), fxStepW(it), unitW());
       nums += e.t ? fxNum('r', LA('Time', 'الوقت'), q.r, 5, LA('s', 'ث')) : fxNum('r', LA('Reps', 'التكرارات'), q.r, 1, '');
-      dots = `<div class="fxdots" aria-hidden="true">${Array.from({ length: s.n }, (_, i) => `<i class="${i < s.r ? 'on' : i === s.r ? 'now' : ''}"></i>`).join('')}</div>` + (it.rx.co ? coCue(it) : '');
+      dots = `<div class="fxdots" aria-hidden="true">${Array.from({ length: s.n }, (_, i) => `<i class="${i < s.r ? 'on' : i === s.r ? 'now' : ''}"></i>`).join('')}</div>` + tempoHTML(it, 'mid') + (it.rx.co ? coCue(it) : '');
     } else if (s.t === 'mv') {
       sub = [fxDose(s.m)]; if (e.t) nums = fxNum('r', LA('Time', 'الوقت'), q.r, s.m.dose >= 90 ? 15 : 5, LA('s', 'ث'));
       nums = `<p class="fxcue">${esc(trText(cueOf(e)))}</p>` + nums;

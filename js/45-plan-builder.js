@@ -45,7 +45,7 @@ function coLoad(it, d, lp) {
   if (reps.filter((r) => r < rangeOf(it.rx.reps)[0] - 1).length >= 2) return { lp, w: roundTo(top * 0.95, inc), why: LA('Missed the target twice, trim a little', 'لم تصل إلى الهدف مرتين، خفف قليلًا') };
   return { lp, w: top, why: LA(`Same weight, aim for ${tgt} reps`, `الوزن نفسه، واستهدف ${tgt} تكرارات`) };
 }
-const coLine = (it) => (it.rx.co.t ? ` · ${LA('tempo', 'الإيقاع')} ${it.rx.co.t}` : '') + (it.rx.co.pc ? ` · ${it.rx.co.pc}%` : '');
+const coLine = (it) => (it.rx.co.pc ? ` · ${it.rx.co.pc}%` : '');
 const coCue = (it) => (it.rx.co.n ? `<div class="cocue" data-raw><b>${esc(LA('Coach', 'المدرب'))}</b><span>${esc(it.rx.co.n)}</span></div>` : '');
 function coWeekTag(d) { const co = coPlan(), w = coWeek(d); return co.weeks && w <= co.weeks ? LA(`Week ${w} of ${co.weeks}`, `الأسبوع ${w} من ${co.weeks}`) : LA(`Week ${w}`, `الأسبوع ${w}`); }
 function coNote(d) {
@@ -122,7 +122,7 @@ const bxT = () => UI.cm.pkg.plan.tpls[cpAt().k];
 const bxTitle = (t, sub) => `<h2 class="pagetitle disp" data-raw>${esc(t)}</h2>${sub ? `<p class="muted sub" data-raw>${esc(sub)}</p>` : ''}`;
 /* minutes and sets of one session, by the same rules as the Train page */
 function bxStats(t) {
-  const it = (x) => { const n = bxNums(x); return { ex: x[0], role: x[1], rx: { sets: n.s, reps: E[x[0]].t ? +n.r : String(n.r), rest: n.q == null ? 60 : n.q } }; };
+  const it = (x) => { const n = bxNums(x); return { ex: x[0], role: x[1], rx: { sets: n.s, reps: E[x[0]].t ? +n.r : String(n.r), rest: n.q == null ? 60 : n.q, t: tpParse(n.t) ? n.t : tempoDef(x[0], x[1]) } }; };
   let secs = 0, sets = 0, ex = 0; t.blocks.forEach((b) => { if (!b.i.length) return; const l = b.i.map(it); secs += blockSecs({ items: l }); ex += l.length; sets += l.reduce((a, x) => a + x.rx.sets, 0); });
   const c = (t.core || []).map(it); if (c.length) { secs += blockSecs({ items: c }); ex += c.length; }
   return { ex, sets, min: Math.round((secs / 60 + (t.cardio && !t.cardio.none ? t.cardio.min || 12 : 0) + 8) / 5) * 5 };
@@ -225,9 +225,9 @@ function bxExHTML(t, x, part, bi, ii, lab, last) {
   return `<article class="bxex ${open ? 'open' : ''}"><button class="bxexh" data-a="bxopen" data-k="${id}" aria-expanded="${open}"><span class="lab">${lab}</span><span class="bxtx"><b>${esc(e.n)}</b><small class="num" data-raw>${n.auto ? `<i class="cxpill">${esc(LA('Auto', 'تلقائي'))}</i> ` : ''}${sum}${n.v ? ' ' + IC.cam : ''}</small>${n.n ? `<small class="bxn" data-raw>${esc(n.n)}</small>` : ''}${inj ? `<small class="bxwarn" data-raw>${esc(LA(`Loads the ${INJ_SHORT[inj]}`, `يحمّل ${INJ_SHORT_AR[inj]}`))}</small>` : ''}</span><span class="chev">${CHEV}</span></button>
   ${open ? `<div class="bxexb"><div class="grid2">${bxStep('p.s', LA('Sets', 'المجموعات'), n.s, 1)}${bxStep('p.r', e.t ? LA('Seconds', 'الثواني') : LA('Reps', 'التكرارات'), n.r, e.t ? 5 : 1)}
     ${part === 's' ? bxStep('p.i', LA('Reps in reserve', 'تكرارات الاحتياط'), n.i, 1) : ''}${bxStep('p.q', LA('Rest, seconds', 'الراحة، ثوانٍ'), n.q, 15)}
-    ${load ? bxStep('p.w', LA('Weight', 'الوزن') + ' ' + (UI.cm.pc || n.pc ? '%' : unitW()), UI.cm.pc || n.pc ? n.pc : n.w ? toDisp(n.w) : null, 2.5) : ''}
-    <div class="bxnum one" data-raw><span>${esc(LA('Tempo', 'الإيقاع'))}</span><div><label><input inputmode="text" autocomplete="off" autocapitalize="off" data-in="bx" data-f="p.t" maxlength="9" value="${esc(n.t || '')}" placeholder="3-1-1-0" aria-label="${esc(LA('Tempo', 'الإيقاع'))}"></label></div></div></div>
+    ${load ? bxStep('p.w', LA('Weight', 'الوزن') + ' ' + (UI.cm.pc || n.pc ? '%' : unitW()), UI.cm.pc || n.pc ? n.pc : n.w ? toDisp(n.w) : null, 2.5) : ''}</div>
     ${load ? `<div class="cxswitch" data-raw>${[['', LA('Weight in ', 'الوزن بـ ') + unitW()], ['1', LA('% of best lift', '% من أفضل رفعة')]].map(([v, l]) => `<button class="${!!v === !!(UI.cm.pc || n.pc) ? 'on' : ''}" data-a="bxpc" data-v="${v}">${esc(l)}</button>`).join('')}</div>` : ''}
+    ${bxTempoRow(x)}
     <input type="text" class="u-mt-12" data-in="bx" data-f="p.n" maxlength="240" value="${esc(n.n || '')}" placeholder="${esc(LA('Coaching note', 'ملاحظة تدريبية'))}" aria-label="${esc(LA('Coaching note', 'ملاحظة تدريبية'))}">
     ${bxVidOn() || n.v ? tgl(esc(LA('Ask for a video', 'اطلب فيديو')), n.v, 'data-a="bxtog" data-f="p.v"') : ''}
     <div class="tools even">${b('bxmove', '↑', `data-v="-1" aria-label="${esc(LA('Move up', 'لأعلى'))}"`, part === 's' ? !bi && !ii : !ii)}${b('bxmove', '↓', `data-v="1" aria-label="${esc(LA('Move down', 'لأسفل'))}"`, last)}${part === 's' ? b('bxlink', esc(ii ? LA('Split', 'افصل') : LA('Superset', 'مزدوجة')), '', !ii && last) : ''}${b('bxpick', esc(LA('Replace', 'استبدل')), `data-v="rep" data-p="${part}"`)}${b('bxdel', '✕', `aria-label="${esc(LA('Remove', 'احذف'))}"`)}</div></div>` : ''}</article>`;

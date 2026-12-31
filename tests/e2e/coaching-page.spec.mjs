@@ -38,7 +38,9 @@ test('a plan from scratch: sessions, numbers, a superset, and the client trains 
   await coach.locator('.bxexh').first().click();
   await coach.click('.bxex.open [data-a="bxadj"][data-f="p.s"][data-v="1"]');
   await coach.fill('.bxex.open input[data-f=\"p.r\"]', '5'); await coach.fill('.bxex.open input[data-f=\"p.w\"]', '80');
-  await coach.fill('.bxex.open input[data-f=\"p.t\"]', '3110'); await coach.fill('.bxex.open input[data-f=\"p.n\"]', 'Shoulders down');
+  await coach.click('.bxex.open [data-a="bxtempo"]'); await coach.fill('#panel input[data-f=\"p.t\"]', '3110'); await coach.locator('#panel input[data-f=\"p.t\"]').blur();
+  await expect(coach.locator('#bxtp .tempo')).toContainText('Pause 1 s'); await coach.click('#panel [data-a="close"]');
+  await coach.fill('.bxex.open input[data-f=\"p.n\"]', 'Shoulders down');
   await coach.locator('.bxex.open input[data-f=\"p.n\"]').blur();
   await coach.click('.bxex.open [data-a="bxtog"][data-f="p.v"]');
   await coach.click('.bxex.open [data-a="bxlink"]');
@@ -62,7 +64,7 @@ test('a plan from scratch: sessions, numbers, a superset, and the client trains 
   const rx = await client.evaluate(() => { const it = blocksFor(todayS())[0].items; return { n: it.length, ex: it[0].ex, sets: it[0].rx.sets, reps: it[0].rx.reps, w: suggest(it[0], todayS()).w, on: coOn(todayS()) }; });
   expect(rx).toEqual({ n: 2, ex: 'bbBench', sets: 5, reps: '5', w: 80, on: true });
   await expect(client.locator('#view')).toContainText('Shoulders down');
-  await expect(client.locator('#view')).toContainText('tempo 3-1-1-0');
+  await expect(client.locator('#view .tempo').first()).toHaveAttribute('aria-label', /lower 3 seconds, pause 1 second, press 1 second/i);
   await expect(client.locator('.cxask').first()).toContainText('Your coach wants to see this');
   // a saved plan starts the next client's plan
   await coach.evaluate(async () => { const c = await cmNewClient('Lina'); c.joined = true; bxOpen(c.id); });

@@ -78,7 +78,7 @@ function skillFor(d) {
     const e = E[id], slot = 'k' + out.length;
     let sets = sets0; if (ph.deload) sets = 2; if (readyOf(d) === 'y') sets = Math.max(1, sets - 1);
     const reps = e.t ? reps0 + (ph.deload ? 0 : ph.off * 5) : String(reps0 + (ph.deload || e.unit ? 0 : ph.off));
-    out.push({ slot, base: id, ex: exAt(d, slot, id), role: e.t ? 'coreT' : 'coreR', focus: f, rx: { sets, reps, rir: '2', rest: f === 'power' ? 75 : 60 } });
+    out.push(tempoSet({ slot, base: id, ex: exAt(d, slot, id), role: e.t ? 'coreT' : 'coreR', focus: f, rx: { sets, reps, rir: '2', rest: f === 'power' ? 75 : 60 } }, d));
   }
   return out;
 }

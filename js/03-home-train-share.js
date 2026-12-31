@@ -233,6 +233,7 @@ function exCard(d,it,o){
    <div class="exh" data-a="excol" data-k="${it.slot}" data-s="${shut?1:0}" role="button" aria-expanded="${!shut}"><span class="lab">${complete?IC.check.replace('<svg','<svg width="20" height="20"'):o.label}</span><div class="ext"><b>${esc(e.n)}</b><div class="rx num">${rxline}</div>${shut?`<span class="prog-chip">${doneN}/${n0} sets${complete?' done':''}</span>`:''}</div><span class="chev">${CHEV}</span></div>`;
   if(shut)return hh+'</article>';
   hh+=`<div style="overflow:hidden;margin-top:8px">${thumb(it.ex,o.c)}<div class="cue u-fs-14">${esc(cueOf(e))}${sideNote(e)}</div></div>`;
+  hh+=tempoHTML(it);
   if(it.rx.co)hh+=coCue(it);
   hh+=injNote(UI.date,it);
   if(it.ex!==it.base&&(S.swaps[d]&&S.swaps[d][it.slot]||S.swapsAll[it.base])){hh+=`<div class="swapped"><span>Replaces ${esc(E[it.base].n)}</span><button data-a="undoswap" data-k="${it.slot}" data-b="${it.base}">Undo</button></div>`}

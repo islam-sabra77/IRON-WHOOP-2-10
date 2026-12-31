@@ -399,9 +399,9 @@ function blocksFor(d){
   /* injury-prevention moves on two days a week for runners and sport players (34-coaching.js) */
   const pv=typeof prevItems==='function'?prevItems(d,out):[];if(pv.length)out.push({i:pv,key:'sp',added:1,prev:1});
   return out.map((b,idx)=>({...b,label:String.fromCharCode(65+idx),items:b.i.map((it,ii)=>{
-    const slot=b.key+'-'+ii,b0=b.added||it[3]?it[0]:rotated(it[0],it[1],d),ex2=exAt(d,slot,b0);const r0=rx(it[1],d,E[ex2].t===E[b0].t?it[2]:(E[ex2].t?(E[ex2].s||30):10),!!E[ex2].t,ex2);return{slot,base:b0,orig:it[0],ex:ex2,role:it[1],rx:b.prev&&typeof prevRx==='function'?prevRx(it,d,r0,ex2):it[3]&&typeof coRx==='function'?coRx(r0,it[3],d,ex2,it[1]):r0}})}));
+    const slot=b.key+'-'+ii,b0=b.added||it[3]?it[0]:rotated(it[0],it[1],d),ex2=exAt(d,slot,b0);const r0=rx(it[1],d,E[ex2].t===E[b0].t?it[2]:(E[ex2].t?(E[ex2].s||30):10),!!E[ex2].t,ex2);return tempoSet({slot,base:b0,orig:it[0],ex:ex2,role:it[1],rx:b.prev&&typeof prevRx==='function'?prevRx(it,d,r0,ex2):it[3]&&typeof coRx==='function'?coRx(r0,it[3],d,ex2,it[1]):r0},d)})}));
 }
-function coreFor(d){const t=T[tplOf(d)];if(!t||!t.core)return[];return t.core.map((c,i)=>{const slot='c'+i;const x=exAt(d,slot,c[0]);return{slot,base:c[0],ex:x,role:c[1],rx:c[3]&&typeof coRx==='function'?coRx(rx(c[1],d,undefined,undefined,x),c[3],d,x,c[1]):rx(c[1],d,undefined,undefined,x)}})}
+function coreFor(d){const t=T[tplOf(d)];if(!t||!t.core)return[];return t.core.map((c,i)=>{const slot='c'+i;const x=exAt(d,slot,c[0]);return tempoSet({slot,base:c[0],ex:x,role:c[1],rx:c[3]&&typeof coRx==='function'?coRx(rx(c[1],d,undefined,undefined,x),c[3],d,x,c[1]):rx(c[1],d,undefined,undefined,x)},d)})}
 function listFor(d,kind){const t=T[tplOf(d)];if(!t)return[];if(typeof xmList==='function'){if(kind==='wu')return xmList(d,'w');const p=typeof mobPlanAt==='function'?mobPlanAt(d):null;if(!(p&&!p.auto&&(p.areas||[]).length))return xmList(d,'m')}const src=kind==='wu'?(t.wu&&readyOf(d)!=='r'?WU[t.wu]:null):(mobListAt(d,t.k)||MOB[t.mob]);if(!src)return[];const pre=kind==='wu'?'w':'m';return src.map((m,i)=>{const slot=pre+i;const ex=exAt(d,slot,m[0]);let dose=m[1];if(ex!==m[0]){const b=E[m[0]],a=E[ex];if(a.t&&!b.t)dose=a.s||30;else if(!a.t&&b.t)dose=8}return{slot,base:m[0],ex,dose,kind}})}
 const mobFor=d=>listFor(d,'mob'),warmFor=d=>listFor(d,'wu');
 function secsOf(it){const e=E[it.ex];if(!e.t)return 0;return typeof it.rx.reps==='number'?it.rx.reps:(e.s||30)}
@@ -410,7 +410,7 @@ function repTxt(it){const e=E[it.ex];if(e.t)return secsOf(it)+' s'+(e.u?' / side
 /* ---------- time estimate & cardio ---------- */
 function listSecs(l){return l.reduce((a,m)=>{const e=E[m.ex],u=e.u?2:1;return a+(e.t?m.dose*u:m.dose*3*u)+15},0)}
 const mobSecs=d=>listSecs(mobFor(d)),warmSecs=d=>listSecs(warmFor(d).map(m=>m.ex==='rampUp'?{...m,dose:20}:m));
-function itemWork(it){const e=E[it.ex],u=e.u?2:1;if(e.t)return secsOf(it)*u+10;return rangeOf(it.rx.reps)[1]*3.2*u+10}
+function itemWork(it){const e=E[it.ex],u=e.u?2:1;if(e.t)return secsOf(it)*u+10;return rangeOf(it.rx.reps)[1]*tempoRep(it.rx.t)*u+10}
 function blockSecs(b){const rounds=Math.max(...b.items.map(x=>x.rx.sets));const work=b.items.reduce((a,x)=>a+itemWork(x),0)+(b.items.length>1?10:0);const rest=Math.max(...b.items.map(x=>x.rx.rest));return rounds*(work+rest)+(b.items.some(x=>x.role==='main')?45:0)+60}
 function strSecs(d){return blocksFor(d).reduce((a,b)=>a+blockSecs(b),0)}
 function coreSecs(d){const c=coreFor(d);if(!c.length)return 0;return blockSecs({items:c})}
