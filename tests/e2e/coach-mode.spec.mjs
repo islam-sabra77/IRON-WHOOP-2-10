@@ -45,7 +45,7 @@ test('a coach invites a client, sees their progress, sends a plan, and the clien
   expect(swapped).not.toBe(before);
   await coach.click('.backlink[data-a="cpback"]');
   await coach.click('[data-a="bxstep"][data-v="food"]');
-  await coach.fill('[data-f="n.tp"]', '175');
+  await coach.fill('input[data-f="n.tp"]', '175');
   await coach.fill('#bxhab', 'Walk after dinner');
   await coach.click('[data-a="bxhabadd"]');
   await coach.locator('.cxseg [data-v="send"]').click();

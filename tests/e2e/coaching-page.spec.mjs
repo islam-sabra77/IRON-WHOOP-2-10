@@ -24,12 +24,12 @@ test('a plan from scratch: sessions, numbers, a superset, and the client trains 
   // nothing to send yet
   await coach.locator('.cxseg [data-v="send"]').click(); await expect(coach.locator('[data-a="bxsend"]')).toBeDisabled();
   await coach.locator('.cxseg [data-v="train"]').click();
-  await coach.fill('[data-f="co.n"]', 'Strong base');
+  await coach.fill('input[data-f=\"co.n\"]', 'Strong base');
   // today's session
   const dow = await coach.evaluate(() => new Date().getDay());
   await coach.locator(`[data-a="bxday"][data-v="${dow}"]`).click();
   await coach.click('#panel [data-a="bxput"][data-v="+"]');
-  await coach.fill('[data-f="t.n"]', 'Push day');
+  await coach.fill('input[data-f=\"t.n\"]', 'Push day');
   await coach.click('[data-a="bxpick"][data-p="s"]');
   await coach.fill('#panel [data-in="bxq"]', 'barbell bench press'); await coach.locator('#panel [data-a="bxadd"][data-v="bbBench"]').click();
   await coach.fill('#panel [data-in="bxq"]', 'dumbbell row'); await coach.locator('#panel .bxp').first().click();
@@ -37,9 +37,9 @@ test('a plan from scratch: sessions, numbers, a superset, and the client trains 
   await coach.click('.bxok');
   await coach.locator('.bxexh').first().click();
   await coach.click('.bxex.open [data-a="bxadj"][data-f="p.s"][data-v="1"]');
-  await coach.fill('.bxex.open [data-f="p.r"]', '5'); await coach.fill('.bxex.open [data-f="p.w"]', '80');
-  await coach.fill('.bxex.open [data-f="p.t"]', '3110'); await coach.fill('.bxex.open [data-f="p.n"]', 'Shoulders down');
-  await coach.locator('.bxex.open [data-f="p.n"]').blur();
+  await coach.fill('.bxex.open input[data-f=\"p.r\"]', '5'); await coach.fill('.bxex.open input[data-f=\"p.w\"]', '80');
+  await coach.fill('.bxex.open input[data-f=\"p.t\"]', '3110'); await coach.fill('.bxex.open input[data-f=\"p.n\"]', 'Shoulders down');
+  await coach.locator('.bxex.open input[data-f=\"p.n\"]').blur();
   await coach.click('.bxex.open [data-a="bxtog"][data-f="p.v"]');
   await coach.click('.bxex.open [data-a="bxlink"]');
   await expect(coach.locator('.bxss .bxex')).toHaveCount(2);
@@ -47,7 +47,7 @@ test('a plan from scratch: sessions, numbers, a superset, and the client trains 
   expect(item[0]).toBe('bbBench'); expect(item[3]).toMatchObject({ s: 5, r: '5', w: 80, t: '3-1-1-0', n: 'Shoulders down', v: 1 });
   // the draft survives a restart
   await coach.reload(); await coach.evaluate(() => { UI.tab = 'coaching'; bxOpen(cmClients()[0].id); });
-  await expect(coach.locator('[data-f="co.n"]')).toHaveValue('Strong base');
+  await expect(coach.locator('input[data-f=\"co.n\"]')).toHaveValue('Strong base');
   await expect(coach.locator('#view')).toContainText('Push day');
   await coach.locator('.cxseg [data-v="send"]').click();
   await coach.click('[data-a="bxtog"][data-f="save"]'); await coach.click('[data-a="bxsend"]');
@@ -67,7 +67,7 @@ test('a plan from scratch: sessions, numbers, a superset, and the client trains 
   // a saved plan starts the next client's plan
   await coach.evaluate(async () => { const c = await cmNewClient('Lina'); c.joined = true; bxOpen(c.id); });
   await coach.click('[data-a="bxsaved"]'); await coach.click('#panel [data-a="bxbegin"]');
-  await expect(coach.locator('[data-f="co.n"]')).toHaveValue('Strong base');
+  await expect(coach.locator('input[data-f=\"co.n\"]')).toHaveValue('Strong base');
   noErrors(coach); noErrors(client); await a.close(); await b.close();
 });
 
