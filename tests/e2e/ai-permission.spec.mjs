@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { openApp, noErrors } from './helpers.mjs';
 
+// the stand-in answer only reaches the page while the offline helper (sw.js) is not in between, as in ask.spec
+test.use({ serviceWorkers: 'block' });
+
 test('AI asks for permission once, sends nothing without it, and the permission can be taken back', async ({ page }) => {
   await openApp(page);
   let sent = 0; await page.route('**/api/ask', (r) => { sent++; return r.fulfill({ json: { answer: 'Your bench is going up.' } }); });
