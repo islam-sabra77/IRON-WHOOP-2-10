@@ -325,7 +325,7 @@ function weekData(ws){
   const wv=days.map(d=>(S.wdata||{})[d]).filter(Boolean),avg=(a,f)=>{const x=a.map(f).filter(q=>q!=null);return x.length?x.reduce((p,q)=>p+q,0)/x.length:null};
   const rec=avg(wv,x=>x.rec),slp=avg(wv,x=>x.sleep&&x.sleep.dur),str=avg(wv,x=>x.strain);
   const wks=Object.values(S.wwk||{}).filter(w=>w.d>=ws&&w.d<=we);
-  const supTot=S.supps.length*7,supDone=days.reduce((a,d)=>a+S.supps.filter(s=>S.suppLog[d]&&S.suppLog[d][s.id]).length,0);
+  const supTot=days.reduce((a,d)=>a+suppsOn(d).length,0),supDone=days.reduce((a,d)=>a+suppsOn(d).filter(s=>sTaken(s.id,d)).length,0);
   const hb=S.habits||[],habTot=hb.length*7,habOk=days.reduce((a,d)=>a+hb.filter(x=>habDone(x.id,d)).length,0);
   const w0=lastVal('weight',addD(ws,-1)),w1=lastVal('weight',we);
   const fd=days.map(d=>(S.food||{})[d]).filter(l=>l&&l.length),prot=fd.length?fd.reduce((a,l)=>a+l.reduce((b,x)=>b+(+x.p||0),0),0)/fd.length:null;

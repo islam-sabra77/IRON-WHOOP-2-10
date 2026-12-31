@@ -33,7 +33,7 @@ function awStats() {
     if (l._t0 && S.done[d] && new Date(l._t0).getHours() < 7) early++; });
   // supplements: longest run of days with every supplement taken
   let supRun = 0, supBest = 0; if (S.supps.length) { const ds = Object.keys(S.suppLog || {}).sort(); let prev = null;
-    ds.forEach((d) => { const all = S.supps.every((s) => S.suppLog[d][s.id]); if (!all) { supRun = 0; prev = d; return; } supRun = prev && addD(prev, 1) === d && supRun ? supRun + 1 : 1; prev = d; supBest = Math.max(supBest, supRun); }); }
+    ds.forEach((d) => { const due = suppsOn(d), all = due.length && due.every((s) => S.suppLog[d][s.id]); if (!all) { supRun = 0; prev = d; return; } supRun = prev && addD(prev, 1) === d && supRun ? supRun + 1 : 1; prev = d; supBest = Math.max(supBest, supRun); }); }
   let habits = 0; Object.values(S.habitLog || {}).forEach((x) => { if (x && typeof x === 'object') habits += Object.values(x).filter(Boolean).length; });
   let protDays = 0; if (typeof nutDay === 'function') Object.keys(S.food || {}).forEach((d) => { try { if (nutDay(d).p >= nutTargets(d).prot) protDays++; } catch (e) { /* no targets yet */ } });
   let deload = 0; { const seen = new Set(); days.forEach((d) => { if (phaseOf(d).deload) seen.add(sunOf(d)); }); deload = seen.size; }

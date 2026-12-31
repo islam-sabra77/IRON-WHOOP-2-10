@@ -72,7 +72,7 @@ function renderNutrition() {
   <div class="nquick"><button data-a="nadd" data-v="${mealNow()}" data-t="search">${IC.search || '🔎'}<span>Search</span></button><button data-a="nadd" data-v="${mealNow()}" data-t="scan"><span class="nqi">▦</span><span>${LA('Barcode', 'الباركود')}</span></button><button data-a="nadd" data-v="${mealNow()}" data-t="photo"><span class="nqi">📷</span><span>${LA('Photo', 'صورة')}</span></button><button data-a="nplan"><span class="nqi">🍽️</span><span>${LA('Plan', 'خطة')}</span></button></div>`;
   MEALS.forEach(([m, lbl, ic]) => { const items = n.list.map((x, i) => [x, i]).filter(([x]) => (x.meal || 's') === m), kc = items.reduce((a, [x]) => a + (+x.c || 0), 0);
     h += `<div class="card nmeal"><div class="nmh"><b>${ic} ${lbl}</b><span class="muted num">${Math.round(kc)} kcal</span><button class="mini" data-a="nadd" data-v="${m}" aria-label="Add to ${lbl}">${IC.plus}</button></div>
-    ${items.length ? items.map(([x, i]) => `<div class="nrow"><span><b>${esc(x.n)}</b><small>${x.g ? x.g + ' g · ' : ''}P ${Math.round(x.p)} · C ${Math.round(x.cb || 0)} · F ${Math.round(x.f || 0)}${x.src === 'photo' ? ' · 📷 estimate' : ''}</small></span><b class="num">${Math.round(x.c)}</b><button class="mini" data-a="fooddel" data-v="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join('') : ''}</div>`; });
+    ${items.length ? items.map(([x, i]) => `<div class="nrow"><span><b>${esc(x.n)}</b><small>${x.g ? x.g + ' g · ' : ''}P ${Math.round(x.p)} · C ${Math.round(x.cb || 0)} · F ${Math.round(x.f || 0)}${x.src === 'photo' ? ' · 📷 estimate' : ''}</small></span><b class="num">${Math.round(x.c)}</b><button class="mini" data-a="fooddel" data-v="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join('') : ''}${ccMealBox(d, m)}</div>`; });
   h += `<div class="card"><h4 class="disp u-m-0-0-6">Protein this week</h4><div class="fbars">${bars}</div></div>`;
   document.getElementById('view').innerHTML = h;
 }
@@ -165,6 +165,7 @@ const PLAN_T = {
 };
 const PLAN_VEG = { 'Chicken breast, cooked': 'Tofu, firm', 'Chicken thigh, cooked': 'Tofu, firm', 'Turkey breast, cooked': 'Lentils, cooked', 'Lean beef mince 5%, cooked': 'Lentils, cooked', 'Salmon, cooked': 'Tofu, firm', 'White fish (cod), cooked': 'Chickpeas, cooked', 'Tuna, canned in water': 'Chickpeas, cooked' };
 function mealPlan(d, seed) {
+  const own = ccDayPlan(d); if (own) return own;
   const tg = nutMacros(d), veg = S.foodVeg, share = { b: 0.25, l: 0.33, d: 0.3, s: 0.12 }, byName = (n) => FOOD_DB.find((f) => f.name === n);
   const k = (seed == null ? diffD(S.start || d, d) : seed) >>> 0, plan = [];
   const PT = (typeof npMeals === 'function' && npMeals()) || PLAN_T;
@@ -177,9 +178,9 @@ function mealPlan(d, seed) {
 function planSheet() {
   const d = UI.fday || todayS(); UI.pseed = UI.pseed == null ? null : UI.pseed; const P = mealPlan(d, UI.pseed);
   openSheet(`<h4 class="disp">Meal plan</h4><p class="sub">${P.tg.kcal} kcal · ${P.tg.prot} g protein</p>
-  <div class="chipsrow"><button class="mini ${S.foodVeg ? '' : 'on'}" data-a="nveg" data-v="0">Everything</button><button class="mini ${S.foodVeg ? 'on' : ''}" data-a="nveg" data-v="1">Vegetarian</button><button class="mini" data-a="nshuffle">${LA('Shuffle', 'بدّل')}</button></div>
+  ${P.own ? '' : `<div class="chipsrow"><button class="mini ${S.foodVeg ? '' : 'on'}" data-a="nveg" data-v="0">Everything</button><button class="mini ${S.foodVeg ? 'on' : ''}" data-a="nveg" data-v="1">Vegetarian</button><button class="mini" data-a="nshuffle">${LA('Shuffle', 'بدّل')}</button></div>`}
   ${P.plan.map((x) => { const M = MEALS.find((y) => y[0] === x.m), kc = x.items.reduce((a, i) => a + i.kcal, 0);
-    return `<div class="card nmeal"><div class="nmh"><b>${M[2]} ${M[1]}</b><span class="muted num">${kc} kcal</span><button class="mini p" data-a="nplanlog" data-v="${x.m}">Log</button></div>${x.items.map((i) => `<div class="nrow"><span><b>${esc(i.n)}</b><small>${i.g} g · P ${Math.round(i.p)} · C ${Math.round(i.cb)} · F ${Math.round(i.f)}</small></span><b class="num">${i.kcal}</b></div>`).join('')}</div>`; }).join('')}
+    return `<div class="card nmeal"><div class="nmh"><b>${M[2]} ${M[1]}</b><span class="muted num">${kc} kcal</span><button class="mini p" data-a="nplanlog" data-v="${x.m}">Log</button></div>${x.items.map((i) => `<div class="nrow"><span><b>${esc(i.n)}</b><small>${i.g ? i.g + ' g · ' : ''}P ${Math.round(i.p)} · C ${Math.round(i.cb)} · F ${Math.round(i.f)}</small></span><b class="num">${i.kcal}</b></div>`).join('')}</div>`; }).join('')}
   <div class="nmac"><div><b class="num">${Math.round(P.tot.kcal)}</b><span>kcal</span></div><div><b class="num">${Math.round(P.tot.p)}</b><span>protein</span></div><div><b class="num">${Math.round(P.tot.cb)}</b><span>carbs</span></div><div><b class="num">${Math.round(P.tot.f)}</b><span>fat</span></div></div>
   <button class="cta u-c-ok" data-a="nplanall">Log the whole day</button><button class="cta ghost" data-a="close">Close</button>`);
 }
@@ -193,7 +194,7 @@ document.addEventListener('click', (ev) => { const el = ev.target.closest('[data
   if (a === 'nplan') { UI.nadd = null; UI.pseed = null; planSheet(); return; }
   if (a === 'nveg') { S.foodVeg = v === '1'; save(); planSheet(); return; }
   if (a === 'nshuffle') { UI.pseed = (UI.pseed == null ? diffD(S.start || d, d) : UI.pseed) + 1; planSheet(); return; }
-  if (a === 'nplanlog' || a === 'nplanall') { const P = mealPlan(d, UI.pseed); P.plan.filter((x) => a === 'nplanall' || x.m === v).forEach((x) => x.items.forEach((i) => foodLog(d, { n: i.n, g: i.g, c: i.kcal, p: i.p, cb: i.cb, f: i.f, meal: x.m, src: 'plan' }))); if (a === 'nplanall') closeSheet(); rerender(); toast(a === 'nplanall' ? 'Meal plan logged' : MEALS.find((y) => y[0] === v)[1] + ' logged'); return; }
+  if (a === 'nplanlog' || a === 'nplanall') { const P = mealPlan(d, UI.pseed); if (P.own) ccLogDay(d, a === 'nplanall' ? '' : v); else P.plan.filter((x) => a === 'nplanall' || x.m === v).forEach((x) => x.items.forEach((i) => foodLog(d, { n: i.n, g: i.g, c: i.kcal, p: i.p, cb: i.cb, f: i.f, meal: x.m, src: 'plan' }))); if (a === 'nplanall') closeSheet(); rerender(); toast(a === 'nplanall' ? 'Meal plan logged' : MEALS.find((y) => y[0] === v)[1] + ' logged'); return; }
   if (!q) return;
   if (a === 'close') { nScanStop(); UI.nadd = null; return; }
   if (a === 'nmeal') { q.meal = v; nAddSheet(); }

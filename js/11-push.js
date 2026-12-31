@@ -70,7 +70,7 @@ function remWords(kind,d){
   if(kind==='work'){if(readyOf(d)==='r')return{title:LA('Go light today.','خفّفها اليوم.'),body:LA(`${name}, at recovery pace. It still counts.`,`${name} بإيقاع التعافي. وما زال يُحسب.`)};
     if(t.k==='long')return{title:turn([LA('Time to move.','وقت الحركة.'),LA('Easy pace. Big engine.','إيقاع هادئ. لياقة أعلى.')],n),body:`${name}. ${focus}.`};
     return{title:turn([LA('It’s go time.','حان الوقت.'),LA(`${name} day.`,`يوم ${name}.`),LA('Your session is waiting.','جلستك بانتظارك.'),LA('Show up. Lift. Repeat.','احضر. ارفع. كرّر.'),LA('Just start. The rest follows.','ابدأ فقط. والباقي يأتي.'),LA('Make today count.','خلّ اليوم يُحسب.'),LA('Future you says thanks.','نسختك القادمة تشكرك.')],n),body:`${name}. ${focus}.`}}
-  if(kind==='supp')return{title:turn([LA('Fuel up.','وقت الوقود.'),LA('Easy win, right here.','فوز سهل، هنا.'),LA('Small habit. Every day.','عادة صغيرة. كل يوم.'),LA('Stack time.','وقت المكملات.')],n),body:S.supps.slice(0,6).map(s=>s.n+(s.d?' '+s.d:'')).join(', ').slice(0,150)};
+  if(kind==='supp')return{title:turn([LA('Fuel up.','وقت الوقود.'),LA('Easy win, right here.','فوز سهل، هنا.'),LA('Small habit. Every day.','عادة صغيرة. كل يوم.'),LA('Stack time.','وقت المكملات.')],n),body:suppsOn(d).slice(0,6).map(s=>s.n+(s.d?' '+s.d:'')).join(', ').slice(0,150)};
   const nd=addD(d,1),nk=tplOf(nd),nt=nk&&T[nk];
   if(nt&&nt.k!=='rest'&&n%2)return{title:LA('Big day tomorrow.','غدًا يوم مهم.'),body:LA(`${nt.n}. Get your sleep in.`,`${trText(nt.n)}. خذ كفايتك من النوم.`)};
   return turn([{title:LA('Gains are made tonight.','النتائج تُبنى الليلة.'),body:LA('Phone down. Lights out soon.','اترك الهاتف. وأطفئ الأنوار قريبًا.')},{title:LA('Power down.','وقت الهدوء.'),body:LA('Recovery is part of the plan.','التعافي جزء من الخطة.')},{title:LA('Sleep is your best set.','النوم أفضل مجموعاتك.'),body:LA('Wind down and finish strong.','اهدأ واختم يومك بقوة.')}],Math.floor(n/2))}
@@ -78,7 +78,7 @@ function remItems(){
   const R=remPrefs(),out=[],now=Date.now(),t0=todayS();
   for(let i=0;i<8;i++){const d=addD(t0,i),at=hm=>{const[h,m]=hm.split(':').map(Number);const x=pd(d);x.setHours(h,m,0,0);return x.getTime()},add=(kind,hm)=>{const a=at(hm);if(a>now)out.push(Object.assign({at:a,tag:'iron-'+kind},remWords(kind,d)))};
     if(R.work.on){const k=tplOf(d),t=k&&T[k];if(t&&t.k!=='rest'&&!S.done[d])add('work',R.work.t)}
-    if(R.supp.on&&(S.supps||[]).length)add('supp',R.supp.t);
+    if(R.supp.on&&suppsOn(d).length)add('supp',R.supp.t);
     if(R.bed.on)add('bed',R.bed.t)}
   return out}
 let REM_T=null;

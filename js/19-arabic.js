@@ -91,7 +91,7 @@ Object.assign(AR,{
  'Next-day recovery is':'التعافي في اليوم التالي','after hard sessions and':'بعد الجلسات الصعبة و','after rest. You have room to push.':'بعد الراحة. لديك مجال لزيادة الجهد.','after rest. Keep hard days apart.':'بعد الراحة. باعد بين الأيام الصعبة.',
  'Avg HR':'متوسط النبض','Max HR':'أقصى نبض','Lean mass':'الكتلة الصافية','Max':'الأقصى','After strength':'بعد تمارين القوة','At the end':'في نهايتها','For now':'مؤقتًا','records':'أرقام قياسية','lifted':'مرفوعة','Surf or paddle':'ركوب الأمواج أو التجديف','4 days: upper / lower split':'4 أيام: علوي / سفلي'});
 AR_PART.push(
- [/^\d+ (supplement|habit|g protein).*$/,(m)=>m.split(', ').map(x=>x.replace(/^(\d+) supplements?$/,'$1 مكمّلات').replace(/^(\d+) habits?$/,'$1 عادات').replace(/^(\d+) g protein$/,'$1 غ بروتين')).join('، ')],
+ [/^\d+ (supplement|habit|recovery session|g protein).*$/,(m)=>m.split(', ').map(x=>x.replace(/^(\d+) supplements?$/,'$1 مكمّلات').replace(/^(\d+) habits?$/,'$1 عادات').replace(/^(\d+) recovery sessions?$/,'$1 جلسات تعافٍ').replace(/^(\d+) g protein$/,'$1 غ بروتين')).join('، ')],
  [/^strain ([\d.–]+), ([\d–]+) bpm, (\d+) min([ \u00a0]›)?$/,'إجهاد $1، $2 نبضة، $3 د'],
  [/^(\d+)\/(\d+) · (\d+) min$/,'$1/$2 · $3 د'],[/^Rest (\d+) s$/,'راحة $1 ث'],
  [/^First time: pick a load you could lift (\d+) more reps with\.$/,'أول مرة: اختر وزنًا يمكنك رفعه $1 تكرارات إضافية.'],

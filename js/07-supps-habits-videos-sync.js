@@ -124,20 +124,22 @@ function sqSave(){
 }
 /* ---------- SUPPLEMENTS TAB ---------- */
 const SLOTS=['Morning','Pre-workout','Post-workout','With meals','Evening'];
+/* the ones that belong to a day: a coach can set some for training or rest days, and one that was added later doesn't break the days before it */
+const suppOn=(s,d)=>(!s.since||d>=s.since)&&(!s.on||ccOnDay(s.on,isTraining(tplOf(d)))),suppsOn=d=>(S.supps||[]).filter(s=>suppOn(s,d));
 function sTaken(id,d){return!!(S.suppLog[d]&&S.suppLog[d][id])}
 function sStreak(id){let t=todayS(),n=0;if(!sTaken(id,t))t=addD(t,-1);while(sTaken(id,t)&&n<1000){n++;t=addD(t,-1)}return n}
 function sBest(id){let best=0,cur=0;const t=todayS();for(let i=400;i>=0;i--){if(sTaken(id,addD(t,-i))){cur++;best=Math.max(best,cur)}else cur=0}return best}
 function s30(id){let n=0;const t=todayS();for(let i=0;i<30;i++)if(sTaken(id,addD(t,-i)))n++;return n}
 function renderSupps(){
   UI.sm=UI.sm||{};const v=document.getElementById('view'),t=todayS();if(!UI.sday||UI.sday>t)UI.sday=t;const d=UI.sday,lg=S.suppLog[d]||{};
-  const taken=S.supps.filter(s=>lg[s.id]).length,isT=d===t;
+  const due=suppsOn(d),taken=due.filter(s=>lg[s.id]).length,isT=d===t;
   let h=`<div class="phead"><h2 class="pagetitle disp">Supplements</h2><button class="addbtn u-c-cardio" data-a="addsupp">${IC.plus}Add</button></div>
   <div class="sdaynav"><button class="mini" data-a="sday" data-v="-1" aria-label="Previous day">‹</button><label class="sdate"><b>${isT?'Today':nice(d)}</b><span>${isT?nice(d):LA('Past day','يوم سابق')}</span><input type="date" data-in="sday" value="${d}" max="${t}" aria-label="Pick a day"></label><button class="mini" data-a="sday" data-v="1" ${isT?'disabled':''} aria-label="Next day">›</button></div>
   ${isT?'':`<div class="demo-banner"><span>${LA('Editing a past day','تعديل يوم سابق')}</span><button class="mini" data-a="stoday">Today</button></div>`}
-  <div class="card"><div class="ringwrap">${ring(S.supps.length?taken/S.supps.length:0,COLORS.cardio,64,8,taken+'/'+S.supps.length)}<div><div class="disp u-fs-30">${taken===S.supps.length&&taken?(isT?'All taken today':'All taken'):(isT?'Today\u2019s stack':'Stack for '+short(d))}</div><div class="muted u-fs-14">${suppStreak()?suppStreak()+'-day streak':LA('No streak yet','لا سلسلة بعد')}</div></div></div></div>`;
-  SLOTS.forEach(sl=>{const list=S.supps.filter(s=>s.slot===sl);if(!list.length)return;h+=`<div class="slot">${sl}</div>`;
+  <div class="card"><div class="ringwrap">${ring(due.length?taken/due.length:0,COLORS.cardio,64,8,taken+'/'+due.length)}<div><div class="disp u-fs-30">${taken===due.length&&taken?(isT?'All taken today':'All taken'):(isT?'Today\u2019s stack':'Stack for '+short(d))}</div><div class="muted u-fs-14">${suppStreak()?suppStreak()+'-day streak':LA('No streak yet','لا سلسلة بعد')}</div></div></div></div>`;
+  SLOTS.forEach(sl=>{const list=due.filter(s=>s.slot===sl).sort((a,b)=>(a.t||'')<(b.t||'')?-1:1);if(!list.length)return;h+=`<div class="slot">${sl}</div>`;
     list.forEach(s=>{const on=!!lg[s.id],open=UI.sx===s.id,info=suppInfo(s.n);let dots='';for(let i=13;i>=0;i--){const dd=addD(t,-i);dots+=`<i class="${sTaken(s.id,dd)?'on':''} ${dd===d?'sel':''}"></i>`}
-      h+=`<div class="suppw ${open?'open':''}" style="--c:${s.c}"><div class="supp"><span class="dot"></span><div class="mi" data-a="sopen" data-k="${s.id}" role="button" aria-expanded="${open}"><b>${esc(s.n)}</b><span class="sdose">${esc(s.d)}</span><div class="dots" title="Last 14 days">${dots}</div></div><button class="editbtn" data-a="suppopen" data-k="${s.id}" aria-label="Edit or remove ${esc(s.n)}">${IC.pen}</button><button class="tick ${on?'on':''}" data-a="supp" data-k="${s.id}" aria-label="Took ${esc(s.n)} on ${short(d)}">${IC.check}</button></div>`;
+      h+=`<div class="suppw ${open?'open':''}" style="--c:${s.c}"><div class="supp"><span class="dot"></span><div class="mi" data-a="sopen" data-k="${s.id}" role="button" aria-expanded="${open}"><b>${esc(s.n)}</b><span class="sdose">${esc(s.d)}${s.t||s.from==='coach'?`<small data-raw>${esc([ccTime(s.t),s.from==='coach'?LA('Coach','المدرب'):''].filter(Boolean).join(' · '))}</small>`:''}</span><div class="dots" title="Last 14 days">${dots}</div></div><button class="editbtn" data-a="suppopen" data-k="${s.id}" aria-label="Edit or remove ${esc(s.n)}">${IC.pen}</button><button class="tick ${on?'on':''}" data-a="supp" data-k="${s.id}" aria-label="Took ${esc(s.n)} on ${short(d)}">${IC.check}</button></div>`;
       if(open){
         const mk=UI.sm[s.id]||t.slice(0,7);const[y,mo]=mk.split('-').map(Number);const dim=new Date(y,mo,0).getDate(),first=new Date(y,mo-1,1).getDay();
         let doneM=0,elig=0,cells=DS.map(x=>`<div class="dh u-fs-11 u-ta-center u-tc-mu u-fw-700">${x[0]}</div>`).join('');for(let i=0;i<first;i++)cells+='<button class="hday blank" tabindex="-1"></button>';
@@ -153,7 +155,8 @@ function renderSupps(){
   <p class="muted u-fs-13 u-mt-14">${LA('General guidance for healthy adults, not medical advice. Check with your doctor before starting anything new, especially if you take medication.','إرشادات عامة للبالغين الأصحاء وليست نصيحة طبية. استشر طبيبك قبل البدء بأي شيء جديد، خاصة إذا كنت تتناول أدوية.')}</p>`;
   v.innerHTML=h;
 }
-function suppStreak(){let t=todayS(),n=0;const full=d=>S.supps.length&&S.supps.every(s=>S.suppLog[d]&&S.suppLog[d][s.id]);if(!full(t))t=addD(t,-1);while(full(t)&&n<1000){n++;t=addD(t,-1)}return n}
+function suppStreak(){let t=todayS(),n=0,i=0;if(!S.supps.length)return 0;const first=S.supps.every(s=>s.since)?S.supps.map(s=>s.since).sort()[0]:'',st=d=>{const l=suppsOn(d);return l.length?l.every(s=>sTaken(s.id,d))?1:-1:0};/* a day with none planned neither counts nor breaks it */
+  if(st(t)!==1)t=addD(t,-1);while(i++<1000&&t>=first){const q=st(t);if(q<0)break;n+=q;t=addD(t,-1)}return n}
 function guideSheet(q){
   q=(q||'').toLowerCase().trim();const list=SUPP_DB.filter(e=>!q||e.n.toLowerCase().includes(q)||e.a.some(a=>a.includes(q))).sort((a,b)=>a.n.localeCompare(b.n));
   const inStack=e=>S.supps.some(s=>suppInfo(s.n)===e);

@@ -1,0 +1,35 @@
+# temporary: tests this branch while it is being built, removed before it is joined
+name: Coach care
+on:
+  push:
+    branches: [claude/coach-care]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+        working-directory: .
+      - run: npm install
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run lint
+      - run: npm run unit
+      - run: npx playwright test coach-care coaching-page coach-mode --project=chromium
+        if: ${{ !contains(github.event.head_commit.message, 'full run') }}
+      - run: npm run e2e
+        if: ${{ contains(github.event.head_commit.message, 'full run') }}
+        env:
+          IRON_WEBKIT: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: tests/screens/
+          if-no-files-found: ignore
