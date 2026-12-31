@@ -46,7 +46,7 @@ final class IronWidgetTests: IronPhoneTest {
         case "live-rest":
             home(); Thread.sleep(forTimeInterval: 8); picture("island")
             openIsland("15 seconds more"); picture("island-open")
-            press("15 seconds more"); press("Pause"); Thread.sleep(forTimeInterval: 2); picture("island-paused"); press("Resume", or: "Pause")
+            press("15 seconds more"); press("Pause"); comes("Resume"); picture("island-paused"); press("Resume", or: "Pause")
             home()
             lock(); allow(); picture("lock"); unlock()
             let other = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
@@ -59,7 +59,7 @@ final class IronWidgetTests: IronPhoneTest {
         case "live-set":
             home(); picture("set"); lock(); picture("set-lock"); unlock()
         case "live-skip":
-            home(); openIsland("Skip rest"); press("Skip rest"); Thread.sleep(forTimeInterval: 2); picture("skipped")
+            home(); openIsland("Skip rest"); press("Skip rest"); comes("Close"); picture("skipped")
         case "live-alarm-ask":
             _ = get("/__test/stop?n=\(number)&state=go")
             answer("Allow", picture: "alarm-allow", "the phone asks about alarms")
@@ -109,6 +109,18 @@ final class IronWidgetTests: IronPhoneTest {
             home()
         } while Date().timeIntervalSince(from) < 150
         note("the island never showed \(label): " + labels()); expand()
+    }
+
+    /// How long the island takes to answer a button.
+    private func comes(_ label: String) {
+        let from = Date()
+        while Date().timeIntervalSince(from) < 60 {
+            if let button = try? springboard.buttons[label].firstMatch.snapshot(), button.frame.width > 1 {
+                note("\(label) came \(String(format: "%.1f", Date().timeIntervalSince(from) + 1.2)) s after the tap"); return
+            }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        note("\(label) did not come: " + labels())
     }
 
     /// `or`: right after a change the phone may still know the button by its old name.

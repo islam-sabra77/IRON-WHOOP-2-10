@@ -71,8 +71,8 @@ final class IronLive {
             IronStore.timer = nil
         }
         if action != .stop { IronStore.timer = timer }
+        await show() // first what the eye waits for
         await setAlerts()
-        await show()
         NotificationCenter.default.post(name: Self.changed, object: nil)
     }
 
@@ -84,8 +84,8 @@ final class IronLive {
         IronStore.stopped = nil
         IronStore.timer = IronTimer(id: "w" + UUID().uuidString, rest: true, phases: [phase], end: Date().timeIntervalSince1970 + seconds)
         IronStore.scene = IronScene(ar: ar)
+        await show() // first what the eye waits for
         await setAlerts()
-        await show()
         NotificationCenter.default.post(name: Self.changed, object: nil)
     }
 
