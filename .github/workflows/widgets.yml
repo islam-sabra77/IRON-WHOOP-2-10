@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [timer, more, widgets]
+        part: [timer, more, widgets, alarm]
     runs-on: macos-26
     timeout-minutes: 80
     steps:

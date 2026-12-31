@@ -39,11 +39,13 @@ final class IronLive {
     /// IRON leaves the screen: from here an alarm may take the place of the last alert. On screen IRON beeps itself.
     func away() async {
         onScreen = false
+        IronBell.story = "left"
         if IronStore.bell == .alarm { await setAlerts(); Self.log.info("alerts set on leaving") }
     }
 
     func back() {
         onScreen = true
+        IronBell.story += " back"
         if IronBell.mayWait { IronBell.quiet() }
     }
 
@@ -163,7 +165,7 @@ final class IronLive {
         center.removePendingNotificationRequests(withIdentifiers: ids)
         center.removeDeliveredNotifications(withIdentifiers: ids)
         if IronBell.mayWait { IronBell.quiet() }
-        guard IronStore.alerts, let timer = IronStore.timer, !timer.paused, let last = timer.ends.last else { return }
+        guard IronStore.alerts, let timer = IronStore.timer, !timer.paused, let last = timer.ends.last else { IronBell.story += " nothing to set"; return }
         // one sound for the end: the alarm, or else the alert
         var rings = IronStore.bell == .alarm && !onScreen ? await IronBell.ring(at: Date(timeIntervalSince1970: last), timer.phases.last?.t ?? "IRON") : false
         if rings, onScreen { IronBell.quiet(); rings = false } // IRON came back meanwhile

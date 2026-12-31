@@ -46,6 +46,15 @@
         for (let n = 0; n < 5; n++) { TM = null; await rest(600); await pause('live-switch-one'); await back(); TM = null; many(); await sleep(600); await pause('live-switch-many'); await back(); }
         await ok('switched ten times', true);
       }
+      if (part('alarm')) {
+        /* the alarm, many times over: Apple's service must take it each time */
+        await pause('live-alarm-ask'); await nQuiet('alarmAsk'); prefs().bell = 'alarm';
+        for (let n = 1; n <= 8; n++) {
+          await rest(600); await pause('live-alarm'); await back(); await sleep(800); const set = await nQuiet('alarmAsk');
+          await ok('the alarm is set, time ' + n, set && Math.abs(set.due - TM.end) < 1500, set && set.story); await ok('and off again, time ' + n, set && set.waiting === 0);
+        }
+        delete prefs().bell; await liveSend();
+      }
       if (part('more')) {
         /* where the sound is chosen */
         await liveSend(); settingsSheet(); await sleep(400); document.querySelector('[data-a="setpage"][data-v="alerts"]').click(); await sleep(500); await ok('the sound can be chosen', document.querySelectorAll('#set-bell [data-a="bell"]').length === 3); await pause('sound'); closeSheet(); await sleep(400);

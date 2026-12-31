@@ -175,7 +175,7 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func alarmAsk(_ call: CAPPluginCall) {
         Task { @MainActor in
             let state = await IronBell.ask() ? "granted" : "denied"
-            call.resolve(["state": state, "due": (IronBell.due?.timeIntervalSince1970 ?? 0) * 1000, "waiting": IronBell.waiting])
+            call.resolve(["state": state, "due": (IronBell.due?.timeIntervalSince1970 ?? 0) * 1000, "waiting": IronBell.waiting, "story": IronBell.story])
         }
     }
 

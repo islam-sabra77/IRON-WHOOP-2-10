@@ -21,6 +21,8 @@ enum IronBell: String {
 
     /// When the last alarm was set for, for the tests: Apple's alarm can't ring on a simulated iPhone.
     @MainActor private(set) static var due: Date?
+    /// How that went, step by step, for the tests too.
+    @MainActor static var story = ""
 
     static var canRing: Bool { if #available(iOS 26.0, *) { true } else { false } }
 
@@ -32,7 +34,10 @@ enum IronBell: String {
 
     /// Sets the alarm. False when the phone can't or may not: then the ordinary alert stays.
     static func ring(at date: Date, _ title: String, id: UUID = rest) async -> Bool {
-        guard #available(iOS 26.0, *), AlarmManager.shared.authorizationState == .authorized, date.timeIntervalSinceNow > 0.5 else { return false }
+        guard #available(iOS 26.0, *) else { return false }
+        let allowed = AlarmManager.shared.authorizationState
+        await MainActor.run { story += " allowed \(allowed)" }
+        guard allowed == .authorized, date.timeIntervalSinceNow > 0.5 else { return false }
         quiet(id: id)
         let ar = IronStore.scene.ar
         let stop = AlarmButton(text: LocalizedStringResource(stringLiteral: ar ? "تم" : "Stop"), textColor: .white, systemImageName: "checkmark")
@@ -40,9 +45,19 @@ enum IronBell: String {
         let attributes = AlarmAttributes<IronAlarm>(presentation: look, metadata: IronAlarm(), tintColor: .orange)
         var sound = AlertConfiguration.AlertSound.default // iOS 26.0 can't play an app's own
         if #available(iOS 26.1, *) { sound = .named(file) }
-        let set = (try? await AlarmManager.shared.schedule(id: id, configuration: .alarm(schedule: .fixed(date), attributes: attributes, sound: sound))) != nil
-        await MainActor.run { due = set ? date : nil }
-        return set
+        // Apple's alarm service sometimes says no the first time, when the phone is busy
+        for wait in [0.3, 1, 0] where date.timeIntervalSinceNow > 0.5 {
+            do {
+                _ = try await AlarmManager.shared.schedule(id: id, configuration: .alarm(schedule: .fixed(date), attributes: attributes, sound: sound))
+                await MainActor.run { due = date; story += " set" }
+                return true
+            } catch {
+                await MainActor.run { story += " \(error)" }
+                try? await Task.sleep(for: .seconds(wait))
+            }
+        }
+        await MainActor.run { due = nil }
+        return false
     }
 
     /// Takes the alarm back, also while it rings.
