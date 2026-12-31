@@ -70,7 +70,7 @@ function cmClientData(){const L=S.coachLink,sh=L.share||{},t=todayS(),R=chDays(L
   const food=sh.food?days.map(d=>{const n=nutTot(d),g=nutMacros(d);return n.list.length?[d,n.kcal,Math.round(n.p),g.kcal,g.prot]:null}).filter(Boolean):null;
   const habs=sh.habits?(S.habits||[]).map(h=>({n:h.n,e:h.e,coach:h.from==='coach',done:days.filter(d=>habDone(h.id,d)).length,of:days.length})).filter(h=>h.of):null;
   let ans=S.prof&&S.prof.ans?clone(S.prof.ans):null;if(ans){delete ans.sq}/* the supplement quiz stays on the phone */
-  return{v:1,at:Date.now(),name:(ans&&ans.name)||'',ans,plan:{start:S.start,end:S.end,src:(S.prof&&S.prof.src)||'rules',coachV:L.planV||0,on:L.applied&&S.prof&&S.prof.src==='coach'?1:0},adh14:planned.length?{done:done.length,of:planned.length}:null,missed:planned.length-done.length,snap,food,habs,vids:typeof cvList==='function'?cvList(L):[],share:sh,span:L.span||null}}
+  return{v:1,at:Date.now(),name:(ans&&ans.name)||'',ans,plan:{start:S.start,end:S.end,src:(S.prof&&S.prof.src)||'rules',coachV:L.planV||0,on:L.applied&&S.prof&&S.prof.src==='coach'?1:0},adh14:planned.length?{done:done.length,of:planned.length}:null,missed:planned.length-done.length,snap,food,habs,vfull:L.vfull||'',vids:typeof cvList==='function'?cvList(L):[],share:sh,span:L.span||null}}
 async function cmPush(force){const L=S.coachLink;if(!L||!L.tok||L.ended)return;if(!force&&Date.now()-(L.lastPush||0)<3600e3)return;
   const enc=await sealState(cmClientData(),await cmKey(L.key));await cmApi('PUT','id='+L.id+'&box=data',L.tok,{enc});L.lastPush=Date.now();save()}
 async function cmPull(){const L=S.coachLink;if(!L||!L.tok||L.ended)return;
@@ -144,7 +144,7 @@ async function cmRefresh(force){const list=cmClients();if(!list.length)return;if
   await Promise.all(list.map(async c=>{try{const st=await cmApi('GET','id='+c.id,c.tok);if((st.video||'off')!==(c.video||'off')){c.video=st.video;changed=true}if(st.joined&&!c.joined){c.joined=true;delete c.url;came.push(c);changed=true}
     if((st.histAt||0)!==(c.histAt||0)){c.histAt=st.histAt||0;changed=true;if(UI.tab==='coaching'&&['client','prog'].includes(cpAt().v)&&cpAt().id===c.id)chLoad(c)}
     if(!c.joined&&st.openedAt&&st.openedAt!==c.opened){c.opened=st.openedAt;changed=true}
-    if(st.dataAt&&st.dataAt>(c.dataAt||0)){const j=await cmApi('GET','id='+c.id+'&box=data',c.tok);c.data=await openState(j.enc,await cmKey(c.key));c.dataAt=j.at;changed=true}}
+    if(st.dataAt&&st.dataAt>(c.dataAt||0)){const j=await cmApi('GET','id='+c.id+'&box=data',c.tok);c.data=await openState(j.enc,await cmKey(c.key));if(Array.isArray(c.data.vids))cvPics(c.data.vids,v=>(c.vs||{})[v.id]);c.dataAt=j.at;changed=true}}
     catch(e){if(e.status===404||e.status===403){if(!c.gone){c.gone=true;changed=true}}}}));
   if(changed){save();if(UI.tab==='home')rerender();else cmRedraw()}
   if(came.length)toast(LA(`${came.map(cmName).join(', ')} joined`,`انضم ${came.map(cmName).join('، ')}`))}
@@ -152,7 +152,7 @@ async function cmRefresh(force){const list=cmClients();if(!list.length)return;if
 function cmRedraw(){if(UI.tab!=='coaching'||cpTyping()||!['home','client','prog'].includes(cpAt().v))return;const y=window.scrollY;rerender();window.scrollTo(0,y)}
 const cmName=c=>(c.data&&c.data.name)||c.label;
 function cmFlags(c){const f=[];if(c.gone)return[LA('Link ended','انتهى الرابط')];if(!c.joined)return[c.opened?LA('Invite opened, not joined yet','فُتحت الدعوة ولم ينضم بعد'):LA('Invite not opened yet','لم تُفتح الدعوة بعد')];const d=c.data;if(!d)return[LA('Joined, first update on its way','انضم، وأول تحديث في الطريق')];
-  if(typeof cvNew==='function'&&cvNew(c).length)f.push(LA('New video','فيديو جديد'));
+  if(typeof cvNew==='function'&&cvNew(c).length)f.push(cvNew(c).length>1?LA(`${cvNew(c).length} new videos`,`جديد: ${chArN(cvNew(c).length,'فيديوهان','فيديوهات','فيديو')}`):LA('New video','فيديو جديد'));
   if(!c.planV)f.push(LA('Ready for a first plan','جاهز لأول خطة'));
   if(d.ans&&(d.ans.health||[]).length&&!d.ans.cleared)f.push(LA('Health check flagged','الفحص الصحي يحتاج انتباهًا'));
   {const w=cmPlanLeft(c);if(w!=null&&w<=7)f.push(w<0?LA('Plan has ended','انتهت الخطة'):LA(`Plan ends in ${w} ${w===1?'day':'days'}`,`تنتهي الخطة خلال ${w} يوم`))}
@@ -194,7 +194,7 @@ function cmCard(){let h='';const L=S.coachLink;
   return h}
 function cmSub(){const L=S.coachLink,n=cmClients().length;return L&&!L.ended?(L.pending?LA('New plan from your coach','خطة جديدة من مدربك'):LA('Connected to your coach','متصل بمدربك')):n?LA(`${n} clients`,`${n} عملاء`):LA('Work with a coach, or coach clients','اعمل مع مدرب، أو درّب عملاء')}
 
-function cmTick(){if(document.visibilityState!=='visible')return;
+function cmTick(){if(document.visibilityState!=='visible'){cvFlush();return}cvFlush();cvResume();
   if(S.coachLink&&!S.coachLink.ended){cmPull();cmPush(false).then(()=>chPush(false)).catch(()=>{})}
   if(cmClients().length)cmRefresh(false).catch(()=>{})}
 setTimeout(()=>{cmShow();cmTick()},900);
@@ -215,7 +215,7 @@ document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if
   else if(a==='cmapply')cmApply();
   else if(a==='cmundo')cmUndo();
   else if(a==='cmleave'&&S.coachLink){const L=S.coachLink;if(!confirm(LA('Leave your coach? They will no longer see your progress. Your current plan stays.','مغادرة مدربك؟ لن يرى تقدمك بعد الآن. تبقى خطتك الحالية.')))return;
-    cmApi('DELETE','id='+L.id,L.tok).catch(()=>{}).then(()=>{delete S.coachLink;save();closeSheet();rerender();toast(LA('You left your coach','غادرت مدربك'))})}
+    cvClear();cmApi('DELETE','id='+L.id,L.tok).catch(()=>{}).then(()=>{delete S.coachLink;save();closeSheet();rerender();toast(LA('You left your coach','غادرت مدربك'))})}
   else if(a==='cmclients'){cpOpen('clients');cmRefresh(true).catch(()=>{})}
   else if(a==='cmpaste'){const m=/#coach=[a-f0-9.]+/.exec((document.getElementById('cmpaste')||{}).value||'');if(!m||!cmTake(m[0]))toast(LA('That isn’t an IRON invite link','هذا ليس رابط دعوة من IRON'))}
   else if(a==='cmrefresh'){el.disabled=true;cmRefresh(true).then(()=>{cpDraw();if(document.getElementById('toast').classList.contains('hide'))toast(LA('Up to date','كل شيء محدّث'))}).catch(()=>{el.disabled=false})}

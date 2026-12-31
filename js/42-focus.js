@@ -104,7 +104,7 @@ function drawFocus() {
     } else { sub = [s.cd.mins + ' ' + LA('min planned', 'د مخطط لها')]; nums = fxNum('r', LA('Time', 'الوقت'), q.r, 1, LA('min', 'د')); }
     body = `<div class="fxname">${s.lab ? `<small>${esc(LA('Superset ', 'مجموعة مزدوجة ') + s.lab)}</small>` : ''}<h2 class="disp">${esc(e ? trText(e.n) : trText(s.cd.m))}</h2><p class="num">${esc(sub.filter(Boolean).join(' · '))}</p>${dots}</div><div class="fxnums">${nums}</div>`;
     const bar = s.t === 'set' && isBarbell(s.ex), play = timed ? b2('fxtimer', `${IC.play}<span>${esc(LA('Start timer', 'ابدأ المؤقت'))}</span>`) : '';
-    foot = pair([b2('fxskip', esc(LA('Skip', 'تخطَّ'))), play, bar ? b2('plates', esc(LA('Plates', 'الأقراص')), `data-e="${s.ex}" data-w="${q.w}"`) : '', s.sec === 'mob' || s.sec === 'wu' || s.sec === 'st' ? b2('fxskipsec', esc(LA('Skip all', 'تخطَّ الكل'))) : ''])
+    foot = pair([b2('fxskip', esc(LA('Skip', 'تخطَّ'))), play, bar ? b2('plates', esc(LA('Plates', 'الأقراص')), `data-e="${s.ex}" data-w="${q.w}"`) : '', s.t === 'set' && cvAsked(s.it) ? (cvToday(s.ex) ? b2('cvq', `${IC.check}<span>${esc(LA('Video', 'فيديو'))}</span>`, 'disabled') : b2('cvnew', `${IC.cam}<span>${esc(LA('Video', 'فيديو'))}</span>`, `data-v="${s.ex}"`)) : '', s.sec === 'mob' || s.sec === 'wu' || s.sec === 'st' ? b2('fxskipsec', esc(LA('Skip all', 'تخطَّ الكل'))) : ''])
       + `<button class="fxgo" style="--c:${s.c}" data-a="fxdone">${IC.check}<span>${esc(s.t === 'set' ? LA('Set done', 'انتهت المجموعة') : LA('Done', 'تم'))}</span></button>`;
   } else {
     const left = all - done;

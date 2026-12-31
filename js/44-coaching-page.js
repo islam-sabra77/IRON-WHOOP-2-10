@@ -38,7 +38,7 @@ function cpNext(c) {
   const n = cmName(c), d = c.data, w = cmPlanLeft(c), rec = ((d && d.snap && d.snap.rec) || []).slice(-3), vid = typeof cvNew === 'function' ? cvNew(c) : [];
   if (c.gone) return { p: 5, t: LA(`${n}’s link has ended`, `انتهى رابط ${n}`), b: LA('Remove', 'احذف'), a: 'cmremove', v: c.id };
   if (!c.joined) return { p: 40, t: c.opened ? LA(`${n} opened the invite`, `فتح ${n} الدعوة`) : LA(`Invite ${n}`, `ادعُ ${n}`), b: c.opened ? LA('Send it again', 'أرسلها مجددًا') : LA('Send invite', 'أرسل الدعوة'), a: 'cmsend', v: c.id };
-  if (vid.length) return { p: 100, t: LA(`${n} sent a video`, `أرسل ${n} فيديو`), b: LA('Watch', 'شاهد'), a: 'cvopen', v: c.id + '|' + vid[0].id };
+  if (vid.length) return { p: 100, t: vid.length > 1 ? LA(`${n} sent ${vid.length} videos`, `أرسل ${n} ${chArN(vid.length, 'فيديوهين', 'فيديوهات', 'فيديو')}`) : LA(`${n} sent a video`, `أرسل ${n} فيديو`), b: LA('Watch', 'شاهد'), a: 'cvopen', v: c.id + '|' + cvLeft(c, '')[0].id };
   if (!c.planV) return { p: 90, t: LA(`${n} needs a first plan`, `يحتاج ${n} إلى أول خطة`), b: LA('Build a plan', 'ابنِ خطة'), a: 'bxopenb', v: c.id };
   if (w != null && w <= 7) return { p: 80, t: w < 0 ? LA(`${n}’s plan has ended`, `انتهت خطة ${n}`) : LA(`${n}’s plan ends in ${w} ${w === 1 ? 'day' : 'days'}`, `تنتهي خطة ${n} خلال ${w} يوم`), b: LA('Write the next one', 'اكتب التالية'), a: 'bxopenb', v: c.id };
   if (rec.length === 3 && rec.every((r) => r[1] != null && r[1] < 34)) return { p: 70, t: LA(`${n}: 3 red days in a row`, `${n}: 3 أيام حمراء متتالية`), b: LA('Ease the plan', 'خفف الخطة'), a: 'bxopenb', v: c.id };
