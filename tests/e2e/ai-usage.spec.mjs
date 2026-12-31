@@ -115,6 +115,7 @@ test('reports page: AI usage per person, and the owner changes plans, extras and
   await ai.locator('#ai-brake button').click();
   await expect.poll(() => posts.length).toBe(3);
   expect(posts[2]).toEqual({ action: 'brake', cap: 5000 });
+  await expect(ai.locator('#ai-msg')).toHaveText('Saved.'); // the page is drawn again after each save
   await expect(ai).toContainText('1.25 of 8 GB sent this month');
   await ai.locator('#ai-video [name="who"]').selectOption('coach'); await ai.locator('#ai-video [name="gb"]').fill('50'); await ai.locator('#ai-video button').click();
   await expect.poll(() => posts.length).toBe(4); expect(posts[3]).toEqual({ action: 'video', who: 'coach', gb: 50 });
