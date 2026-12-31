@@ -7,7 +7,8 @@ const FINGER = ['ask-alerts', 'alert-arrives', 'sign-in-sheet', 'share', 'coach-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const get = async (path) => { const r = await fetch(api + path); return r.text(); };
 // a picture that can't be taken is only missed, it never stops the run
-const picture = (name) => new Promise((r) => execFile('xcrun', ['simctl', 'io', sim, 'screenshot', `${dir}/${name}.png`], { timeout: 60000 }, (e) => { if (e) console.log('no picture of ' + name); r(); }));
+const shot = (name) => new Promise((r) => execFile('xcrun', ['simctl', 'io', sim, 'screenshot', `${dir}/${name}.png`], { timeout: 25000 }, (e) => r(!e)));
+const picture = async (name) => { if (!await shot(name) && !await shot(name)) console.log('no picture of ' + name); };
 const look = (mode) => new Promise((r) => execFile('xcrun', ['simctl', 'ui', sim, 'appearance', mode], { timeout: 30000 }, () => r()));
 fs.mkdirSync(dir, { recursive: true });
 let last = 0, num = '00';

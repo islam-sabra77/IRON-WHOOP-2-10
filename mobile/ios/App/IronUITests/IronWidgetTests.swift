@@ -4,6 +4,7 @@ import XCTest
 /// mobile/test/widgets.js does IRON's side and checks what came of each button.
 final class IronWidgetTests: IronPhoneTest {
     private let app = XCUIApplication()
+    private var at = 0
 
     func testTimerOutsideIron() throws {
         continueAfterFailure = true
@@ -30,7 +31,14 @@ final class IronWidgetTests: IronPhoneTest {
         XCTFail("the app stopped answering after \(last) stops")
     }
 
+    /// Taken by the test itself: the Mac's own tool can need a minute for one, and then shows a later screen.
+    override func picture(_ name: String) {
+        let file = "/tmp/pictures/" + String(format: "%02d", at) + "-" + name + ".png"
+        do { try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: file)) } catch { super.picture(name) }
+    }
+
     private func step(_ name: String, _ number: Int) {
+        at = number
         switch name {
         case "live-allow":
             _ = get("/__test/stop?n=\(number)&state=go")
