@@ -16,7 +16,7 @@
   const nights = async (n, last) => {
     const a = []; for (let i = n; i > 0; i--) { const e = morning - i * 864e5; a.push([e - 7.5 * 36e5, e, H[i % 7], R[i % 7]]); }
     if (last) a.push([morning - last[2] * 36e5, morning, last[0], last[1]]);
-    HK_N = {}; HK_D = {}; S.hlv = {}; delete S.ready[t]; delete S.wdata[t]; await nCall('healthForget'); await nCall('healthSeed', { nights: a }); await hkSync(true); save(); rerender(); await sleep(300);
+    HK_N = {}; HK_D = {}; S.hlv = {}; delete S.ready[t]; delete S.wdata[t]; await nCall('healthForget'); for (let i = 1; ; i++) { try { await nCall('healthSeed', { nights: a }); break; } catch (e) { if (i > 4) throw e; await post({ name: 'note: Apple’s page didn’t open for the made-up nights, try ' + i, ok: true, info: (e && (e.code || e.message)) || '' }); await sleep(15000); } } await hkSync(true); save(); rerender(); await sleep(300);
   };
   /* a finger on Connect. On a simulated iPhone that has only just started, Apple's page can fail to open; then IRON says so and the person tries again */
   const connect = async () => { let n = 0; for (;;) { n++; const seen = errList().length; await tapConnect(); await until(() => HK.on || errList().length > seen, 240000); if (HK.on || n > 4) return n; await post({ name: 'note: Apple’s page didn’t open, try ' + n, ok: true, info: (JSON.stringify(errList().at(-1)) || 'no answer').slice(0, 300) }); localStorage.setItem(ERR_KEY, '[]'); await sleep(20000); } };
