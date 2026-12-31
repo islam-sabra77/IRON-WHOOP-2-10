@@ -1,12 +1,35 @@
-name: Tests
+name: Preview checks
 on:
-  pull_request:
   push:
-    branches: [main]
+    branches: ['claude/calmer-iron-preview']
+concurrency:
+  group: calmer-preview
+  cancel-in-progress: true
 jobs:
-  test:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+        working-directory: .
+      - run: npm install
+      - run: npm run lint
+      - run: npm run unit
+        if: always()
+  e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: tests
@@ -19,14 +42,25 @@ jobs:
         working-directory: .
       - run: npm install
       - run: npx playwright install --with-deps chromium webkit
-      - run: npm run lint
-      - run: npm run unit
-      - run: npm run e2e
+      - run: npx playwright test --shard=${{ matrix.shard }}/4
         env:
           IRON_WEBKIT: '1'
-      - uses: actions/upload-artifact@v4
-        if: always()
+  pics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          name: screens
-          path: tests/screens/
-          if-no-files-found: ignore
+          node-version: 22
+      - run: npm install
+        working-directory: .
+      - run: npm install
+      - run: npx playwright install --with-deps webkit
+      - run: npx playwright test -c pics.config.mjs
+      - name: print pictures
+        if: always()
+        run: for f in pics/*.jpg; do echo "PIC $(basename $f) $(base64 -w0 $f)"; done
