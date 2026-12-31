@@ -7,9 +7,9 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (q) => document.querySelector(q);
   const until = async (f, ms) => { const end = Date.now() + (ms || 15000); for (;;) { let v = null; try { v = await f(); } catch (e) { /* not yet */ } if (v) return v; if (Date.now() > end) return null; await sleep(150); } };
   const tap = async (q, ms) => { const el = await until(() => { const e = $(q); return e && !e.disabled && e; }, ms); if (!el) { await ok('find ' + q, false); throw new Error('missing ' + q); } el.click(); return el; };
-  const pause = async (name) => {
+  const pause = async (name, url) => {
     const stop = async (o) => JSON.parse((await nCall('request', { url: window.IRON_API + '/__test/stop', ...o })).body);
-    const { n } = await stop({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+    const { n } = await stop({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, url }) });
     for (;;) { const s = await stop({}).catch(() => null); if (s && (s.n !== n || s.state === 'go')) return; await sleep(250); }
   };
   /* how long the phone takes to draw a change: two frames after it */
@@ -79,13 +79,60 @@
       const soon = []; for (const t of ['home', 'train', 'whoop', 'plan', 'progress', 'supps', 'food', 'more']) { UI.tab = t; rerender(); if (/coming soon/i.test(document.body.innerText)) soon.push(t); }
       await ok('nothing says Coming soon', !soon.length, soon.join(' '));
 
+      /* a coach's invite: the link is opened from outside while IRON is on Settings. This run plays the coach too, through the server */
+      const coach = { ...(await cmApi('POST', '', null, { op: 'new' })), key: u82hex(crypto.getRandomValues(new Uint8Array(32))) }, link = (c) => 'https://trainiron.com/#coach=' + c.id + '.' + c.inv + '.' + c.key;
+      const seen = () => cmApi('GET', 'id=' + coach.id, coach.tok), invited = () => $('#panel') && $('#panel').textContent.includes('Your coach invited you');
+      settingsSheet(); await sleep(400); await pause('coach-link', link(coach));
+      await ok('an invite link shows in the open app', await until(invited, 300000), $('#panel').textContent.slice(0, 60)); await pause('coach-invite');
+      await ok('the coach sees it was opened', await until(async () => { const s = await seen(); return s.openedAt && !s.joined; }), JSON.stringify(await seen()));
+      await tap('#panel [data-a="cmjoin"]'); await ok('the client joins', await until(() => S.coachLink && S.coachLink.lastPush > 0, 30000)); await pause('coach-joined');
+      const got = await seen(), data = got.dataAt && await openState((await cmApi('GET', 'id=' + coach.id + '&box=data', coach.tok)).enc, await cmKey(coach.key));
+      await ok('the coach sees they joined, with their answers', got.joined && data && data.ans, JSON.stringify(got));
+      const base = cmBase({ data }), plan = { v: 1, sent: Date.now(), src: 'coach', sc: base.sc, note: 'Start light this week.', plan: base.plan, nplan: base.nplan, habits: [] };
+      await cmApi('PUT', 'id=' + coach.id + '&box=plan', coach.tok, { enc: await sealState(plan, await cmKey(coach.key)) });
+      closeSheet(); await cmPull(); await show('home'); await ok('the coach’s plan shows on Home', await until(() => $('.cmcard [data-a="cmplan"]'))); await pause('coach-plan');
+
       /* Arabic, dark */
       S.prefs.lang = 'ar'; document.documentElement.setAttribute('data-theme', 'dark'); applyDisplay(); save(); await show('home'); await sleep(800); await pause('home-arabic-dark'); await show('train'); await pause('train-arabic-dark');
-      S.prefs.lang = 'en'; document.documentElement.removeAttribute('data-theme'); applyDisplay(); save();
-      next(2); location.reload(); return;
+      S.prefs.lang = 'en'; document.documentElement.removeAttribute('data-theme'); applyDisplay(); save(); await show('home');
+      await tap('.cmcard [data-a="cmplan"]'); await until(() => $('#panel [data-a="cmapply"]')); next(2); $('#panel [data-a="cmapply"]').click(); return; // using the plan restarts the page
     }
     if (step === 2) {
       await ok('everything is still there after a restart', S.prof && acct() && acct().username === user && syncOn());
+      await ok('the coach’s plan is in use', S.prof.src === 'coach' && S.coachLink.planV === 1, S.prof.src);
+      /* a movement video: made here (no camera on a simulator), shrunk, encrypted, sent, fetched back and played */
+      try {
+        const cv = document.createElement('canvas'), x = cv.getContext('2d'), parts = []; cv.width = 720; cv.height = 1280; x.fillRect(0, 0, 720, 1280);
+        const rec = new MediaRecorder(cv.captureStream(30), { mimeType: cvType() }); rec.ondataavailable = (e) => parts.push(e.data); rec.start();
+        for (let i = 0; i < 60; i++) { x.fillStyle = '#191A4A'; x.fillRect(0, 0, 720, 1280); x.fillStyle = '#FF6A13'; x.fillRect(260, 200 + i * 10, 200, 200); await sleep(35); }
+        await new Promise((r) => { rec.onstop = r; rec.stop(); });
+        const small = await cvShrink(new File(parts, 'squat.mp4', { type: 'video/mp4' }), () => {}); await ok('a video is made smaller on the phone', small.b.size > 200 && small.b.type === 'video/mp4' && small.th, small.b.type + ' ' + small.b.size + ' ' + small.s);
+        const sent = await cvSend(S.coachLink, small.b, () => {}), back = await cvFetch(S.coachLink, sent.id); await ok('it comes back the same after sending', back.size === small.b.size, back.size);
+        const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.src = URL.createObjectURL(back); v.load(); await ok('the phone can play it', await until(() => v.readyState >= 2 && v.videoWidth === 540, 20000), v.videoWidth + ' ' + (v.error && v.error.message));
+        await cvApi('DELETE', S.coachLink, '&vid=' + sent.id);
+      } catch (e) { await ok('a movement video can be sent', false, (e && e.stack) || e); }
+      const c = await cmApi('POST', '', null, { op: 'new' }); next(2.5);
+      await pause('coach-link-closed', 'https://trainiron.com/#coach=' + c.id + '.' + c.inv + '.' + u82hex(crypto.getRandomValues(new Uint8Array(32))));
+      await sleep(120000); await ok('IRON was closed and opened again by a link', false); return;
+    }
+    if (step === 2.5) {
+      await ok('an invite link shows when it starts the app', await until(() => $('#panel') && $('#panel').textContent.includes('Your coach invited you'), 30000), $('#panel').textContent.slice(0, 60));
+      await ok('it warns that there is a coach already', $('#panel').textContent.includes('You already have a coach')); await pause('coach-invite-closed');
+      await tap('#panel [data-a="cmnojoin"]');
+      /* sign out: the phone is emptied and the first screen opens. The test's own notes are put back after the wipe */
+      const name = acct().username, wipe = Storage.prototype.clear; Storage.prototype.clear = function () { wipe.call(this); if (this === localStorage) { localStorage.setItem(K, 2.7); localStorage.setItem('sim-u', name.slice(4)); } };
+      S.logs['2026-12-01'] = { 's0-0': { ex: 'incDB', sets: [{ w: '30', r: '8', d: 1 }] } }; save();
+      acctSheet('me'); await sleep(300); await pause('account'); await tap('[data-a="acctview"][data-v="out"]'); await sleep(300); await pause('sign-out'); await tap('[data-a="acctout"]'); return;
+    }
+    if (step === 2.7) {
+      await ok('signing out empties the phone and opens the first screen', await until(() => $('#onb [data-a="acctsignup"]') && $('#onb .lp-guest') && !acct() && !S.prof && !syncOn() && !Object.keys(S.logs).length), JSON.stringify({ acct: acct(), logs: Object.keys(S.logs) }));
+      await ok('signing out clears the alerts', (await nCall('alertsStatus')).waiting === 0);
+      await sleep(1500); await pause('signed-out'); await tap('#onb [data-a="acctsignin"]'); await until(() => $('#ainuser')); await ok('a passkey can sign in from the sign-in page', !!$('#onb .auth-card [data-a="pksignin"]')); await pause('sign-in');
+      $('#ainuser').value = user; $('#ainpw').value = pw; next(2.8); await tap('[data-a="acctin"]');
+      await sleep(60000); await ok('signing in restarts IRON with the backup', false, $('#acctmsg') && $('#acctmsg').textContent); return;
+    }
+    if (step === 2.8) {
+      await ok('signing in brings everything back', await until(() => acct() && acct().username === user && S.prof && S.logs['2026-12-01'] && S.coachLink), JSON.stringify(Object.keys(S.logs)));
       await sleep(3500); closeSheet();
       acctSheet('me'); await sleep(400); await pause('account'); await tap('[data-a="acctview"][data-v="del"]'); await until(() => $('#adelpw')); await pause('delete-account');
       $('#adelpw').value = pw; const name = acct().username; next(3);

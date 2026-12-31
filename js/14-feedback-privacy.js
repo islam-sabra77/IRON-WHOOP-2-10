@@ -18,15 +18,17 @@ function privacySheet(){const so=typeof syncOn==='function'&&syncOn();openSheet(
   <button class="cta u-c-bad" data-a="wipe1">Delete my data</button>
   <button class="cta ghost" data-a="close">Close</button>`)}
 async function wipeAll(){
-  toast('Deleting…');if(NATIVE)await nQuiet('alertsClear');
-  try{if(syncOn()){const{token}=await syncKeys(S.sync.key);await fetch('/api/sync',{method:'DELETE',headers:{'x-iron-sync':token}})}}catch(e){}
-  try{const sub=PUSH_SUB||JSON.parse(localStorage.getItem(PUSH_LS)||'null');if(sub)await fetch('/api/push?step=reminders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:remDevice(),sub,items:[]})})}catch(e){}
-  try{if(S.whoop&&S.whoop.connected)await fetch('/api/whoop-logout',{method:'POST',headers:{'x-iron-key':S.whoop.key||''}})}catch(e){}
-  try{if(S.oura&&S.oura.connected)await fetch('/api/oura-data',{method:'DELETE',headers:{'x-iron-key':wKey()}})}catch(e){}
-  try{if(S.coach)await fetch('/api/share?id='+S.coach.id,{method:'DELETE',headers:{'x-share-del':S.coach.del}})}catch(e){}
+  const go=(u,o)=>Promise.race([fetch(u,o),new Promise(r=>setTimeout(r,8000))]); // a server that doesn't answer can't stop it
+  /* nothing new is saved or backed up from here, and a backup already on its way ends first, so it can't bring the data back */
+  PHONE_OFF=true;clearTimeout(SYNC_T);TM=null;toast('Deleting…');for(let i=0;i<40&&SYNC_BUSY;i++)await new Promise(r=>setTimeout(r,250));if(NATIVE)await nQuiet('alertsClear');
+  try{if(syncOn()){const{token}=await syncKeys(S.sync.key);await go('/api/sync',{method:'DELETE',headers:{'x-iron-sync':token}})}}catch(e){}
+  try{const sub=PUSH_SUB||JSON.parse(localStorage.getItem(PUSH_LS)||'null');if(sub)await go('/api/push?step=reminders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:remDevice(),sub,items:[]})})}catch(e){}
+  try{if(S.whoop&&S.whoop.connected)await go('/api/whoop-logout',{method:'POST',headers:{'x-iron-key':S.whoop.key||''}})}catch(e){}
+  try{if(S.oura&&S.oura.connected)await go('/api/oura-data',{method:'DELETE',headers:{'x-iron-key':wKey()}})}catch(e){}
+  try{if(S.coach)await go('/api/share?id='+S.coach.id,{method:'DELETE',headers:{'x-share-del':S.coach.del}})}catch(e){}
   for(const L of[S.coachLink,...(typeof cmClients==='function'?cmClients():[])])if(L&&L.id&&L.tok)try{await cmApi('DELETE','id='+L.id,L.tok)}catch(e){/* already ended */}
   try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg){const s=await reg.pushManager.getSubscription();s&&await s.unsubscribe()}}catch(e){}
-  try{localStorage.clear();sessionStorage.clear()}catch(e){}
+  await cvClear();try{localStorage.clear();sessionStorage.clear()}catch(e){}
   try{if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}
   location.replace(location.pathname)}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;
@@ -39,7 +41,6 @@ document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if
   if(a==='wipe1'){openSheet(`<h4 class="disp">Delete everything?</h4><p class="u-fs-15">This removes your plan, every logged workout, body data, supplements and habits from this phone${syncOn()?', deletes your cloud backup':''}${S.whoop&&S.whoop.connected?', disconnects WHOOP':''} and stops reminders. It can’t be undone.</p><p class="muted u-fs-14">Tip: download your data first.</p><button class="cta ghost" data-a="bkfile">Download my data</button><button class="cta u-c-bad" data-a="wipe2">Yes, delete everything</button><button class="cta ghost" data-a="close">Keep my data</button>`)}
   if(a==='wipe2')wipeAll();
 });
-document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a="setjump"]');if(!el)return;const t=document.getElementById(el.dataset.v);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})});
 /* ---------- TERMS: agreed on the first setup screen; existing users are asked once ---------- */
 const TERMS_V=1;
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el||!el.closest('#onb'))return;

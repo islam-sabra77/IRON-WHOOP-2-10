@@ -31,7 +31,7 @@ test('badges are worked out from training, dated, and celebrated once', async ({
 test('the Achievements page, weekly goal card and monthly recap', async ({ page }) => {
   await openApp(page);
   await seed(page);
-  await page.evaluate(() => { UI.tab = 'home'; rerender(); });
+  await page.evaluate(() => { prefs().home = { goal: 1 }; UI.tab = 'home'; rerender(); });
   await expect(page.locator('.wkcard')).toContainText('weekly goal');
   await page.evaluate(() => { UI.tab = 'more'; rerender(); });
   await page.click('[data-a="tab"][data-v="awards"]');

@@ -17,7 +17,7 @@ test('without a wearable, the morning check-in gives a recovery score that sets 
   expect(r.ready).toBe('r'); expect(r.rc.stress).toBe(4);
   // Home now shows the recovery gauge
   await expect(page.locator('.hg-hero .hg-gauge')).toBeVisible();
-  await expect(page.locator('.hg-hero')).toContainText('Red day');
+  await expect(page.locator('.hg-hero')).toContainText('Red recovery');
   // a great night is green
   const g = await page.evaluate(() => checkinScore({ sleep: 8.5, sq: 5, sore: 1, energy: 5, stress: 1 }, todayS()));
   expect(g.lvl).toBe('g');
@@ -34,7 +34,7 @@ test('Oura readiness flows into the day like WHOOP', async ({ page }) => {
   expect(r.w).toMatchObject({ rec: 88, hrv: 62, rhr: 50, src: 'oura' });
   expect(r.ready).toBe('g');
   await page.evaluate(() => { UI.tab = 'home'; rerender(); });
-  await expect(page.locator('.hg-hero')).toContainText('Green day');
+  await expect(page.locator('.hg-hero')).toContainText('Green recovery');
   noErrors(page);
 });
 

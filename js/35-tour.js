@@ -49,12 +49,9 @@ function tourMaybe(tries) {
   tries = tries || 0;
   try { if (navigator.webdriver && !/[?&]tour=1/.test(location.search)) return; } catch (e) { return; }
   if (S.tourSeen || Object.keys(S.done || {}).some((d) => S.done[d])) return;
-  const onb = document.getElementById('onb'), busy = document.getElementById('intro') || (onb && !onb.classList.contains('hide')) || !document.getElementById('sheet').classList.contains('hide');
+  const onb = document.getElementById('onb'), busy = document.getElementById('intro') || (onb && !onb.classList.contains('hide')) || !document.getElementById('sheet').classList.contains('hide') || (typeof cmInvite === 'function' && cmInvite() && !UI.cmShown); // a coach's invite comes first
   if (busy) { if (tries < 40) setTimeout(() => tourMaybe(tries + 1), 1500); return; }
   tourOpen(0);
-}
-function tourSettingsHTML() {
-  return `<div class="card u-mt-12" id="set-layout"><h4 class="disp u-fs-22">${esc(LA('Layout', 'التخطيط'))}</h4>${tgl(esc(LA('Fold long pages', 'طي الصفحات الطويلة')), !(S.prefs && S.prefs.fold === false), 'data-a="foldpref"')}<button class="cta ghost" data-a="tabsedit">${esc(LA('Bottom bar', 'الشريط السفلي'))}</button></div>` + `<div id="set-tour"><button class="cta ghost u-m-0" data-a="tour">${IC.play} ${esc(LA('Show the app tour', 'اعرض جولة التطبيق'))}</button></div>`;
 }
 document.addEventListener('click', (ev) => { const el = ev.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a;
   if (a === 'tour') { closeSheet(); setTimeout(() => tourOpen(0), 0); }

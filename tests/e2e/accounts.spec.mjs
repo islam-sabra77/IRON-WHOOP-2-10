@@ -15,7 +15,13 @@ test('create an account, confirm the email, then sign in on a fresh phone and ge
   const user = uniq(), email = user + '@example.com', pw = 'blue horse 42 runs';
   await page.evaluate(() => { S.logs['2026-12-01'] = { 's0-0': { ex: 'incDB', sets: [{ w: '27.5', r: '9', d: 1 }] } }; save(); });
   await page.evaluate(() => syncSheet());
+  // without an account, Settings opens the first screen; its last button goes back to the app
   await page.click('[data-a="acctopen"]');
+  await expect(page.locator('#onb')).toContainText('Know when');
+  await expect(page.locator('#onb [data-a="pksignin"]')).toBeVisible();
+  await page.click('#onb [data-a="obclose"]'); await expect(page.locator('#onb')).toBeHidden();
+  await page.evaluate(() => acctFirst()); await page.click('#onb [data-a="acctsignup"]');
+  await expect(page.locator('#onb')).toContainText('Everything you’ve logged stays with you.');
   await page.fill('#aupuser', user); await page.fill('#aupemail', email);
   await page.fill('#auppw', 'short'); await page.click('[data-a="acctup"]');
   await expect(page.locator('#acctmsg')).toContainText('at least 10');
@@ -27,6 +33,9 @@ test('create an account, confirm the email, then sign in on a fresh phone and ge
   await expect(page.locator('#acctmsg')).toContainText('isn’t right');
   await page.fill('#acode', await lastCode(request, email, 'verify'));
   await page.click('[data-a="acctverify"]');
+  await expect(page.locator('#onb')).toBeHidden(); // back in the app, with the training
+  expect(await page.evaluate(() => !!S.logs['2026-12-01'])).toBe(true);
+  await page.evaluate(() => acctSheet('me'));
   await expect(page.locator('#panel')).toContainText('Signed in as ' + user);
   await expect.poll(() => page.evaluate(() => !!(S.sync && S.sync.at))).toBe(true);
   noErrors(page);
@@ -58,9 +67,10 @@ test('forgot password: reset by email code, old password stops working, then del
   await expect(page.locator('#acode')).toBeVisible({ timeout: 20_000 });
   await page.fill('#acode', await lastCode(request, email, 'verify')); await page.click('[data-a="acctverify"]');
   await expect(page.locator('#panel')).toContainText('Signed in as');
-  await page.click('[data-a="acctout"]');
-  // no guests: signing out brings back the account screen, with the training kept on the phone
-  await expect(page.locator('#onb')).toContainText('Your best lifts are still ahead.');
+  await page.evaluate(() => localStorage.setItem('iron-acct-on', JSON.stringify({ v: true, t: Date.now() })));
+  await page.click('[data-a="acctview"][data-v="out"]');
+  await Promise.all([page.waitForEvent('load', { timeout: 40_000 }), page.click('[data-a="acctout"]')]);
+  await expect(page.locator('#onb')).toContainText('Your body sets the pace.'); // the first screen of a new phone
   await expect(page.locator('#onb [data-a="obstart"], #onb [data-a="obskip"]')).toHaveCount(0);
   await page.click('#onb [data-a="acctsignin"]');
   await page.click('[data-a="acctview"][data-v="forgot"]');
@@ -68,7 +78,8 @@ test('forgot password: reset by email code, old password stops working, then del
   await expect(page.locator('#arcode')).toBeVisible();
   await page.fill('#arcode', await lastCode(request, email, 'reset')); await page.fill('#arpw', pw2);
   await page.click('[data-a="acctreset"]');
-  await expect.poll(() => page.evaluate(() => acct() && acct().username), { timeout: 20_000 }).toBe(user);
+  // the app reloads with the backup: wait for that page, not the one that is leaving
+  await expect.poll(() => page.evaluate(() => typeof S !== 'undefined' && !PHONE_OFF && document.readyState === 'complete' && !!syncOn() && acct() && acct().username).catch(() => null), { timeout: 20_000 }).toBe(user);
   await expect(page.locator('#onb')).toBeHidden(); // back in the app
   await page.evaluate(() => acctSheet('me'));
   await expect(page.locator('#panel')).toContainText('Signed in as ' + user);
@@ -97,7 +108,8 @@ test('Home Screen help: shows on a phone browser, stays away once installed, and
   // once IRON runs from the Home Screen, none of it shows
   await page.evaluate(() => { S.inst = {}; save(); Object.defineProperty(navigator, 'standalone', { value: true, configurable: true }); rerender(); });
   await expect(page.locator('#view [data-a="instopen"]')).toHaveCount(0);
-  expect(await page.evaluate(() => instSettingsHTML())).toBe('');
+  await page.evaluate(() => settingsSheet(''));
+  await expect(page.locator('#set-install')).toHaveCount(0);
   noErrors(page); await ctx.close();
 });
 
@@ -126,4 +138,83 @@ test('a passkey made while signed in signs in to the account on a new phone, and
   await page.evaluate(() => passkeySignIn());
   await expect(page.locator('#toast')).toContainText('isn’t linked');
   expect(await page.evaluate(() => !!acct())).toBe(false);
+});
+
+async function account(page, request, log) {
+  await openApp(page); await page.evaluate(() => { ACCT_ON = true; localStorage.setItem('iron-acct-on', JSON.stringify({ v: true, t: Date.now() })); });
+  const user = uniq(), email = user + '@example.com', pw = 'blue horse 42 runs';
+  await page.evaluate((d) => { S.logs[d] = { 's0-0': { ex: 'incDB', sets: [{ w: '30', r: '8', d: 1 }] } }; save(); acctSheet('signup'); }, log);
+  await page.fill('#aupuser', user); await page.fill('#aupemail', email); await page.fill('#auppw', pw); await page.click('[data-a="acctup"]');
+  await expect(page.locator('#acode')).toBeVisible({ timeout: 20_000 });
+  await page.fill('#acode', await lastCode(request, email, 'verify')); await page.click('[data-a="acctverify"]');
+  await expect(page.locator('#panel')).toContainText('Signed in as ' + user);
+  return { user, pw };
+}
+
+test('signing out saves the latest, empties the phone, opens the first screen, and signing in brings it all back', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const { user, pw } = await account(page, request, '2026-12-03');
+  await page.evaluate(() => { S.prefs.lang = 'ar'; S.whoop.key = 'k'.repeat(64); S.logs['2026-12-04'] = { 's0-0': { ex: 'incDB', sets: [{ w: '32.5', r: '7', d: 1 }] } }; save(); acctSheet('out'); }); // logged a moment ago, not backed up yet
+  await Promise.all([page.waitForEvent('load', { timeout: 40_000 }), page.click('[data-a="acctout"]')]);
+  await expect(page.locator('#onb [data-a="acctsignup"]')).toBeVisible(); await expect(page.locator('#onb [data-a="acctsignin"]')).toBeVisible();
+  expect(await page.evaluate(() => ({ logs: Object.keys(S.logs).length, acct: acct(), sync: !!syncOn(), whoop: S.whoop.key || '', prof: S.prof || null, ar: isAr() }))).toEqual({ logs: 0, acct: null, sync: false, whoop: '', prof: null, ar: true });
+  const left = await page.evaluate(() => Object.entries(localStorage).map(([k, v]) => k + v).join(' '));
+  expect(left).not.toContain(user); expect(left).not.toContain('32.5');
+  await page.click('#onb [data-a="acctsignin"]'); await expect(page.locator('#onb .auth-card [data-a="pksignin"]')).toBeVisible();
+  await page.fill('#ainuser', user); await page.fill('#ainpw', pw);
+  await Promise.all([page.waitForEvent('load', { timeout: 40_000 }), page.click('[data-a="acctin"]')]);
+  await expect.poll(() => page.evaluate(() => typeof S !== 'undefined' && !!S.logs['2026-12-03'] && !!S.logs['2026-12-04'] && acct() && acct().username)).toBe(user);
+});
+
+test('signing out never loses training: offline or with a failed backup nothing is removed', async ({ page, request, context }) => {
+  test.setTimeout(120_000);
+  await account(page, request, '2026-12-03');
+  await expect.poll(() => page.evaluate(() => !!(S.sync && S.sync.at))).toBe(true);
+  const kept = () => page.evaluate(() => !!S.logs['2026-12-05'] && !!acct() && !!JSON.parse(localStorage.getItem(KEY)).logs['2026-12-05']);
+  await page.route('**/api/sync', (r) => (r.request().method() === 'PUT' ? r.fulfill({ status: 500, json: {} }) : r.continue()));
+  await page.evaluate(() => { S.logs['2026-12-05'] = { 's0-0': { ex: 'incDB', sets: [{ w: '35', r: '6', d: 1 }] } }; save(); acctSheet('out'); });
+  await page.click('[data-a="acctout"]');
+  await expect(page.locator('#panel')).toContainText('Not signed out yet', { timeout: 40_000 }); expect(await kept()).toBe(true);
+  await context.setOffline(true);
+  await page.click('[data-a="acctout"]');
+  await expect(page.locator('#panel')).toContainText('Not signed out yet'); expect(await kept()).toBe(true);
+  await context.setOffline(false); await page.unroute('**/api/sync');
+  await Promise.all([page.waitForEvent('load', { timeout: 40_000 }), page.click('[data-a="acctout"]')]); // Try again
+  expect(await page.evaluate(() => Object.keys(S.logs).length + (acct() ? 1 : 0))).toBe(0);
+});
+
+/* A page that is leaving cuts its requests off. A backup that was still on its way must not put the old data back. */
+for (const how of ['sign-out', 'delete']) test('a backup still on its way never brings the data back after ' + how, async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const { pw } = await account(page, request, '2026-12-03');
+  await expect.poll(() => page.evaluate(() => !!(S.sync && S.sync.at) && !SYNC_BUSY)).toBe(true);
+  // while the server is answering the sign-out or the deletion, another backup starts and never gets its answer
+  await page.route('**/api/account?step=' + (how === 'delete' ? 'delete' : 'logout'), async (r) => {
+    await page.route('**/api/sync', () => {}); // no answer from now on
+    await page.evaluate(() => { S.habits = S.habits || {}; save(); syncNow(false); });
+    await r.continue();
+  });
+  await page.evaluate((v) => acctSheet(v), how === 'delete' ? 'del' : 'out');
+  if (how === 'delete') await page.fill('#adelpw', pw);
+  await Promise.all([page.waitForEvent('load', { timeout: 60_000 }), page.click(how === 'delete' ? '[data-a="acctdel"]' : '[data-a="acctout"]')]);
+  await page.waitForFunction(() => typeof S !== 'undefined' && document.readyState === 'complete');
+  expect(await page.evaluate(() => ({ logs: Object.keys(S.logs).length, acct: acct(), sync: !!syncOn() }))).toEqual({ logs: 0, acct: null, sync: false });
+});
+
+test('something saved while the backup is on its way is saved too before signing out', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const { user, pw } = await account(page, request, '2026-12-03');
+  await expect.poll(() => page.evaluate(() => !!(S.sync && S.sync.at) && !SYNC_BUSY)).toBe(true);
+  let once = true;
+  await page.route('**/api/sync', async (r) => {
+    if (once && r.request().method() === 'PUT') { once = false; await page.evaluate(() => { S.logs['2026-12-06'] = { 's0-0': { ex: 'incDB', sets: [{ w: '36', r: '5', d: 1 }] } }; save(); }); }
+    await r.continue();
+  });
+  await page.evaluate(() => { save(); acctSheet('out'); });
+  await Promise.all([page.waitForEvent('load', { timeout: 60_000 }), page.click('[data-a="acctout"]')]);
+  await page.unroute('**/api/sync');
+  await page.evaluate(() => { localStorage.setItem('iron-acct-on', JSON.stringify({ v: true, t: Date.now() })); }); await page.reload();
+  await page.click('#onb [data-a="acctsignin"]'); await page.fill('#ainuser', user); await page.fill('#ainpw', pw);
+  await page.click('[data-a="acctin"]');
+  await expect.poll(() => page.evaluate(() => typeof S !== 'undefined' && !!S.logs['2026-12-06']).catch(() => false), { timeout: 30_000 }).toBe(true);
 });

@@ -12,8 +12,10 @@ const NATIVE=(()=>{try{const c=window.Capacitor;return!!(c&&c.isNativePlatform&&
 const SITE=NATIVE?'https://trainiron.com':location.origin;
 /* iPhone app only. Apple's rules on required sign-up and unfinished features (see mobile/README.md):
    guests: also offer "Continue without an account". hideSoon: leave out features marked Coming soon.
-   Sabra chose both for the iPhone app on Dec 28, 2026; the website keeps sign-up for everyone. */
-const NAPP={guests:true,hideSoon:true};
+   Sabra chose both for the iPhone app on Dec 28, 2026; the website keeps sign-up for everyone.
+   videos: this version may record client videos. Off until they are released: the app has no microphone text for iOS
+   now, and without it iOS closes an app that starts recording (see tests/client-videos-later.md). */
+const NAPP={guests:true,hideSoon:true,videos:false};
 const nCall=(method,opts)=>window.Capacitor.nativePromise('IronNative',method,opts||{});
 const nQuiet=(method,opts)=>{if(!NATIVE)return Promise.resolve(null);return nCall(method,opts).catch(()=>null)};
 /* what the phone last said about alerts: granted, denied or prompt */
@@ -55,12 +57,12 @@ if(NATIVE)(function(){
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){perm();nLink()}});
   window.addEventListener('ironlink',()=>nLink());
 })();
-/* a coach's invite link opened the app: the page restarts with the link, as it would in a browser */
-async function nLink(){const r=await nQuiet('takeLink');const m=r&&/#coach=[a-f0-9.]+$/.exec(r.url||'');if(m){location.hash=m[0];location.reload()}}
+/* a coach's invite link opened the app: hand it to js/33. Until that script is there the link stays with the phone */
+async function nLink(){if(typeof cmTake!=='function')return;const r=await nQuiet('takeLink');const m=r&&/#coach=[a-f0-9.]+$/.exec(r.url||'');if(m)cmTake(m[0])}
 /* turn alerts on: asks the phone once, then remembers its answer */
 async function nAlertsOn(ask){if(ask&&N_ALERTS==='prompt'){const r=await nQuiet('alertsAsk');if(r&&r.state)N_ALERTS=r.state}return N_ALERTS==='granted'?{native:1}:null}
 /* replace one group of alerts on this phone (timer, reminders or test) */
 const nAlertsSet=(group,items)=>nCall('alertsSet',{group,items:items.map(x=>({at:x.at,title:x.title,body:x.body||''}))});
 /* sign in to WHOOP or Oura in Apple's sign-in sheet; it returns the address the service sent back */
 async function nSignIn(path){try{const r=await nCall('signIn',{url:(window.IRON_API||SITE)+path+(path.includes('?')?'&':'?')+'app=1',scheme:'trainiron'});return new URL(r.url).searchParams}catch(e){return null}}
-if(NATIVE)setTimeout(nLink,0);
+if(NATIVE)window.addEventListener('load',()=>nLink());

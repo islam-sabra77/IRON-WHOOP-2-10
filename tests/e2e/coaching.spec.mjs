@@ -47,7 +47,7 @@ test('padel players get an injury-prevention block twice a week, and it can be t
   expect(pv.map((x) => x.ex)).toContain('copen');
   await openDay(page, withPrev[0]);
   await expect(page.locator('.sslab').filter({ hasText: 'Injury prevention' })).toHaveCount(1);
-  await page.evaluate(() => settingsSheet());
+  await page.evaluate(() => settingsSheet('workouts'));
   await page.click('#panel [data-a="prefset"][data-f="prev"][data-v="off"]');
   expect((await items(page, withPrev[0])).some((x) => x.prev)).toBe(false);
   noErrors(page);
@@ -75,7 +75,7 @@ test('leg lifts are lighter the day before a match, and in-season mode trims vol
 
   const up = await page.evaluate(() => { for (let i = 0; i < 14; i++) { const d = addD(sunOf(todayS()), i), k = tplOf(d); if (k && T[k].k === 'upper') return d; } return null; });
   const u0 = await items(page, up);
-  await page.evaluate(() => settingsSheet());
+  await page.evaluate(() => settingsSheet('workouts'));
   await page.click('#panel [data-a="preftog"][data-f="inSeason"]');
   const u1 = await items(page, up);
   const acc0 = u0.find((x) => x.role === 'acc' || x.role === 'arm'), acc1 = u1.find((x) => x.slot === acc0.slot);

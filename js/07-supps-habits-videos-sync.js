@@ -264,7 +264,7 @@ function infoTap(title,text){return`<details class="itap"><summary>${IC.info}<sp
 function sheetButtons(pn){const c=pn.querySelector('.cta.ghost[data-a="close"]');if(!c||c.nextElementSibling||c.closest('.btnrow'))return;const p=c.previousElementSibling;if(!p||!p.matches('button.cta:not(.ghost)'))return;
   const r=document.createElement('div');r.className='btnrow';p.before(r);r.append(c,p)}
 function openSheet(html){resetPanelDrag();const pn=document.getElementById('panel');pn.innerHTML='<div class="grab"></div>'+html;sheetButtons(pn);document.getElementById('sheet').classList.remove('hide');pn.scrollTop=0}
-function closeSheet(){document.getElementById('sheet').classList.add('hide');UI.pl=null;if(UI.fx){UI.fx=null;setTimeout(rerender,0)}document.getElementById('panel').innerHTML='';resetPanelDrag()}
+function closeSheet(){document.getElementById('sheet').classList.add('hide');UI.pl=null;document.getElementById('panel').innerHTML='';resetPanelDrag()}
 (function sheetDrag(){
   const sheet=document.getElementById('sheet'),pn=document.getElementById('panel'),sc=sheet.querySelector('.scrim');
   let sy=0,sx=0,lock=null,dy=0,mouse=false;
@@ -379,8 +379,9 @@ async function syncFetch(code){const{aes,token}=await syncKeys(code);
   if(r.ok){const j=await r.json();return{updated:j.updated,state:j.state,legacy:true}}
   if(r.status!==404)throw new Error('get '+r.status);return null}
 function syncSoon(){if(!syncOn()||!navigator.onLine)return;clearTimeout(SYNC_T);SYNC_T=setTimeout(()=>syncNow(false),4000)}
+/* answers true once this phone's latest copy is stored */
 async function syncNow(manual){
-  if(!syncOn()||SYNC_BUSY)return;SYNC_BUSY=true;const key=S.sync.key;
+  if(!syncOn()||SYNC_BUSY||PHONE_OFF)return false;SYNC_BUSY=true;const key=S.sync.key;
   try{
     const{aes,token}=await syncKeys(key);const remote=await syncFetch(key);
     let changed=false;
@@ -391,12 +392,13 @@ async function syncNow(manual){
     const upd=Math.max(S._u||Date.now(),(remote&&remote.updated)||0);S._u=upd;
     const enc=await sealState(Object.assign({},S,{sync:{on:true,key}}),aes);
     const p=await fetch('/api/sync',{method:'PUT',headers:{'Content-Type':'application/json','x-iron-sync':token},body:JSON.stringify({updated:upd,enc})});
-    if(p.status===409&&!manual){SYNC_BUSY=false;return syncNow(true)}
+    if(p.status===409&&!manual){SYNC_BUSY=false;return await syncNow(true)}
     if(!p.ok)throw new Error('put '+p.status);
     if(remote&&remote.legacy)fetch('/api/sync',{method:'DELETE',headers:{'x-iron-sync':key}}).catch(()=>{});
-    S.sync.last=upd;S.sync.at=Date.now();S.sync.err=null;S.sync.e2e=true;localStorage.setItem(KEY,JSON.stringify(S));
+    S.sync.last=upd;S.sync.at=Date.now();S.sync.err=null;S.sync.e2e=true;if(PHONE_OFF)return true;localStorage.setItem(KEY,JSON.stringify(S));
     if(changed){applyCustom&&applyCustom();rerender();if(manual)toast('Synced. Changes from your other device are in.')}else if(manual)toast('Backed up (encrypted)');
-  }catch(e){S.sync.err=String(e&&e.message||e);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}if(manual)toast(location.protocol==='file:'?'Cloud backup works on your Netlify site':'Backup failed. It retries automatically.')}
+    return true;
+  }catch(e){if(PHONE_OFF)return false;/* a page that is leaving cuts its requests off: never put the old data back */S.sync.err=String(e&&e.message||e);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}if(manual)toast(location.protocol==='file:'?'Cloud backup works on your Netlify site':'Backup failed. It retries automatically.');return false}
   finally{SYNC_BUSY=false}
 }
 function syncTurnOn(){S.sync=Object.assign({on:true,key:S.sync&&S.sync.key||newSyncKey(),last:0},S.sync,{on:true});save();syncNow(true);syncSheet()}
@@ -404,7 +406,7 @@ async function syncLink(code,skipConfirm){
   const key=cleanCode(code);if(key.length<48){toast('That code looks incomplete');return}
   try{const j=await syncFetch(key);if(!j){toast('No backup found for that code');return}
     if(!skipConfirm&&!window.confirm('Replace the data on this device with the backup from '+new Date(j.updated).toLocaleString()+'?'))return;
-    const st=Object.assign(defaults(),j.state,{sync:{on:true,key,last:j.legacy?0:j.updated,at:Date.now()}});localStorage.setItem(KEY,JSON.stringify(st));location.reload();
+    const st=Object.assign(defaults(),j.state,{sync:{on:true,key,last:j.legacy?0:j.updated,at:Date.now()}});localStorage.setItem(KEY,JSON.stringify(st));PHONE_OFF=true;location.reload();
   }catch(e){toast(e&&e.name==='OperationError'?'That code doesn’t match this backup':'Couldn’t reach the backup. Check your connection.')}
 }
 /* ---------- passkeys ----------
@@ -468,38 +470,6 @@ function syncSheet(){
 }
 function bkDownload(){const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='iron-backup-'+todayS()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('Backup downloaded')}
 function bkLoad(){const inp=document.createElement('input');inp.type='file';inp.accept='application/json,.json';inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!o||!o.start)throw 0;if(!window.confirm('Replace the data on this device with this backup?'))return;const st=Object.assign(defaults(),o,{sync:S.sync});localStorage.setItem(KEY,JSON.stringify(st));location.reload()}catch(e){toast('That file isn’t an IRON backup')}};inp.click()}
-function settingsSheet(){
-  const th=document.documentElement.getAttribute('data-theme')||'auto';
-  openSheet(`<h4 class="disp">Settings</h4>
-  <nav class="setnav" aria-label="Settings sections">${[['display','Display'],['workouts','Workouts'],['remcard','Reminders'],['set-plan','Plan'],['injcard','Injuries'],['set-whoop','WHOOP'],['set-rec','Recovery'],['set-data','Data']].map(([k,l])=>`<button class="pill" data-a="setjump" data-v="${k.startsWith('set-')||k.endsWith('card')?k:'set-'+k}">${l}</button>`).join('')}</nav>
-  ${typeof tourSettingsHTML==='function'?tourSettingsHTML():''}
-  ${typeof instSettingsHTML==='function'?instSettingsHTML():''}
-  <div class="card u-mt-12" id="set-display"><h4 class="disp u-fs-22">Display</h4>
-  <div class="srow"><b>Theme</b><select data-in="theme"><option value="auto" ${th==='auto'?'selected':''}>${LA('Automatic','تلقائي')}</option><option value="light" ${th==='light'?'selected':''}>Light</option><option value="dark" ${th==='dark'?'selected':''}>Dark</option></select></div>
-  <label class="fl2">Units</label><div class="obrow"><button class="obopt ${!imperial()?'on':''}" data-a="prefset" data-f="unit" data-v="kg"><b>Metric (kg, cm)</b></button><button class="obopt ${imperial()?'on':''}" data-a="prefset" data-f="unit" data-v="lb"><b>Imperial (lb, in)</b></button></div>
-  <label class="fl2">Language</label><div class="obrow"><button class="obopt ${!isAr()?'on':''}" data-a="prefset" data-f="lang" data-v="en"><b>English</b></button><button class="obopt ${isAr()?'on':''}" data-a="prefset" data-f="lang" data-v="ar"><b>العربية</b></button></div>
-  <label class="fl2">Text size</label><div class="obrow"><button class="obopt ${(prefs().ts||'n')==='n'?'on':''}" data-a="prefset" data-f="ts" data-v="n"><b>Normal</b></button><button class="obopt ${prefs().ts==='l'?'on':''}" data-a="prefset" data-f="ts" data-v="l"><b>Large</b></button><button class="obopt ${prefs().ts==='xl'?'on':''}" data-a="prefset" data-f="ts" data-v="xl"><b>Larger</b></button></div></div>
-  <div class="card u-mt-12" id="set-workouts"><h4 class="disp u-fs-22">Workouts</h4>
-  ${[['rpe',LA('Rate each set (RPE)','تقييم كل مجموعة (RPE)')],['wake',LA('Keep the screen on','إبقاء الشاشة مضاءة')],['alerts',LA('Rest timer alerts','تنبيهات الراحة')],['mauto',LA('Move missed workouts','نقل التمارين الفائتة')]].map(([f,l])=>tgl(l,prefs()[f],`data-a="preftog" data-f="${f}"`)).join('')}${tgl(LA('Show today’s adjustments','إظهار تعديلات اليوم'),!prefs().whyHide,'data-a="preftog" data-f="whyHide"')}${typeof coachPrefsHTML==='function'?coachPrefsHTML():''}
-  <div class="note u-mt-8">${pushStatus()}</div><div class="grid2"><button class="cta ghost u-m-0" data-a="pushon">Turn on alerts</button><button class="cta ghost u-m-0" data-a="pushtest">${LA('Test alert','جرّب التنبيه')}</button></div>
-  <button class="cta ghost" data-a="plates" data-e="">${IC.plate} Plate calculator</button></div>
-  ${remCard()}
-  <div class="card u-mt-12" id="set-plan"><h4 class="disp u-fs-22">Your plan</h4><p class="muted u-fs-14 u-m-0-0-8">${S.prof?`${LA('Built on','بُنيت في')} ${nice(S.prof.created)}`:LA('No personal plan yet','لا توجد خطة شخصية بعد')}</p><button class="cta u-c-upper u-m-0" data-a="obopen">${S.prof?'Retake the questionnaire':'Build my personal plan'}</button>${S.planBackup?'<button class="cta ghost" data-a="obrestore">Restore my previous plan</button>':''}</div>
-  ${injCard()}
-  <div class="card u-mt-12" id="set-whoop"><h4 class="disp u-fs-22">WHOOP</h4>
-  ${!WH_ON?`<p class="muted u-fs-14 u-m-0">WHOOP works once IRON is online on your Netlify site.</p>`:S.whoop.connected?`<p class="u-fs-14 u-m-0-0-8">Connected. Last sync ${S.whoop.last?new Date(S.whoop.last).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}):'never'}.</p>
-  ${tgl(LA('Workouts follow WHOOP','التمارين تتبع WHOOP'),S.whoop.auto,'data-a="wauto"')}
-  <div class="grid2 u-mt-8"><button class="cta ghost u-m-0" data-a="wsync">Sync now</button><button class="cta ghost u-m-0 u-tc-bad" data-a="wdisconnect">Disconnect</button></div>
-  <button class="cta ghost u-m-8-0-0" data-a="wclaude">Use WHOOP in Claude chats</button>`:`${S.whoop.pending?`<p class="u-fs-14 u-m-0-0-8"><b>Waiting for WHOOP approval.</b> If the login finished in Safari, come back here and tap Check connection.</p><button class="cta ghost u-m-0-0-8" data-a="wsync">Check connection</button>`:''}<button class="cta u-c-ink u-tc-bg u-m-0" data-a="wconnect">Connect WHOOP</button>`}
-  ${infoTap(LA('What the colors mean','معنى الألوان'),LA('Green 67%+ full session. Yellow 34–66% lighter. Red 33% or less recovery only. HRV 10%+ below your 30-day average, or resting HR 5+ bpm above it, drops the day one level.','أخضر 67% فأكثر: جلسة كاملة. أصفر 34–66%: أخف. أحمر 33% أو أقل: تعافٍ فقط. إذا انخفض HRV بنسبة 10% أو أكثر عن متوسط 30 يومًا، أو ارتفع نبض الراحة 5 نبضات أو أكثر، ينخفض اليوم مستوى واحدًا.'))}</div>
-  ${typeof recSourceCard==='function'?recSourceCard():''}
-  <h4 class="disp u-fs-22 u-m-18-0-6" id="set-data">Your data</h4>
-  ${typeof acctCardHTML==='function'?acctCardHTML():''}
-  ${typeof aiuCardHTML==='function'?aiuCardHTML():''}
-  <button class="card setlink u-mt-12" data-a="syncopen"><h4 class="disp u-fs-22 u-m-0">${IC.cloud} Cloud backup ›</h4><span class="muted u-fs-14">${syncOn()?'On'+(S.sync.at?' · last backup '+new Date(S.sync.at).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'}):''):LA('Off','متوقف')}</span></button>
-  <div class="grid2 u-mt-12"><button class="cta ghost u-m-0" data-a="privacy">${LA('Privacy','الخصوصية')}</button><button class="cta ghost u-m-0" data-a="feedback">${LA('Feedback','ملاحظات')}</button><button class="cta ghost u-m-0" data-a="errlog">Error log${(typeof errList==='function'&&errList().length)?' ('+errList().length+')':''}</button><button class="cta ghost u-m-0 u-tc-bad" data-a="reset">${LA('Reset all','إعادة ضبط الكل')}</button></div>
-  <p class="muted u-fs-12_5 u-ta-center u-m-10-0-0">IRON version ${typeof SW_VERSION!=='undefined'?SW_VERSION:''}</p>`);
-}
 function habSheet(id){
   const x=id?S.habits.find(h=>h.id===id):{n:'',e:EMOJIS[0],c:HAB_COLORS[0]};UI.hdraft={...x};const lk=x.link||null;
   openSheet(`<h4 class="disp">${id?'Edit habit':'New habit'}</h4><input type="text" id="hn" placeholder="e.g. Read 10 pages" value="${esc(x.n)}" maxlength="40">
@@ -513,10 +483,10 @@ function habSheet(id){
 }
 function finishSheet(d){
   const u=units(d),l=S.logs[d]||{};let sets=0,vol=0;Object.keys(l).forEach(k=>{if(k[0]==='_')return;(l[k].sets||[]).forEach(s=>{if(s.d){sets++;vol+=(+s.w||0)*(+s.r||0)}})});
-  const dur=l._t0?Math.round((Date.now()-l._t0)/60000):null;const pct=Math.round(pctOf(u)*100);
+  const dur=l._t0?Math.round((Date.now()-l._t0)/60000):null;const pct=Math.round(pctOf(u)*100),cm=isChk(d,'cardio')?cardioMins(d):0;
   const cs=[COLORS.upper,COLORS.lower,COLORS.mob,COLORS.core,COLORS.cardio,COLORS.long];
   openSheet(`<div class="celebrate"><div class="burst">${cs.map((c,i)=>`<i style="--c:${c};animation-delay:${i*60}ms"></i>`).join('')}</div><div class="disp">Session done</div><p class="muted">${T[tplOf(d)].n}, ${nice(d)}</p>
-  <div class="grid2 u-ta-left u-m-12-0"><div class="stat"><b class="disp num">${pct}%</b><span>${LA('completed','مكتمل')}</span></div><div class="stat"><b class="disp num">${sets}</b><span>${LA('sets','مجموعات')}</span></div><div class="stat"><b class="disp num">${Math.round(vol)}</b><span>${LA('kg volume','كجم الحجم')}</span></div><div class="stat"><b class="disp num">${dur&&dur<240?dur+'′':'–'}</b><span>${LA('duration','المدة')}</span></div></div>
+  <div class="grid2 u-ta-left u-m-12-0"><div class="stat"><b class="disp num">${pct}%</b><span>${LA('completed','مكتمل')}</span></div><div class="stat"><b class="disp num">${sets}</b><span>${LA('sets','مجموعات')}</span></div><div class="stat"><b class="disp num">${Math.round(vol)}</b><span>${LA('kg volume','كجم الحجم')}</span></div><div class="stat"><b class="disp num">${dur&&dur<240?dur+'′':'–'}</b><span>${LA('duration','المدة')}</span></div></div>${cm?`<p class="muted u-fs-14" data-raw>${LA(`Cardio ${cm} min`,`كارديو ${cm} د`)}</p>`:''}
   <button class="cta u-c-upper" data-a="wshare" data-d="${d}">${IC.share} ${LA('Share summary','شارك الملخص')}</button><button class="cta ghost" data-a="close">${LA('Close','إغلاق')}</button></div>`);
 }
 

@@ -1,4 +1,4 @@
-# Builds the iPhone app on Codemagic's Macs. Both workflows start only by hand; steps are in mobile/README.md.
+# Builds the iPhone app on Codemagic's Macs. Its workflows start only by hand; steps are in mobile/README.md.
 # "Codemagic" is the name of the App Store Connect key saved in Codemagic (Team integrations > Developer Portal).
 definitions:
   iphone: &iphone
@@ -55,3 +55,69 @@ workflows:
         auth: integration
         submit_to_testflight: false
         submit_to_app_store: false
+  full-test:
+    # The same tests GitHub runs, for when GitHub has no machine free. Needs no Apple account and sends nothing anywhere.
+    # Every test runs even if an earlier one failed; the last step fails if any of them did.
+    name: "3. Full tests (no build is sent)"
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      node: 24
+      xcode: '26.6'
+    scripts:
+      - name: Get the tools
+        script: mobile/test/full-test.sh tools
+      - name: Code and server tests
+        script: mobile/test/full-test.sh unit
+        ignore_failure: true
+      - name: Website in Chrome and Safari
+        script: mobile/test/full-test.sh web
+        ignore_failure: true
+      - name: "Website: Home and Settings"
+        script: mobile/test/full-test.sh area web home,settings,app,search,recovery,why
+        ignore_failure: true
+      - name: "Website: workouts, focus mode and timer"
+        script: mobile/test/full-test.sh area web focus,timer,logging,activities,customize,mobility,injuries,missed
+        ignore_failure: true
+      - name: "Website: accounts, sign-out and backup"
+        script: mobile/test/full-test.sh area web accounts,encryption-passkey,sync-offline,launch,opening,quickstart
+        ignore_failure: true
+      - name: "Website: the iPhone app's own screens and alerts"
+        script: mobile/test/full-test.sh area web native
+        ignore_failure: true
+      - name: "Website: coaching"
+        script: mobile/test/full-test.sh area web coach-mode,coach-review,coach-share,coaching
+        ignore_failure: true
+      - name: "Website: Arabic"
+        script: mobile/test/full-test.sh area web arabic
+        ignore_failure: true
+      - name: "Website: everything else"
+        script: mobile/test/full-test.sh area web rest
+        ignore_failure: true
+      - name: "Website: accounts and sign-out, 10 times over"
+        script: mobile/test/full-test.sh repeat
+        ignore_failure: true
+      - name: Build the iPhone app for the simulator
+        script: mobile/test/full-test.sh build
+        ignore_failure: true
+      - name: The app on a simulated iPhone
+        script: mobile/test/full-test.sh phone
+        ignore_failure: true
+      - name: "iPhone: sign-in, sign-out and account"
+        script: mobile/test/full-test.sh area phone 'sign|passkey|account|restart|brings'
+        ignore_failure: true
+      - name: "iPhone: alerts"
+        script: mobile/test/full-test.sh area phone 'alert|timer|reminder'
+        ignore_failure: true
+      - name: "iPhone: coach invite and plan"
+        script: mobile/test/full-test.sh area phone 'invite|coach|joins'
+        ignore_failure: true
+      - name: "iPhone: no errors to the end"
+        script: mobile/test/full-test.sh area phone 'errors|run finished|find '
+        ignore_failure: true
+      - name: Results
+        script: mobile/test/full-test.sh results
+    artifacts:
+      - /tmp/*.log
+      - /tmp/pictures/*.png
+      - tests/screens/**

@@ -62,6 +62,7 @@ function injNote(d,it){const w=injWhy(d,it);return w?`<span class="chipinj injsw
 function injRebuildIfHealed(){
   const a=S.prof&&S.prof.ans;if(!a||!S.prof.plan)return false;const now=[...injOn(todayS())],was=a.inj||[];
   if(!was.some(j=>!now.includes(j)))return false;
+  if(S.prof.src==='coach'){a.inj=now;return false}/* a plan someone wrote is never rebuilt */
   const t=todayS();Object.keys(S.logs).forEach(d=>{if(d>=t)return;const l=S.logs[d];Object.keys(l).forEach(k=>{if(k[0]==='_'||!l[k]||!l[k].ex)return;S.swaps[d]=S.swaps[d]||{};if(!S.swaps[d][k])S.swaps[d][k]=l[k].ex})});
   const P=buildPlan(Object.assign({},a,{inj:now}));S.prof.plan=Object.assign({},S.prof.plan,{tpls:P.tpls,mob:P.mob,wu:P.wu,rot:P.rot});a.inj=now;return true}
 

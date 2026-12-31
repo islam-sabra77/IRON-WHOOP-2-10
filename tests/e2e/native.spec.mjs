@@ -21,7 +21,8 @@ test('rest timers and reminders are set on the phone, never on the server', asyn
   await phone(page); let pushes = 0; await page.route('**/api/push**', (r) => { pushes++; return r.fulfill({ json: {} }); });
   await openApp(page);
   await page.evaluate(async () => { await nAlertsOn(true); startTimer('Rest', [{ l: 'Rest', s: 60 }, { l: 'Set', s: 30 }]); });
-  await expect.poll(() => page.evaluate(() => (__groups.timer || []).map((x) => x.title))).toEqual(['Rest done', 'Rest is over']);
+  await expect.poll(() => page.evaluate(() => (__groups.timer || []).map((x) => x.title))).toHaveLength(2);
+  expect(await page.evaluate(() => __groups.timer.map((x) => x.body).join(' ')) ).not.toMatch(/undefined|is over/);
   await page.click('[data-a="tpause"]');
   await expect.poll(() => page.evaluate(() => __groups.timer.length)).toBe(0);
   await page.click('[data-a="tpause"]');
@@ -91,5 +92,40 @@ test('the two Apple-rules switches: start without an account, and nothing marked
   await page.getByText('Continue without an account').click();
   await expect(page.locator('[data-a="obquick"]')).toBeVisible();
   expect(await page.evaluate(() => acctGateNeeded())).toBe(false);
+  noErrors(page);
+});
+
+test('a coach’s link that brings the open app forward shows the invite on the page that is up', async ({ page }) => {
+  await phone(page); await openApp(page);
+  await page.evaluate(() => { window.__link = ''; const was = Capacitor.nativePromise; Capacitor.nativePromise = (p, m, o) => (m === 'takeLink' ? Promise.resolve({ url: window.__link }).finally(() => { window.__link = ''; }) : was(p, m, o)); });
+  await page.evaluate(async () => { const c = await cmNewClient('Omar'); S.coachClients = []; save(); window.__same = 1; settingsSheet(); window.__link = c.url; window.dispatchEvent(new Event('ironlink')); });
+  await expect(page.locator('#panel')).toContainText('Your coach invited you');
+  expect(await page.evaluate(() => window.__same)).toBe(1); // the page didn't restart
+  await page.click('#panel [data-a="cmjoin"]');
+  await expect(page.locator('#panel')).toContainText('You’re connected');
+  noErrors(page);
+});
+
+test('every alert says something worth reading, in English and Arabic', async ({ page }) => {
+  await phone(page); await openApp(page);
+  const all = await page.evaluate(() => {
+    const out = {};
+    for (const lang of ['en', 'ar']) {
+      S.prefs.lang = lang; const l = out[lang] = [], add = (k, w) => l.push([k, w.title, w.body]);
+      const tm = (title, ls, i) => { for (let n = 0; n < 4; n++) add(title, timerWords({ title, n, phases: ls.map((x) => ({ l: x })) }, i || 0)); };
+      tm('Rest', ['Set 3 is next']); tm('Rest', ['Next exercise is up']); tm('Transition', ['Go to ' + E.incDB.n]); tm('Side plank, set 1', ['Left side', 'Right side']); tm('Side plank, set 1', ['Left side', 'Right side'], 1); tm('Plank, set 2', ['Hold']);
+      const c = cardioPhases({ z: 'int', mins: 16 }); c.forEach((_, i) => add('Cardio', timerWords({ title: 'Cardio', n: i, phases: c }, i)));
+      S.supps = [{ id: 'c', n: 'Creatine', d: '5 g' }]; const R = remPrefs(); for (const k of ['work', 'supp', 'bed']) R[k].on = true;
+      for (let i = 0; i < 28; i++) { const d = addD(S.start, i), k = tplOf(d); if (k && T[k] && T[k].k !== 'rest') add('work', remWords('work', d)); add('supp', remWords('supp', d)); add('bed', remWords('bed', d)); }
+    }
+    S.prefs.lang = 'en'; return out;
+  });
+  for (const lang of ['en', 'ar']) for (const [k, title, body] of all[lang]) {
+    expect(title && body, k).toBeTruthy(); expect(title + body, k).not.toMatch(/undefined|null|NaN|is over|\.\./);
+    expect(title.length, title).toBeLessThanOrEqual(34); if (k !== 'supp') expect(body.length, body).toBeLessThanOrEqual(90);
+    if (lang === 'ar') expect(title, title).toMatch(/[\u0600-\u06FF]/);
+  }
+  for (const k of ['work', 'bed', 'supp', 'Rest']) expect(new Set(all.en.filter((x) => x[0] === k).map((x) => x[1])).size, k).toBeGreaterThanOrEqual(4);
+  console.log(JSON.stringify([...new Map(all.en.concat(all.ar).map((x) => [x[1] + x[2].slice(0, 12), x])).values()].slice(0, 90)));
   noErrors(page);
 });

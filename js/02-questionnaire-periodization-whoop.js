@@ -64,15 +64,16 @@ function drawOb(){
 const IRON_TAG={en:'Know when to push.',ar:'أقصى جهد. في الوقت الصح.'};
 const OB_TERMS=()=>`<p class="obterms">${LA('By continuing you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> and confirm you are 16 or older. General fitness guidance, not medical advice: check with a doctor before any medical decision.','بالمتابعة فإنك توافق على <a href="terms-ar.html" target="_blank" rel="noopener">شروط الاستخدام</a> و<a href="privacy-ar.html" target="_blank" rel="noopener">سياسة الخصوصية</a> وتؤكد أن عمرك 16 عامًا أو أكثر. إرشادات لياقة عامة وليست نصيحة طبية: استشر طبيبًا قبل أي قرار طبي.')}</p>`;
 function obLanding(){
-  const on=typeof acctOn==='function'&&acctOn(),gate=!!(UI.ob&&UI.ob.gate),onb=document.getElementById('onb');onb.classList.add('onb-dark');
+  const on=typeof acctOn==='function'&&acctOn(),gate=!!(UI.ob&&UI.ob.gate),from=!!(UI.ob&&UI.ob.from),inv=typeof cmInvite==='function'&&!!cmInvite(),onb=document.getElementById('onb');onb.classList.add('onb-dark');
   onb.innerHTML=`<div class="lp lp-home">
   <div class="lp-head"><img src="img/logo-white.svg" alt="IRON" class="lp-logo" width="110" height="42"></div>
-  <div class="lp-hero">${gate?`<h1 class="disp lp-title lp-title-xl lp-title-long">${LA('You’re just<br><em>Warming Up.</em>','هذا مجرد<br><em>إحماء.</em>')}</h1>
+  <div class="lp-hero">${inv?`<h1 class="disp lp-title lp-title-xl" data-cminv>${LA('Your coach<br><em>is waiting.</em>','مدربك<br><em>بانتظارك.</em>')}</h1>
+    <p class="lp-sub">${LA('Set up IRON, then join.','جهّز IRON ثم انضم.')}</p>`:gate?`<h1 class="disp lp-title lp-title-xl lp-title-long">${LA('You’re just<br><em>Warming Up.</em>','هذا مجرد<br><em>إحماء.</em>')}</h1>
     <p class="lp-sub">${LA('Your best lifts are still ahead.','أقوى رفعاتك لم تأتِ بعد.')}</p>`:`<h1 class="disp lp-title lp-title-xl">${LA('Know when<br>to <em>push.</em>','أقصى جهد.<br><em>في الوقت الصح.</em>')}</h1>
     <p class="lp-sub">${LA('Your body sets the pace.<br>IRON builds the plan.','جسمك يحدد الإيقاع.<br>وIRON يبني الخطة.')}</p>`}</div>
   <div class="lp-actions">${on?`<button class="cta lp-primary" data-a="acctsignup">${LA('Create account','إنشاء حساب')}</button><button class="cta lp-second" data-a="acctsignin">${LA('Sign in','تسجيل الدخول')}</button>`
-    :`<button class="cta lp-primary" data-a="obstart">${LA('Get started','ابدأ')}</button>`}${on&&!gate&&NATIVE&&NAPP.guests?`<button class="linkbtn lp-guest" data-a="obstart">${LA('Continue without an account','المتابعة بدون حساب')}</button>`:''}
-    ${gate?'':`<div class="lp-alt"><button data-a="pksignin">${LA('Use a passkey','مفتاح المرور')}</button><button data-a="oblink">${LA('Use a sync code','رمز المزامنة')}</button>${on?'':`<button data-a="obskip">${LA('Try the sample plan','جرّب الخطة النموذجية')}</button>`}</div>`}
+    :`<button class="cta lp-primary" data-a="obstart">${LA('Get started','ابدأ')}</button>`}${on&&!gate&&!from&&NATIVE&&NAPP.guests?`<button class="linkbtn lp-guest" data-a="obstart">${LA('Continue without an account','المتابعة بدون حساب')}</button>`:''}
+    ${from?`<button class="linkbtn lp-guest" data-a="obclose">${NATIVE&&NAPP.guests?LA('Continue without an account','المتابعة بدون حساب'):LA('Not now','ليس الآن')}</button>`:''}${gate?'':`<div class="lp-alt"><button data-a="pksignin">${LA('Use a passkey','مفتاح المرور')}</button><button data-a="oblink">${LA('Use a sync code','رمز المزامنة')}</button>${on?'':`<button data-a="obskip">${LA('Try the sample plan','جرّب الخطة النموذجية')}</button>`}</div>`}
     ${OB_TERMS()}</div></div>`;
   onb.scrollTop=0;
 }
@@ -83,12 +84,12 @@ function obAuthDraw(v,title,body){
   const tabs=v==='signup'||v==='signin';
   onb.innerHTML=`<div class="lp lp-auth">
   <div class="lp-head lp-head-row"><button class="lp-backbtn" data-a="obland" aria-label="${LA('Back','رجوع')}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><img src="img/logo-white.svg" alt="IRON" class="lp-logo lp-logo-sm" width="73" height="28"><span></span></div>
-  <div class="lp-authhead"><h1 class="disp lp-title lp-title-md">${esc(title)}</h1>${v==='signup'&&UI.ob.gate?`<p class="lp-sub">${LA('Everything you’ve logged stays with you.','كل ما سجّلته يبقى معك.')}</p>`:''}</div>
+  <div class="lp-authhead"><h1 class="disp lp-title lp-title-md">${esc(title)}</h1>${v==='signup'&&(UI.ob.gate||UI.ob.from)?`<p class="lp-sub">${LA('Everything you’ve logged stays with you.','كل ما سجّلته يبقى معك.')}</p>`:''}</div>
   <div class="auth-card">${tabs?`<div class="auth-seg" role="tablist"><button role="tab" class="${v==='signup'?'on':''}" aria-selected="${v==='signup'}" data-a="acctview" data-v="signup">${LA('Create account','إنشاء حساب')}</button><button role="tab" class="${v==='signin'?'on':''}" aria-selected="${v==='signin'}" data-a="acctview" data-v="signin">${LA('Sign in','تسجيل الدخول')}</button></div>`:''}${body}</div></div>`;
   onb.scrollTop=0;const f=onb.querySelector('.auth-card input');if(f&&!('ontouchstart' in window))f.focus();
 }
 /* signed in or confirmed from the setup screen: carry on to the questions (unless a backup already reloaded the app) */
-function obAuthDone(){if(!UI.ob)return;if(UI.ob.gate){closeOnboarding();rerender();return}UI.ob.auth=null;UI.ob.land=false;UI.ob.step=0;drawOb()}
+function obAuthDone(){if(!UI.ob)return;if(UI.ob.gate||UI.ob.from){closeOnboarding();rerender();return}UI.ob.auth=null;UI.ob.land=false;UI.ob.step=0;drawOb()}
 function obFinish(){
   const a=UI.ob.a,P=buildPlan(a);
   if(!UI.fresh&&!S.planBackup)S.planBackup={map:clone(S.map),start:S.start,end:S.end,moves:clone(S.moves),ext:clone(S.ext),prof:clone(S.prof)};
@@ -337,11 +338,11 @@ function whoopCard(d){
   if(!S.whoop.connected)return'';
   const w=whoopDay(d),t=todayS();
   if(!w){return d===t?`<div class="whoop"><div class="wtop"><b>WHOOP</b><button class="mini" data-a="wsync">Sync now</button></div><div class="muted u-fs-14">${LA("Waiting for today's recovery",'في انتظار تعافي اليوم')}</div></div>`:(d<t?'':'')}
-  const lvl0={g:LA('Green','الأخضر'),y:LA('Yellow','الأصفر'),r:LA('Red','الأحمر')}[S.ready[d]||w.lvl],c={g:'var(--ok)',y:'var(--warn)',r:'var(--bad)'}[w.lvl];
+  const lvl0={g:LA('a full session','جلسة كاملة'),y:LA('a lighter session','جلسة أخف'),r:LA('recovery only','تعافٍ فقط')}[S.ready[d]||w.lvl],c=recCol(w.rec);
   const pct=v=>(v>0?'+':'')+Math.round(v*100)+'%',bpm=v=>(v>0?'+':'')+Math.round(v)+' bpm';
   const manual=!!S.ready[d];
-  return`<div class="whoop" style="--c:${c}"><div class="wstats"><div><b class="disp num">${Math.round(w.rec)}%</b><span>Recovery</span></div><div><b class="disp num">${w.hrv!=null?Math.round(w.hrv):'–'}</b><span>HRV ms${w.hrvD!=null?`, ${pct(w.hrvD)}`:''}</span></div><div><b class="disp num">${w.rhr!=null?Math.round(w.rhr):'–'}</b><span>RHR${w.rhrD!=null?`, ${bpm(w.rhrD)}`:''}</span></div></div>
-  ${manual?`<div class="wwhy">${LA(`You set ${lvl0} yourself.`,`اخترت ${lvl0} بنفسك.`)} <button class="linkbtn" data-a="useWhoop">Use WHOOP instead</button></div>`:S.whoop.auto?'':`<div class="wwhy">${LA('Auto-adjust is off in Settings.','الضبط التلقائي متوقف في الإعدادات.')}</div>`}
+  return`<div class="whoop" style="--c:${c}"><div class="wstats"><div><b class="disp num recnum">${Math.round(w.rec)}%</b><span>Recovery</span></div><div><b class="disp num">${w.hrv!=null?Math.round(w.hrv):'–'}</b><span>HRV ms${w.hrvD!=null?`, ${pct(w.hrvD)}`:''}</span></div><div><b class="disp num">${w.rhr!=null?Math.round(w.rhr):'–'}</b><span>RHR${w.rhrD!=null?`, ${bpm(w.rhrD)}`:''}</span></div></div>
+  ${manual?`<div class="wwhy">${LA(`You chose ${lvl0}.`,`اخترت ${lvl0}.`)} <button class="linkbtn" data-a="useWhoop">Use WHOOP instead</button></div>`:S.whoop.auto?'':`<div class="wwhy">${LA('Auto-adjust is off in Settings.','الضبط التلقائي متوقف في الإعدادات.')}</div>`}
   ${lowStreak(d)>=3&&d===t?`<div class="wwhy u-mt-6">${LA('<b>Three low days in a row.</b> Keep the rest of this week lighter.','<b>ثلاثة أيام منخفضة متتالية.</b> خفّف بقية هذا الأسبوع.')}</div>`:''}</div>`;
 }
 
@@ -351,7 +352,7 @@ const isLift=k=>!!k&&!!T[k]&&(T[k].k==='upper'||T[k].k==='lower'||T[k].k==='full
 function tripAt(d){return(S.trips||[]).find(x=>d>=x.from&&d<=x.to)||null}
 function mapAt(d){const ms=(S.custom&&S.custom.maps)||[];let m=null;for(const x of ms)if(x.from<=d)m=x.map;return m||S.map}
 function activeMap(){const ms=(S.custom&&S.custom.maps)||[];if(!ms.length)return S.map;const t=todayS();let m=ms[0];for(const x of ms)if(x.from<=t)m=x;return m.map}
-function baseTpl(d){if(!inPlan(d))return null;if(inPause(d))return'rest';const b=(mapAt(d)[dow(d)])||'rest';const tr=tripAt(d);
+function baseTpl(d){if(!inPlan(d))return null;if(inPause(d))return'rest';const w=S.prof&&S.prof.was&&S.prof.was[d],b=(w&&T[w]?w:mapAt(d)[dow(d)])||'rest';const tr=tripAt(d);
   if(tr&&isLift(b)){let n=0;for(let x=tr.from;x<d;x=addD(x,1)){if(isLift(S.moves[x]||mapAt(x)[dow(x)]))n++}return TRAVEL[n%4]}return b}
 function tplOf(d){if(!inPlan(d))return null;if(inPause(d))return'rest';return S.moves[d]||baseTpl(d)}
 function setSession(d,k){if(k===baseTpl(d))delete S.moves[d];else S.moves[d]=k}
@@ -398,9 +399,9 @@ function blocksFor(d){
   /* injury-prevention moves on two days a week for runners and sport players (34-coaching.js) */
   const pv=typeof prevItems==='function'?prevItems(d,out):[];if(pv.length)out.push({i:pv,key:'sp',added:1,prev:1});
   return out.map((b,idx)=>({...b,label:String.fromCharCode(65+idx),items:b.i.map((it,ii)=>{
-    const slot=b.key+'-'+ii,b0=b.added?it[0]:rotated(it[0],it[1],d),ex2=exAt(d,slot,b0);const r0=rx(it[1],d,E[ex2].t===E[b0].t?it[2]:(E[ex2].t?(E[ex2].s||30):10),!!E[ex2].t,ex2);return{slot,base:b0,orig:it[0],ex:ex2,role:it[1],rx:b.prev&&typeof prevRx==='function'?prevRx(it,d,r0,ex2):r0}})}));
+    const slot=b.key+'-'+ii,b0=b.added||it[3]?it[0]:rotated(it[0],it[1],d),ex2=exAt(d,slot,b0);const r0=rx(it[1],d,E[ex2].t===E[b0].t?it[2]:(E[ex2].t?(E[ex2].s||30):10),!!E[ex2].t,ex2);return tempoSet({slot,base:b0,orig:it[0],ex:ex2,role:it[1],rx:b.prev&&typeof prevRx==='function'?prevRx(it,d,r0,ex2):it[3]&&typeof coRx==='function'?coRx(r0,it[3],d,ex2,it[1]):r0},d)})}));
 }
-function coreFor(d){const t=T[tplOf(d)];if(!t||!t.core)return[];return t.core.map((c,i)=>{const slot='c'+i;const x=exAt(d,slot,c[0]);return{slot,base:c[0],ex:x,role:c[1],rx:rx(c[1],d,undefined,undefined,x)}})}
+function coreFor(d){const t=T[tplOf(d)];if(!t||!t.core)return[];return t.core.map((c,i)=>{const slot='c'+i;const x=exAt(d,slot,c[0]);return tempoSet({slot,base:c[0],ex:x,role:c[1],rx:c[3]&&typeof coRx==='function'?coRx(rx(c[1],d,undefined,undefined,x),c[3],d,x,c[1]):rx(c[1],d,undefined,undefined,x)},d)})}
 function listFor(d,kind){const t=T[tplOf(d)];if(!t)return[];if(typeof xmList==='function'){if(kind==='wu')return xmList(d,'w');const p=typeof mobPlanAt==='function'?mobPlanAt(d):null;if(!(p&&!p.auto&&(p.areas||[]).length))return xmList(d,'m')}const src=kind==='wu'?(t.wu&&readyOf(d)!=='r'?WU[t.wu]:null):(mobListAt(d,t.k)||MOB[t.mob]);if(!src)return[];const pre=kind==='wu'?'w':'m';return src.map((m,i)=>{const slot=pre+i;const ex=exAt(d,slot,m[0]);let dose=m[1];if(ex!==m[0]){const b=E[m[0]],a=E[ex];if(a.t&&!b.t)dose=a.s||30;else if(!a.t&&b.t)dose=8}return{slot,base:m[0],ex,dose,kind}})}
 const mobFor=d=>listFor(d,'mob'),warmFor=d=>listFor(d,'wu');
 function secsOf(it){const e=E[it.ex];if(!e.t)return 0;return typeof it.rx.reps==='number'?it.rx.reps:(e.s||30)}
@@ -409,7 +410,7 @@ function repTxt(it){const e=E[it.ex];if(e.t)return secsOf(it)+' s'+(e.u?' / side
 /* ---------- time estimate & cardio ---------- */
 function listSecs(l){return l.reduce((a,m)=>{const e=E[m.ex],u=e.u?2:1;return a+(e.t?m.dose*u:m.dose*3*u)+15},0)}
 const mobSecs=d=>listSecs(mobFor(d)),warmSecs=d=>listSecs(warmFor(d).map(m=>m.ex==='rampUp'?{...m,dose:20}:m));
-function itemWork(it){const e=E[it.ex],u=e.u?2:1;if(e.t)return secsOf(it)*u+10;return rangeOf(it.rx.reps)[1]*3.2*u+10}
+function itemWork(it){const e=E[it.ex],u=e.u?2:1;if(e.t)return secsOf(it)*u+10;return rangeOf(it.rx.reps)[1]*tempoRep(it.rx.t)*u+10}
 function blockSecs(b){const rounds=Math.max(...b.items.map(x=>x.rx.sets));const work=b.items.reduce((a,x)=>a+itemWork(x),0)+(b.items.length>1?10:0);const rest=Math.max(...b.items.map(x=>x.rx.rest));return rounds*(work+rest)+(b.items.some(x=>x.role==='main')?45:0)+60}
 function strSecs(d){return blocksFor(d).reduce((a,b)=>a+blockSecs(b),0)}
 function coreSecs(d){const c=coreFor(d);if(!c.length)return 0;return blockSecs({items:c})}
@@ -418,11 +419,11 @@ function cardioFor(d){const c=cardioBase(d);return typeof cardioOv==='function'?
 function cardioBase(d){
   const k=tplOf(d);if(!k)return null;const t=T[k],ph=phaseOf(d);
   if(t.k==='long'){const base=[40,45,50,55,55,35][ph.pos]+5*Math.min(ph.c,1);return{mins:Math.min(60,base),m:'Your choice: incline walk, outdoor walk, bike, swim or elliptical',z:'z2',long:1}}
-  if(t.k==='rest')return null;
+  if(t.k==='rest'||(t.cardio&&t.cardio.none))return null;
   if(t.k==='travel')return{mins:readyOf(d)==='r'?20:t.cardio.mins,m:readyOf(d)==='r'?'Easy walk outside or in the hotel':'Low-impact bodyweight circuit',z:readyOf(d)==='r'?'z2':'circ',moves:t.cardio.moves};
   if(readyOf(d)==='r')return{mins:30,m:'Easy walk or bike',z:'z2'};
-  const used=(mobSecs(d)+warmSecs(d)+strSecs(d)+coreSecs(d)+(typeof stretchSecs==='function'?stretchSecs(d):0)+(typeof skillSecs==='function'?skillSecs(d):0))/60;
-  const PP=(S.custom&&S.custom.target)?S.custom:(S.prof&&S.prof.plan),tgt=PP?PP.target:84,rgc=PP?PP.cardioRange:[10,20];const mins=Math.max(rgc[0],Math.min(rgc[1],Math.round(tgt-used)));
+  const used=(mobSecs(d)+warmSecs(d)+strSecs(d)+coreSecs(d)+(typeof stretchSecs==='function'?stretchSecs(d):0)+(typeof skillSecs==='function'?skillSecs(d):0)-tempoExtra(d))/60;/* slower repetitions make the session a little longer, not the cardio shorter */
+  const PP=(S.custom&&S.custom.target)?S.custom:(S.prof&&S.prof.plan),tgt=PP?PP.target:84,rgc=PP?PP.cardioRange:[10,20];const mins=Math.max(rgc[0],Math.min(rgc[1],Math.round(t.cardio.min||tgt-used)));
   const wi=weekInt(d);if(t.cardio.z==='int'&&((wi&&wi.lvl==='ease')||readyOf(d)==='y'))return{mins,m:'Zone 2 instead of intervals (recovery is low)',z:'z2'};
   return{mins,m:t.cardio.m,z:t.cardio.z};
 }
@@ -458,7 +459,7 @@ function hist(){if(HISTCACHE)return HISTCACHE;const h={};Object.keys(S.logs).sor
 function lastPerf(ex,d){const a=(hist()[ex]||[]).filter(x=>x.d<d);return a.length?a[a.length-1]:null}
 function roundTo(x,s){return Math.round(x/s)*s}
 function suggest(it,d){
-  const lp=lastPerf(it.ex,d);if(!lp)return null;
+  const lp=lastPerf(it.ex,d);if(it.rx&&it.rx.co&&typeof coLoad==='function')return coLoad(it,d,lp);if(!lp)return null;
   const ph=phaseOf(d),lph=phaseOf(lp.d),tgt=rangeOf(it.rx.reps)[1];
   const top=Math.max(...lp.sets.map(s=>+s.w)),reps=lp.sets.map(s=>+s.r);
   const lower=['main','sec'].includes(it.role)&&T[tplOf(d)]&&T[tplOf(d)].k==='lower';
@@ -505,6 +506,8 @@ spark:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 book:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>',
 upload:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>',
 link:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+whistle:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="14.5" r="6"/><path d="M9 8.5h12v4.5l-6.2 1.2"/><circle cx="9" cy="14.5" r="1.8"/><path d="M13 5.5V4"/></svg>',
+cam:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg>',
 trophy:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/></svg>',
 pause:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6v12M15 6v12"/></svg>',
 bolt:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',

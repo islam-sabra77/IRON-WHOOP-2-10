@@ -12,8 +12,8 @@ function drawMetric(){
     wk=`<div class="card" style="--c:${M.c}"><h4 class="disp u-m-0-0-8">By day of week</h4><div class="wkbars">${wa.map((q,i)=>`<div><i style="height:${q==null?4:Math.round(14+(M.dir===-1?(mx-q):(q-mn))/rg*52)}px;background:${M.c};opacity:${q==null?.2:.85}"></i><b class="num">${q==null?'–':key==='sleep'?q.toFixed(1):key==='steps'?(q/1000).toFixed(1)+'k':(M.dec?q.toFixed(1):Math.round(q))}</b><span>${DS[i]}</span></div>`).join('')}</div></div>`}
   const rows=all.slice(0,isBody?60:45).map(x=>{const av=mavg(key,x.d,30,true);const df=av!=null?x.v-av:null;const cls=df==null||M.dir===0?'neutral':(df*M.dir>=0?'good':'bad');
     return`<div class="hrow"><span>${nice(x.d)}</span><b class="num">${fmtM(key,x.v)}</b><em class="${cls}">${df==null?'':(df>=0?'+':'')+(key==='sleep'?Math.round(df*60)+'m':key==='steps'||key==='kcal'?Math.round(df).toLocaleString():(M.dec?df.toFixed(1):Math.round(df)))}</em>${isBody&&!UI.wdemo&&(B(x.d)||{})[key]!=null?`<button class="mini" data-a="bodydel" data-d="${x.d}" data-v="${key}" aria-label="Delete">✕</button>`:(isBody&&!UI.wdemo?'<span></span>':'')}</div>`}).join('');
-  openSheet(`<div class="mdhead" style="--c:${M.c}"><span class="dotc"></span><h4 class="disp">${M.l}</h4></div>
-  <div class="mdval" style="--c:${M.c}"><b class="disp num">${cur?fmtM(key,cur.v):'–'}</b><div><span class="muted">${cur?(cur.d===t?'Today':nice(cur.d)):'No data yet'}</span><br>${cur?deltaTxt(key,cur.v,a):''}</div></div>
+  openSheet(`<div class="mdhead" style="--c:${key==='rec'&&cur?recCol(cur.v):M.c}"><span class="dotc"></span><h4 class="disp">${M.l}</h4></div>
+  <div class="mdval" style="--c:${key==='rec'?'var(--ink)':M.c}"><b class="disp num">${cur?fmtM(key,cur.v):'–'}</b><div><span class="muted">${cur?(cur.d===t?'Today':nice(cur.d)):'No data yet'}</span><br>${cur?deltaTxt(key,cur.v,a):''}</div></div>
   ${isBody?`<button class="cta" style="--c:${M.c};margin:4px 0 6px" data-a="bodylog">＋ Log a measurement</button>`:''}
   <div class="card" style="--c:${M.c}"><div class="chipsrow u-mt-0">${(isBody?[[30,'1 month'],[90,'3 months'],[180,'6 months'],[365,'1 year']]:[[7,'7 days'],[30,'30 days'],[90,'90 days']]).map(([q,l])=>`<button class="mchip ${q===n?'on':''} u-c-ink" data-a="mrange" data-v="${q}">${l}</button>`).join('')}</div>
   <div class="wchart" id="mwrap"><div class="wtip" id="mtip"></div><svg id="mchart" viewBox="0 0 340 170"></svg></div><div class="kv" id="msum" style="grid-template-columns:repeat(4,1fr)"></div></div>
@@ -76,6 +76,7 @@ function renderProgress(){
     h+=`<button class="lh" data-a="lifthist" data-e="${ex}" aria-label="See ${esc(E[ex].n)} history"><div class="lhr"><div style="flex:1;min-width:0"><b class="u-fs-15">${esc(E[ex].n)}</b><div class="muted num u-fs-13">Best ${best} kg, ${hs[ex].length} session${hs[ex].length>1?'s':''}</div></div>${spark(pts)}<span class="lhgo">›</span></div></button>`});
   if(liftsAll.length>10)h+=`<button class="cta ghost" data-a="alllifts">${UI.allLifts?'Show top 10':'Show all '+liftsAll.length+' lifts'}</button>`;
   h+=`</div>`;
+  h+=timeCard();
   {const pl=plateaus();if(pl.length)h+=`<div class="card"><h4 class="disp">Stalled lifts</h4>${pl.map(x=>`<button class="lh" data-a="lifthist" data-e="${x.ex}"><div class="lhr"><div style="flex:1"><b class="u-fs-15">${esc(E[x.ex].n)}</b><div class="muted u-fs-13">Best ${x.best} kg e1RM · ${esc(x.fixes[0])}</div></div><span class="lhgo">›</span></div></button>`).join('')}</div>`}
   h+=ibCard();
   // extend
@@ -328,7 +329,7 @@ function weekData(ws){
   const hb=S.habits||[],habTot=hb.length*7,habOk=days.reduce((a,d)=>a+hb.filter(x=>habDone(x.id,d)).length,0);
   const w0=lastVal('weight',addD(ws,-1)),w1=lastVal('weight',we);
   const fd=days.map(d=>(S.food||{})[d]).filter(l=>l&&l.length),prot=fd.length?fd.reduce((a,l)=>a+l.reduce((b,x)=>b+(+x.p||0),0),0)/fd.length:null;
-  return{prot,ws,we,sched,done,v,pv,prs:prs.sort((a,b)=>b.up-a.up),rec,slp,str,wks,sup:supTot?supDone/supTot:null,hab:habTot?habOk/habTot:null,w0,w1};
+  return{cardio:cardioTotal(ws,we),prot,ws,we,sched,done,v,pv,prs:prs.sort((a,b)=>b.up-a.up),rec,slp,str,wks,sup:supTot?supDone/supTot:null,hab:habTot?habOk/habTot:null,w0,w1};
 }
 function nextFocus(ws){const nd=addD(ws,8),ph=phaseOf(nd),wi=weekInt(nd);const pl=plateaus();
   if(ph.deload)return'Deload week: lighter loads, 2 sets each, sleep well. The next cycle starts stronger.';
@@ -342,8 +343,8 @@ function reportSheet(ws){
   openSheet(`<h4 class="disp">${short(r.ws)} – ${short(r.we)}</h4>
   <div class="stats3"><div class="stat"><b class="disp num">${r.done}/${r.sched}</b><span>${LA('Sessions','الجلسات')}</span></div><div class="stat"><b class="disp num">${fvol(r.v.vol)}</b><span>${LA('Volume','الحجم')}${dv!=null?` ${dv>=0?'+':''}${Math.round(dv*100)}%`:''}</span></div>
   <div class="stat"><b class="disp num">${r.prs.length}</b><span>${LA('Records','أرقام قياسية')}</span></div><div class="stat"><b class="disp num">${r.v.sets}</b><span>${LA('Sets','المجموعات')}</span></div>
-  ${r.rec!=null?`<div class="stat"><b class="disp num" style="color:${recCol(r.rec)}">${Math.round(r.rec)}%</b><span>${LA('Recovery','التعافي')}</span></div>`:''}${r.slp!=null?`<div class="stat"><b class="disp num">${hm(r.slp)}</b><span>${LA('Sleep','النوم')}</span></div>`:''}
-  ${r.str!=null?`<div class="stat"><b class="disp num">${r.str.toFixed(1)}</b><span>${LA('Strain','الإجهاد')}</span></div>`:''}${r.wks.length?`<div class="stat"><b class="disp num">${r.wks.length}</b><span>${LA('Workouts','التمارين')}</span></div>`:''}
+  ${r.rec!=null?`<div class="stat"><b class="disp num recnum" style="--c:${recCol(r.rec)}">${Math.round(r.rec)}%</b><span>${LA('Recovery','التعافي')}</span></div>`:''}${r.slp!=null?`<div class="stat"><b class="disp num">${hm(r.slp)}</b><span>${LA('Sleep','النوم')}</span></div>`:''}
+  ${r.str!=null?`<div class="stat"><b class="disp num">${r.str.toFixed(1)}</b><span>${LA('Strain','الإجهاد')}</span></div>`:''}${r.wks.length?`<div class="stat"><b class="disp num">${r.wks.length}</b><span>${LA('Workouts','التمارين')}</span></div>`:''}${r.cardio?`<div class="stat"><b class="disp num" data-raw>${r.cardio} ${LA('min','د')}</b><span>${LA('Cardio','الكارديو')}</span></div>`:''}
   ${r.prot!=null?`<div class="stat"><b class="disp num">${Math.round(r.prot)} g</b><span>${LA('Protein','البروتين')}</span></div>`:''}<div class="stat"><b class="disp num">${pct(r.sup)}</b><span>${LA('Supplements','المكمّلات')}</span></div><div class="stat"><b class="disp num">${pct(r.hab)}</b><span>${LA('Habits','العادات')}</span></div>
   ${r.w1&&r.w0?`<div class="stat"><b class="disp num">${(r.w1.v-r.w0.v>=0?'+':'')+(r.w1.v-r.w0.v).toFixed(1)} kg</b><span>${LA('Weight','الوزن')}</span></div>`:''}</div>
   ${r.prs.length?`<div class="card u-mt-10"><b>${IC.trophy} Personal records</b>${r.prs.slice(0,6).map(x=>`<div class="hrow" style="grid-template-columns:1fr auto"><button class="wklink" data-a="lifthist" data-e="${x.ex}">${esc(E[x.ex].n)} ›</button><b class="num">${x.e1} kg e1RM <span class="u-tc-ok">+${x.up}</span></b></div>`).join('')}</div>`:''}
@@ -359,12 +360,12 @@ function readinessScore(d,sore,energy){const w=whoopDay(d),x=(S.wdata||{})[d]||{
   sc+={1:-20,2:-10,3:0,4:5,5:10}[energy]||0;if(energy<=2)why.push('low energy');else if(energy>=4)why.push('good energy');
   if(x.sleep&&x.sleep.perf!=null&&x.sleep.perf<70){sc-=10;why.push(`sleep ${Math.round(x.sleep.perf)}%`)}
   sc=Math.max(0,Math.min(100,Math.round(sc)));return{score:sc,lvl:sc>=67?'g':sc>=34?'y':'r',why}}
-function readinessSheet(d){if(typeof morningSheet==='function'&&!recLive())return morningSheet(d);const q=UI.rc=UI.rc&&UI.rc.d===d?UI.rc:Object.assign({d,sore:2,energy:3},(S.rcheck||{})[d]||{});const r=readinessScore(d,q.sore,q.energy),c={g:'var(--ok)',y:'var(--warn)',r:'var(--bad)'}[r.lvl];
+function readinessSheet(d){if(typeof morningSheet==='function'&&!recLive())return morningSheet(d);const q=UI.rc=UI.rc&&UI.rc.d===d?UI.rc:Object.assign({d,sore:2,energy:3},(S.rcheck||{})[d]||{});const r=readinessScore(d,q.sore,q.energy),c=recCol(r.score);
   const row=(f,l,labels)=>`<label class="fl2">${l}</label><div class="obrow">${[1,2,3,4,5].map(v=>`<button class="obopt ${q[f]===v?'on':''}" data-a="rcset" data-f="${f}" data-v="${v}"><b>${v}</b><span>${labels[v-1]}</span></button>`).join('')}</div>`;
   openSheet(`<h4 class="disp">Readiness check</h4>
   ${row('sore','Muscle soreness',['None','Slight','Some','Sore','Very'])}${row('energy','Energy',['Drained','Low','OK','Good','Great'])}
   <div class="rcscore" style="--c:${c}">${ring(r.score/100,c,96,11,r.score)}<div><b class="disp u-fs-24">${{g:'Ready to push',y:'Train lighter',r:'Recovery day'}[r.lvl]}</b><p class="u-fs-14 u-m-4-0-0">${r.why.length?esc(r.why.join(', '))+'. ':''}${{g:'Full session as planned.',y:'One set fewer on accessories and arms, main lifts stop 2 reps short, cardio stays easy.',r:'Lifting is off today: mobility, core and an easy 30-minute walk or ride.'}[r.lvl]}</p></div></div>
-  <button class="cta" style="--c:${c}" data-a="rcsave">Use this for today</button><button class="cta ghost" data-a="close">Not now</button>`)}
+  <button class="cta u-c-upper" data-a="rcsave">Use this for today</button><button class="cta ghost" data-a="close">Not now</button>`)}
 function liftSheet(ex){
   const e=E[ex];if(!e)return;const all=(hist()[ex]||[]).slice(),c=COLORS.upper;
   if(!all.length){openSheet(`<h4 class="disp">${esc(e.n)}</h4><p class="muted u-fs-14">${LA('No weights logged yet.','لا أوزان مسجّلة بعد.')}</p><button class="cta ghost" data-a="close">Close</button>`);return}

@@ -111,7 +111,7 @@ function missedCard(){
   const pick=msPick(st0),st=msFrom(st0,pick),many=st0.carry.length>1;
   const pv=msPreview(st),k=pv.k,when=msWhen(pv.d,st.t),n=st.miss.length;
   const src=S.whoop&&S.whoop.connected?'WHOOP':S.oura&&S.oura.connected?'Oura':LA('Your readiness','جاهزيتك');
-  const red=st.red?' '+LA(`${src} has today as a Red day, so lifting starts tomorrow.`,`${src} يعتبر اليوم يومًا أحمر، لذا يبدأ التمرين غدًا.`):'';
+  const red=st.red?' '+LA(`${src} says recovery today, so lifting starts tomorrow.`,`${src} ينصح بالتعافي اليوم، لذا يبدأ التمرين غدًا.`):'';
   let title,body,go,no;
   if(st.long){const ph=phaseOf(st.base<S.start?S.start:st.base),w=st.pause.w;
     title=LA(`Welcome back: ${st.off} days since your last session`,`أهلًا بعودتك: ${arDays(st.off)} منذ آخر جلسة`);

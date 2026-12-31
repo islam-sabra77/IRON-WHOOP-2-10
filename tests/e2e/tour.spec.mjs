@@ -28,7 +28,7 @@ test('a first-time user gets the app tour once, and can step through it', async 
 test('Settings has a button that opens the tour, and Show me opens that part of the app', async ({ page }) => {
   await openApp(page);
   await page.evaluate(() => settingsSheet());
-  await page.click('#set-tour [data-a="tour"]');
+  await page.click('#set-tour');
   const panel = page.locator('#panel');
   await expect(panel).toContainText('Step 1 of 8');
   await panel.locator('[data-a="tournext"]').click();

@@ -27,10 +27,6 @@ function instCard() {
   return `<div class="card"><div class="ctop"><h4 class="disp u-m-0">${esc(LA('Add IRON to your Home Screen', 'أضف IRON إلى الشاشة الرئيسية'))}</h4><button class="mini" data-a="insthide" aria-label="${esc(LA('Hide', 'إخفاء'))}">${esc(LA('Hide', 'إخفاء'))}</button></div>
   <button class="cta u-c-upper u-m-0" data-a="instopen">${esc(LA('Show me how', 'أرني كيف'))}</button></div>`;
 }
-function instSettingsHTML() {
-  if (!instNeeded()) return '';
-  return `<div class="card u-mt-12" id="set-install"><h4 class="disp u-fs-22">${esc(LA('Add IRON to your Home Screen', 'أضف IRON إلى الشاشة الرئيسية'))}</h4><button class="cta ghost u-m-0" data-a="instopen">${esc(LA('Show me how', 'أرني كيف'))}</button></div>`;
-}
 const instSteps = (list) => `<ol class="instol">${list.map((x) => `<li>${x}</li>`).join('')}</ol>`;
 function instSheet() {
   const k = instKind(), signedIn = typeof acct === 'function' && acct(), synced = typeof syncOn === 'function' && syncOn();

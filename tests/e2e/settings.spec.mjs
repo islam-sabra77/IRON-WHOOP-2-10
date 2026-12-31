@@ -1,0 +1,91 @@
+// Settings: a short list of even groups, each row on its own page; Home shows what you pick there; and recovery scores in WHOOP's colors.
+import { test, expect } from '@playwright/test';
+import { openApp, noErrors, liftingDay, openDay } from './helpers.mjs';
+
+const PAGES = { home: '.tbpick', bar: '.tbprev', display: '[data-a="setheme"]', workouts: '[data-f="rpe"]', plan: '#set-plan', injuries: '#injcard', recovery: '#set-whoop', alerts: '#remcard' };
+
+test('Settings is one list of rows; each opens its page and Back returns to the same place', async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => { UI.tab = 'more'; rerender(); });
+  await page.click('[data-a="settings"]');
+  const panel = page.locator('#panel');
+  await expect(panel.locator('.setg')).toHaveCount(5);
+  // every row has the same size
+  const box = await panel.locator('.mitem').evaluateAll((els) => els.map((el) => { const b = el.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height), Math.round(b.left)]; }));
+  for (const i of [0, 1, 2]) expect(Math.max(...box.map((b) => b[i])) - Math.min(...box.map((b) => b[i]))).toBeLessThanOrEqual(1);
+  for (const [k, sel] of Object.entries(PAGES)) {
+    await panel.locator(`[data-a="setpage"][data-v="${k}"]`).click();
+    await expect(panel.locator(sel).first()).toBeVisible();
+    // the title sits in the middle of the sheet
+    const off = await panel.evaluate((p) => { const h = p.querySelector('.sethead h4').getBoundingClientRect(), b = p.getBoundingClientRect(); return Math.abs((h.left + h.right) / 2 - (b.left + p.clientWidth / 2)); });
+    expect(off).toBeLessThan(2);
+    await panel.locator('.sethead [data-a="setpage"]').click();
+    await expect(panel.locator('.setg')).toHaveCount(5);
+  }
+  noErrors(page);
+});
+
+test('changing a setting keeps you on its page', async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => settingsSheet('display'));
+  await page.click('[data-a="setheme"][data-v="dark"]');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.click('[data-a="prefset"][data-f="unit"][data-v="lb"]');
+  await page.click('[data-a="prefset"][data-f="lang"][data-v="ar"]');
+  await expect(page.locator('.sethead h4')).toHaveText('العرض واللغة');
+  expect(await page.evaluate(() => [prefs().unit, prefs().lang])).toEqual(['lb', 'ar']);
+  await page.click('.sethead [data-a="setpage"]');
+  await expect(page.locator('#panel')).toContainText('التمارين');
+  expect(await page.locator('#panel .setbody').innerText()).not.toMatch(/Workouts|Reminders|Privacy|Feedback/);
+  noErrors(page);
+});
+
+test('Home starts simple, and Settings decides what else it shows', async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    const t = todayS(); S.guide = { off: 1 }; S.bkNag = t; S.whoop.connected = true; S.wdata[t] = { rec: 80, hrv: 60, rhr: 50 };
+    for (let i = 1; i <= 4; i++) S.logs[addD(t, -i * 3)] = { s0: { ex: 'bbBench', sets: [{ w: String(70 + i), r: '5', d: 1 }] } };
+    save(); UI.tab = 'home'; rerender();
+  });
+  const on = async (sel, n) => expect(page.locator('#view ' + sel), sel).toHaveCount(n);
+  for (const s of ['.hg-ready', '.hg-days', '.hg-sess', '.hg-checks']) await on(s, 1);
+  for (const s of ['.hg-moves', '.wkcard', '.hg-lift', '.hg-strip', '.hg-item']) await on(s, 0);
+  await page.click('#view [data-a="setpage"][data-v="home"]');
+  await expect(page.locator('.sethead h4')).toHaveText('Home page');
+  for (const k of ['lifts', 'goal', 'glance', 'recovery', 'week', 'checks']) await page.click(`[data-a="homepart"][data-v="${k}"]`);
+  await expect(page.locator('.sethead h4')).toHaveText('Home page');
+  await page.click('#panel .btnrow [data-a="close"]');
+  for (const s of ['.wkcard', '.hg-lift', '.hg-strip', '.hg-sess']) await on(s, 1);
+  for (const s of ['.hg-ready', '.hg-days', '.hg-checks']) await on(s, 0);
+  // remembered after a restart
+  await page.reload();
+  await page.evaluate(() => { UI.tab = 'home'; rerender(); });
+  await on('.hg-lift', 1); await on('.hg-days', 0);
+  await page.evaluate(() => settingsSheet('home'));
+  await page.click('[data-a="homereset"]');
+  expect(await page.evaluate(() => 'home' in S.prefs)).toBe(false);
+  await on('.hg-days', 1); await on('.hg-lift', 0);
+  noErrors(page);
+});
+
+test('a recovery score has the color WHOOP gives it, whatever the session is', async ({ page }) => {
+  await openApp(page);
+  // WHOOP: green 67 to 100, yellow 34 to 66, red 0 to 33, in its own shades
+  expect(await page.evaluate(() => [100, 67, 66.6, 66, 50, 34, 33.4, 33, 1].map(recCol))).toEqual(['#16EC06', '#16EC06', '#16EC06', '#FFDE00', '#FFDE00', '#FFDE00', '#FF0026', '#FF0026', '#FF0026']);
+  const d = await liftingDay(page);
+  const seen = await page.evaluate((d) => {
+    const t = todayS(); S.whoop.connected = true; S.whoop.auto = true;
+    for (const x of [t, d]) { for (let i = 1; i <= 12; i++) S.wdata[addD(x, -i)] = { rec: 80, hrv: 60, rhr: 50 }; }
+    for (const x of [t, d]) S.wdata[x] = { rec: 45, hrv: 45, rhr: 60 }; // yellow in WHOOP, with HRV well below normal
+    save(); UI.tab = 'home'; rerender();
+    return { arc: document.querySelectorAll('.hg-gauge path')[1].getAttribute('stroke'), txt: document.querySelector('.hg-rtx').textContent, lvl: whoopDay(d).lvl };
+  }, d);
+  expect(seen.arc).toBe('#FFDE00'); expect(seen.txt).toContain('Yellow recovery');
+  expect(seen.lvl).toBe('r'); // the session still eases, as before
+  await openDay(page, d);
+  expect(await page.locator('.rdy .whoop').evaluate((el) => getComputedStyle(el).getPropertyValue('--c').trim())).toBe('#FFDE00');
+  await page.evaluate(() => { UI.tab = 'whoop'; rerender(); });
+  const body = await page.locator('.whrec').innerHTML();
+  expect(body).toContain('#FFDE00'); expect(body).not.toContain('#FF0026');
+  noErrors(page);
+});

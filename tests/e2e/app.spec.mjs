@@ -14,6 +14,7 @@ test('every tab renders without errors', async ({ page }) => {
 
 test('home tiles open their tabs', async ({ page }) => {
   await openApp(page);
+  await page.evaluate(() => { prefs().home = { glance: 1 }; save(); }); // the tiles are off until you switch them on
   for (const v of ['build', 'progress', 'travel']) {
     await page.evaluate(() => { UI.tab = 'home'; rerender(); });
     await page.locator(`[data-a="hgo"][data-v="${v}"]`).first().click();
@@ -28,16 +29,18 @@ test('home is interactive: day picker, supplements, protein and lifts', async ({
     const t = todayS();
     for (let i = 1; i <= 4; i++) S.logs[addD(t, -i * 3)] = { s0: { ex: 'bbBench', sets: [{ w: String(70 + i), r: '5', d: 1 }] }, s1: { ex: 'bbBackSquat' in E ? 'bbBackSquat' : 'bbBench', sets: [{ w: '100', r: '5', d: 1 }] } };
     S.whoop.connected = true; S.wdata[t] = { rec: 45, hrv: 60, rhr: 55, sleep: { dur: 6.8, perf: 80 } };
-    save(); UI.tab = 'home'; rerender();
+    prefs().home = { lifts: 1 }; save(); UI.tab = 'home'; rerender();
   });
-  await expect(page.locator('.hg-hero')).toContainText('Yellow day');
+  await expect(page.locator('.hg-hero')).toContainText('Yellow recovery');
   await page.click('[data-a="hwhy"]');
   await expect(page.locator('.hg-why')).toContainText('6h 48m');
   // pick another day: the session card follows it
   const other = await page.evaluate(() => { const ws = sunOf(todayS()); for (let i = 0; i < 7; i++) { const d = addD(ws, i); if (d !== todayS() && tplOf(d)) return { d, n: T[tplOf(d)].n }; } });
   await page.click(`[data-a="hday"][data-d="${other.d}"]`);
   await expect(page.locator('.hg-sess h3')).toHaveText(other.n);
-  // tick a supplement and add protein
+  // open today's checks, tick a supplement and add protein
+  await expect(page.locator('.hg-item')).toHaveCount(0);
+  await page.click('[data-a="homechk"]');
   const sid = await page.evaluate(() => S.supps[0].id);
   await page.click(`[data-a="hsupp"][data-k="${sid}"]`);
   expect(await page.evaluate((id) => !!(S.suppLog[todayS()] || {})[id], sid)).toBe(true);
@@ -45,6 +48,7 @@ test('home is interactive: day picker, supplements, protein and lifts', async ({
   expect(await page.evaluate(() => nutDay(todayS()).p)).toBe(20);
   // switch lifts
   const tabs = page.locator('.hg-seg button');
+  await expect(tabs.first()).toBeVisible();
   if (await tabs.count() > 1) { await tabs.nth(1).click(); await expect(tabs.nth(1)).toHaveClass(/on/); }
   noErrors(page);
 });
@@ -83,16 +87,6 @@ test('ticking a set asks for RPE and saves it', async ({ page }) => {
   await page.click('.rperow button[data-v="8"]');
   const e = await page.evaluate(([d, k]) => { const [sl, i] = k.split('|'); return S.logs[d][sl].sets[+i].e; }, [d, k]);
   expect(e).toBe(8);
-  noErrors(page);
-});
-
-test('focus mode logs a set', async ({ page }) => {
-  await openApp(page);
-  const d = await liftingDay(page); await openDay(page, d);
-  await page.click('[data-a="focus"]');
-  await page.click('[data-a="fxdone"]');
-  const n = await page.evaluate((d) => groupsTotal(d).done, d);
-  expect(n).toBe(1);
   noErrors(page);
 });
 

@@ -118,6 +118,7 @@ function assess(days, key) {
 	const rhrDelta = rhrBase && d.rhr_bpm != null ? d.rhr_bpm - rhrBase : null;
 
 	let level = d.recovery >= GREEN ? 'green' : d.recovery >= YELLOW ? 'yellow' : 'red';
+	const whoopColor = level; // what WHOOP itself shows for the score
 	const why = [`Recovery ${Math.round(d.recovery)}%`];
 	let adjusted = false;
 
@@ -134,6 +135,7 @@ function assess(days, key) {
 
 	return {
 		...d,
+		whoop_color: whoopColor,
 		level,
 		adjusted,
 		why,
@@ -178,7 +180,7 @@ function series(days, { withSleep = false, withStrain = false } = {}) {
 		const a = assess(days, k);
 		if (!a) return null;
 		const row = {
-			date: a.date, recovery: a.recovery, level: a.level, adjusted: a.adjusted,
+			date: a.date, recovery: a.recovery, whoop_color: a.whoop_color, level: a.level, adjusted: a.adjusted,
 			hrv_ms: a.hrv_ms, rhr_bpm: a.rhr_bpm,
 			hrv_vs_baseline_pct: a.hrv_vs_baseline_pct, rhr_vs_baseline_bpm: a.rhr_vs_baseline_bpm,
 			calibrating: a.calibrating,
@@ -224,7 +226,7 @@ const TOOLS = [
 		name: 'whoop_today',
 		title: 'Today’s WHOOP readiness',
 		description: 'The most recent scored day: recovery, HRV and resting HR against their 30-day '
-			+ 'baselines, last night’s sleep, yesterday’s strain, and IRON’s readiness level '
+			+ 'baselines, last night’s sleep, yesterday’s strain, the color WHOOP gives the score (whoop_color), and IRON’s training level '
 			+ '(green/yellow/red) with the reasoning behind it.',
 		inputSchema: {
 			type: 'object',
@@ -262,8 +264,8 @@ const TOOLS = [
 	{
 		name: 'whoop_recovery',
 		title: 'Recovery history',
-		description: 'Daily recovery score, HRV and resting heart rate with 30-day baseline deltas '
-			+ 'and IRON readiness levels, for trend and correlation questions.',
+		description: 'Daily recovery score, HRV and resting heart rate with 30-day baseline deltas, '
+			+ 'the color WHOOP gives the score (whoop_color) and IRON training levels, for trend and correlation questions.',
 		inputSchema: daysParam(),
 		run: async (session, args) => {
 			const tz = args.tz_offset_minutes ?? 0;
@@ -364,8 +366,9 @@ async function handleRpc(msg, deviceKey) {
 			protocolVersion: asked || DEFAULT_PROTOCOL,
 			capabilities: { tools: { listChanged: false } },
 			serverInfo: SERVER,
-			instructions: 'WHOOP recovery, sleep and strain for a single IRON user. Readiness levels '
-				+ 'match the IRON app: green at 67%+, yellow at 34%+, downgraded one level when HRV is '
+			instructions: 'WHOOP recovery, sleep and strain for a single IRON user. whoop_color is '
+				+ 'the score’s color in WHOOP: green 67%+, yellow 34–66%, red below. level is the training level '
+				+ 'in the IRON app: the same bands, downgraded one level when HRV is '
 				+ '10% or more below its 30-day baseline or resting HR is 5+ bpm above it.',
 		});
 	}

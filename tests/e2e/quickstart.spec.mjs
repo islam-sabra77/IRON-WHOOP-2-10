@@ -23,6 +23,11 @@ test('quick start builds a plan in a few taps and the first-week guide appears',
   await page.evaluate(() => { UI.tab = 'home'; rerender(); });
   await expect(page.locator('.fwg')).toContainText('Your first week');
   await expect(page.locator('.fwg .fwi.ok')).toContainText('Build your plan');
+  // once there is training to lose, the backup reminder joins the guide instead of replacing it
+  await expect(page.locator('.protect')).toHaveCount(0);
+  await page.evaluate(() => { S.logs[todayS()] = { s0: { ex: 'bbBench', sets: [{ w: '60', r: '5', d: 1 }] } }; save(); rerender(); });
+  await expect(page.locator('.protect')).toBeVisible();
+  await expect(page.locator('.fwg')).toBeVisible();
   await page.click('.fwg [data-a="fwoff"]');
   await expect(page.locator('.fwg')).toHaveCount(0);
   expect(errors).toEqual([]);

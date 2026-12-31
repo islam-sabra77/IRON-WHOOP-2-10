@@ -54,7 +54,7 @@ Object.assign(AR,{
 AR_PART.push(
  [/^Good morning, (.+)$/,'صباح الخير، $1'],[/^Good afternoon, (.+)$/,'مساء الخير، $1'],[/^Good evening, (.+)$/,'مساء الخير، $1'],
  [/^Good morning$/,'صباح الخير'],[/^Good afternoon$/,'مساء الخير'],[/^Good evening$/,'مساء الخير'],
- [/^(\d+) moves · about (.+?)( · trimmed for recovery)?$/,(m,a,b,c)=>a+' تمارين · نحو '+b+(c?' · مخففة للتعافي':'')],
+ [/^(\d+) moves · about (.+?)( · trimmed for recovery)?$/,(m,a,b,c)=>a+' تمارين · نحو '+b.replace(/ min$/,' د')+(c?' · مخففة للتعافي':'')],
  [/^Start ([A-Z][^ ]* [A-Z0-9])$/,'ابدأ $1'],[/^Continue · (\d+)% done$/,'تابع · $1% منجز'],
  [/^Protein (\d+) of (\d+) g$/,'البروتين $1 من $2 غ'],[/^(.+) to go$/,'متبقٍ: $1'],
  [/^(\d+)-week streak\.$/,'سلسلة $1 أسابيع.'],[/^(\d+) more sessions? this week keeps it going\.$/,'$1 جلسات إضافية هذا الأسبوع تحافظ عليها.'],
@@ -99,3 +99,10 @@ AR_PART.push(
  [/^(\d+)-day streak$/,'سلسلة $1 يوم'],[/^(\d+) weeks from (.+)$/,'$1 أسبوعًا من $2'],
  [/^· (-?[+\d.]+) (\S+)\/week$/,'· $1 $2 أسبوعيًا'],[/^· (-?[+\d.]+) (\S+)\/week, before your date$/,'· $1 $2 أسبوعيًا، قبل موعدك'],[/^· (-?[+\d.]+) (\S+)\/week, (\d+) weeks after your date$/,'· $1 $2 أسبوعيًا، بعد موعدك بـ $3 أسبوع'],
  [/^Connected\. Last sync (.+)$/,'متصل. آخر مزامنة $1'],[/^([▲▼]) ([\d.]+) pts (.+)$/,'$1 $2 نقطة $3']);
+/* recovery scores by WHOOP's color, and the session they lead to */
+Object.assign(AR,{
+ 'Green recovery':'تعافٍ أخضر','Yellow recovery':'تعافٍ أصفر','Red recovery':'تعافٍ أحمر','Full session':'جلسة كاملة','Lighter':'أخف','Lighter session':'جلسة أخف',
+ 'Easy cardio today':'كارديو سهل اليوم','Today set to a full session':'اليوم: جلسة كاملة','Today set to a lighter session':'اليوم: جلسة أخف','Today set to recovery only':'اليوم: تعافٍ فقط',
+ 'Start set timer':'ابدأ مؤقت المجموعة'});
+AR_PART.push([/^· cardio (\d+(?:\.\d+)?) min$/,'· كارديو $1 د']);
+Object.assign(AR,{"You stay in charge: change the session type at the top of the page, or add and remove sets on the card.":'القرار لك: غيّر نوع الجلسة أعلى الصفحة، أو أضف المجموعات وأزلها من البطاقة.'});

@@ -31,7 +31,11 @@ try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
 const FRESH=!S||typeof S!=='object';
 if(!S||typeof S!=='object')S=defaults();
 S=Object.assign(defaults(),S);
-function save(){S._u=Date.now();try{PHC={}}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(typeof saveFailed==='function')saveFailed(e)}if(typeof syncSoon==='function')syncSoon()}
+/* signing out empties the phone but keeps its language */
+if(FRESH)try{const l=localStorage.getItem('iron-lang');if(l)S.prefs={lang:l}}catch(e){/* starts in English */}
+/* PHONE_OFF: this phone is being emptied, or a backup has just replaced its data: nothing may be written back before the page reloads */
+let PHONE_OFF=false;
+function save(){if(PHONE_OFF)return;S._u=Date.now();try{PHC={}}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(typeof saveFailed==='function')saveFailed(e)}if(typeof syncSoon==='function')syncSoon()}
 
 /* ---------- dates ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -445,6 +449,7 @@ function buildPlan(a){
 }
 function applyProfile(){
   if(!S.prof||!S.prof.plan)return;const P=S.prof.plan;
+  Object.assign(T,S.prof.oldT||{});/* sessions from before a coach's plan, for the days that used them */
   Object.assign(T,P.tpls);Object.assign(MOB,P.mob);Object.assign(WU,P.wu);Object.keys(P.rot||{}).forEach(k=>{ROT[k]=P.rot[k]});
   TPL_KEYS.length=0;[...new Set(Object.keys(P.tpls))].forEach(k=>TPL_KEYS.push(k));TPL_KEYS.push('long','rest');
 }

@@ -24,20 +24,20 @@ test('a Yellow day you set yourself explains what changed and why', async ({ pag
   await page.click('[data-a="ready"][data-v="y"]');
   const card = page.locator('.whycard');
   await card.locator('[data-a="whytog"]').click(); // the card starts collapsed
-  await expect(card).toContainText('Yellow day: lighter session');
-  await expect(card).toContainText('Because you set this day to Yellow.');
+  await expect(card).toContainText('Lighter session today');
+  await expect(card).toContainText('Because you set this day to a lighter session.');
   const after = await accessory(page, d);
   expect(after.sets).toBe(before.sets - 1);
   expect(after.adj).toContain('y-');
   const line = page.locator(`.whyline[data-k="${after.slot}"]`);
   await expect(line).toContainText('−1 set');
-  await expect(line).toContainText('Yellow day');
+  await expect(line).toContainText('Lighter session');
   await line.click();
   const panel = page.locator('#panel');
   await expect(panel).toContainText('Why this today');
   await expect(panel.locator('.whybox').first()).toContainText(after.base + ' ×');
   await expect(panel.locator('.whybox.on')).toContainText(after.sets + ' ×');
-  await expect(panel).toContainText('You set this day to Yellow');
+  await expect(panel).toContainText('You set this day to a lighter session');
   noErrors(page);
 });
 
@@ -53,7 +53,7 @@ test('a WHOOP-driven Yellow day quotes the recovery numbers', async ({ page }) =
   await openDay(page, d);
   const card = page.locator('.whycard');
   await card.locator('[data-a="whytog"]').click(); // the card starts collapsed
-  await expect(card).toContainText('Yellow day: lighter session');
+  await expect(card).toContainText('Lighter session today');
   await expect(card).toContainText('Because WHOOP recovery 70%, HRV 25% below your 30-day average.');
   const a = await accessory(page, d);
   await expect(page.locator(`.whyline[data-k="${a.slot}"]`)).toContainText('WHOOP recovery 70%');
@@ -66,8 +66,8 @@ test('a Red day says lifting is off and why', async ({ page }) => {
   await openDay(page, d);
   await page.click('[data-a="ready"][data-v="r"]');
   await page.click('.whycard [data-a="whytog"]');
-  await expect(page.locator('.whycard')).toContainText('Red day: recovery only');
-  await expect(page.locator('.whycard')).toContainText('Because you set this day to Red.');
+  await expect(page.locator('.whycard')).toContainText('Recovery only today');
+  await expect(page.locator('.whycard')).toContainText('Because you set this day to recovery only.');
   noErrors(page);
 });
 
@@ -103,13 +103,13 @@ test('the adjustments card starts as one line, opens on tap and can be hidden an
   await page.click('[data-a="ready"][data-v="y"]');
   const card = page.locator('.whycard');
   await expect(card).toHaveClass(/whymin/);
-  await expect(card).toContainText('Yellow day: lighter session');
+  await expect(card).toContainText('Lighter session today');
   await expect(card).not.toContainText('Because');
   await card.locator('[data-a="whytog"]').click();
-  await expect(card).toContainText('Because you set this day to Yellow.');
+  await expect(card).toContainText('Because you set this day to a lighter session.');
   await page.click('[data-a="whyhide"]');
   await expect(page.locator('.whycard')).toHaveCount(0);
-  await page.evaluate(() => settingsSheet());
+  await page.evaluate(() => settingsSheet('workouts'));
   await page.click('[data-a="preftog"][data-f="whyHide"]');
   await page.evaluate(() => { closeSheet(); rerender(); });
   await expect(page.locator('.whycard')).toHaveCount(1);

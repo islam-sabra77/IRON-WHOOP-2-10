@@ -324,6 +324,7 @@ test('WHOOP connector for Claude: MCP protocol, read-only tools, and the same di
     j = await (await rpc('tools/call', { name: 'whoop_today', arguments: {} })).json();
     assert.ok(!j.result.isError, JSON.stringify(j));
     assert.match(j.result.content[0].text, /"level": "yellow"/);
+    assert.match(j.result.content[0].text, /"whoop_color": "green"/); // the score keeps WHOOP's own color
     // A WHOOP outage keeps the login; a revoked login removes it
     tokenMode = 'down'; await store.setJSON(id, { rt: 'rt-0', at: 'at-0', exp: Date.now() - 1 });
     j = await (await rpc('tools/call', { name: 'whoop_body', arguments: {} })).json();
@@ -455,12 +456,18 @@ test('coach link: one-time join, each side writes only its own box, either side 
   const coach = made.tok, id = made.id;
   assert.equal((await call('PUT', `id=${id}&box=plan`, coach, { enc })).status, 409, 'nothing to send before the client joins');
   assert.equal((await call('POST', '', null, { op: 'join', id, inv: 'f'.repeat(32) })).status, 403);
+  assert.equal((await call('POST', '', null, { op: 'open', id, inv: 'f'.repeat(32) })).status, 403, 'only the real invite counts as opened');
+  assert.equal((await (await call('GET', `id=${id}`, coach)).json()).openedAt, null);
+  assert.equal((await call('POST', '', null, { op: 'open', id, inv: made.inv })).status, 200);
+  const seen = await (await call('GET', `id=${id}`, coach)).json();
+  assert.ok(seen.openedAt > 0 && !seen.joined, 'the coach sees it was opened, not joined');
   const joined = await call('POST', '', null, { op: 'join', id, inv: made.inv });
   assert.equal(joined.status, 200);
   const client = (await joined.json()).tok;
   assert.equal((await call('POST', '', null, { op: 'join', id, inv: made.inv })).status, 409, 'an invite works once');
+  assert.equal((await call('POST', '', null, { op: 'open', id, inv: made.inv })).status, 409, 'a used invite says so when opened');
   assert.equal((await call('GET', `id=${id}`, coach)).status, 200);
-  assert.deepEqual(await (await call('GET', `id=${id}`, client)).json(), { joined: true, planAt: null, dataAt: null });
+  assert.deepEqual(await (await call('GET', `id=${id}`, client)).json(), { joined: true, openedAt: null, planAt: null, dataAt: null });
   assert.equal((await call('PUT', `id=${id}&box=plan`, coach, { enc })).status, 200);
   assert.equal((await call('PUT', `id=${id}&box=plan`, client, { enc })).status, 403, 'the client cannot write the plan');
   assert.equal((await call('PUT', `id=${id}&box=data`, coach, { enc })).status, 403, 'the coach cannot write progress');
@@ -470,8 +477,14 @@ test('coach link: one-time join, each side writes only its own box, either side 
   assert.equal((await call('GET', `id=${id}`, 'e'.repeat(48))).status, 403);
   assert.equal((await call('GET', `id=${id}`, 'short')).status, 401);
   assert.equal((await call('PUT', `id=${id}&box=data`, client, { enc: { iv: 'a', ct: 'x'.repeat(500_000) } })).status, 413);
+  // the history for the period the client picked: theirs to write, bigger, and gone with the link
+  assert.equal((await call('PUT', `id=${id}&box=hist`, coach, { enc })).status, 403, 'the coach cannot write history');
+  assert.equal((await call('PUT', `id=${id}&box=hist`, client, { enc: { iv: 'a', ct: 'x'.repeat(500_000) } })).status, 200);
+  assert.equal((await call('PUT', `id=${id}&box=hist`, client, { enc: { iv: 'a', ct: 'x'.repeat(950_000) } })).status, 413);
+  assert.ok((await (await call('GET', `id=${id}`, coach)).json()).histAt > 0);
   assert.equal((await call('DELETE', `id=${id}`, client)).status, 200);
   assert.equal((await call('GET', `id=${id}&box=plan`, coach)).status, 404);
+  assert.equal((await globalThis.__ironStore('coachlink').list({ prefix: 'b:' + id })).blobs.length, 0, 'nothing is left behind');
 });
 
 test('accounts: sign up, confirm the email, sign in, reset the password, delete', async () => {
@@ -631,6 +644,7 @@ test('AI allowance: guests, free and paid accounts each get their monthly uses, 
   assert.equal((await me(g, tok)).limit, 80);
   assert.equal((await adm('POST', { action: 'brake', cap: 1234 })).status, 200);
   assert.equal((await (await adm('GET')).json()).brake.cap, 1234);
+  assert.equal((await adm('POST', { action: 'video', who: 'coach', gb: 50 })).status, 200); { const v = (await (await adm('GET')).json()).video; assert.deepEqual([v.who, v.gb, v.cap], ['coach', 50, 50]); } assert.equal((await adm('POST', { action: 'video', who: 'x' })).status, 400); assert.equal((await adm('POST', { action: 'video', who: 'free' })).status, 200);
   assert.equal((await adm('POST', { action: 'brake', cap: 0 })).status, 200);
   assert.equal((await (await adm('GET')).json()).brake.cap, 3000);
   assert.equal((await (await adm('GET', null, 'owner-key', '?month=2020-01')).json()).users.length, 0);
@@ -667,4 +681,75 @@ test('the app video page plays only a YouTube id', async () => {
   assert.equal(ok.status, 200); assert.match(html, /youtube-nocookie\.com\/embed\/IyjIiR9-kBk\?/);
   assert.equal((await player(new Request('https://x/api/player?v=%22%3E%3Cscript%3E'))).status, 404);
   assert.equal((await player(new Request('https://x/api/player'))).status, 404);
+});
+
+test('coach videos: encrypted pieces, only for the two people on the link, within limits, and gone with the link', async () => {
+  const cl = await load('coachlink.mjs'), cv = await load('coachvideo.mjs'), was = process.env.COACH_VIDEO;
+  const link = (method, qs, tok, body) => cl(new Request('http://x/api/coachlink' + (qs ? '?' + qs : ''), { method, headers: tok ? { 'x-cl-tok': tok } : {}, body: body && JSON.stringify(body) }));
+  const vid = (method, qs, tok, body) => cv(new Request('http://x/api/coachvideo?' + qs, { method, headers: { 'x-cl-tok': tok || '' }, body: body && JSON.stringify(body) }));
+  const made = await (await link('POST', '', null, { op: 'new' })).json(), id = made.id, coach = made.tok, client = (await (await link('POST', '', null, { op: 'join', id, inv: made.inv })).json()).tok;
+  delete process.env.COACH_VIDEO;
+  assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 501, 'off until it is switched on');
+  process.env.COACH_VIDEO = 'on';
+  await globalThis.__ironStore('coachvideo').delete('cfg');
+  assert.equal((await (await link('GET', `id=${id}`, client)).json()).video, undefined, 'storage alone shows nobody videos');
+  assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 403);
+  await globalThis.__ironStore('coachvideo').setJSON('cfg', { who: 'free' });
+  assert.equal((await (await link('GET', `id=${id}`, client)).json()).video, 'on');
+  assert.equal((await vid('POST', `id=${id}`, coach, { op: 'start', sizes: [100] })).status, 403, 'only the client sends');
+  assert.equal((await vid('POST', `id=${id}`, 'a'.repeat(48), { op: 'start', sizes: [100] })).status, 403);
+  assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [4 * 1024 * 1024] })).status, 413);
+  assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: Array(15).fill(100) })).status, 413);
+  const one = await (await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100, 60] })).json(), q = `id=${id}&vid=${one.vid}`;
+  assert.equal(one.put, null);
+  for (const i of [0, 1]) assert.equal((await vid('PUT', `${q}&i=${i}`, client, { d: 'AAAA' })).status, 200);
+  assert.equal((await vid('PUT', `${q}&i=2`, client, { d: 'AAAA' })).status, 400);
+  assert.equal((await vid('GET', q, coach)).status, 404, 'not there until every piece is in');
+  assert.equal((await vid('POST', `id=${id}`, client, { op: 'done', vid: one.vid })).status, 200);
+  assert.equal((await vid('PUT', `${q}&i=0`, client, { d: 'BBBB' })).status, 403, 'a sent video can’t be changed');
+  assert.deepEqual(await (await vid('GET', q, coach)).json(), { n: 2, get: null });
+  assert.equal((await (await vid('GET', `${q}&i=1`, coach)).json()).d, 'AAAA');
+  // the coach's answers have a box of their own
+  assert.equal((await link('PUT', `id=${id}&box=reply`, client, { enc: { iv: 'a', ct: 'b' } })).status, 403);
+  assert.equal((await link('PUT', `id=${id}&box=reply`, coach, { enc: { iv: 'a', ct: 'b' } })).status, 200);
+  assert.ok((await (await link('GET', `id=${id}`, client)).json()).replyAt > 0);
+  // the monthly ceiling
+  process.env.COACH_VIDEO_GB = '0.0000001'; assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 429); delete process.env.COACH_VIDEO_GB;
+  // the owner's switch: free for everyone, or only when one side is on the paid plan. Sent videos stay either way
+  const crypto = await import('node:crypto'), cfg = (o) => globalThis.__ironStore('coachvideo').setJSON('cfg', o), sess = async (name, plan) => { const t = crypto.randomBytes(32).toString('hex'), hh = crypto.createHash('sha256').update(t).digest('hex'), A = globalThis.__ironStore('accounts'); await A.setJSON('sess:' + hh, { u: name, exp: Date.now() + 9e6 }); await A.setJSON('acct:' + name, { u: name, name, verified: 1, sess: [hh] }); await globalThis.__ironStore('aiuse').setJSON('o:u:' + name, { plan }); return t; };
+  const as = (fn, path_, method, tok, s, body) => fn(new Request('http://x' + path_, { method, headers: { 'x-cl-tok': tok, ...(s ? { 'x-iron-session': s } : {}) }, body: body && JSON.stringify(body) })), can = async (tok, s) => (await (await as(cl, `/api/coachlink?id=${id}`, 'GET', tok, s)).json()).video === 'on', start = async (s) => (await as(cv, `/api/coachvideo?id=${id}`, 'POST', client, s, { op: 'start', sizes: [100] })).status;
+  const pay = await sess('vcoach', 'paid'), free = await sess('vclient', 'free');
+  await cfg({ who: 'coach' }); assert.equal(await can(client, free), false, 'not known to be paid yet'); assert.equal(await start(free), 403);
+  assert.equal((await vid('GET', q, coach)).status, 200, 'what was sent can still be watched');
+  assert.equal(await can(coach, pay), true); assert.equal(await can(client, free), true); assert.equal(await start(free), 200);
+  await globalThis.__ironStore('aiuse').setJSON('o:u:vcoach', { plan: 'free' }); assert.equal(await can(coach, pay), false); assert.equal(await start(free), 403);
+  await cfg({ who: 'client' }); assert.equal(await start(free), 403); assert.equal(await start(pay), 403); await globalThis.__ironStore('aiuse').setJSON('o:u:vclient', { plan: 'paid' }); assert.equal(await start(free), 200);
+  assert.ok(!JSON.stringify(await globalThis.__ironStore('coachlink').get('l:' + id, { type: 'json' })).includes('vcoach'), 'the link never says whose it is');
+  await cfg({ who: 'free', gb: 0.0000001 }); assert.equal(await start(), 429, 'the month\u2019s ceiling from the reports page'); await cfg({ who: 'free', gb: 0 });
+  // a month of one video per move fits, and no more than 150 at a time
+  process.env.IRON_NO_LIMITS = '1';
+  for (let i = 0; i < 147; i++) assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 200);
+  assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 409); delete process.env.IRON_NO_LIMITS;
+  // ending the link deletes them all
+  assert.equal((await link('DELETE', `id=${id}`, client)).status, 200);
+  assert.equal((await globalThis.__ironStore('coachvideo').list({ prefix: 'v:' + id })).blobs.length, 0);
+  for (const k of ['c:', 'u:']) assert.equal((await globalThis.__ironStore('coachvideo').list({ prefix: k + id })).blobs.length, 0);
+  if (was == null) delete process.env.COACH_VIDEO; else process.env.COACH_VIDEO = was;
+});
+
+test('coach videos: old ones are swept, and the bucket addresses are signed the way Amazon documents', async () => {
+  const lib = await import(pathToFileURL(path.join(root, 'netlify/lib/coach-video.mjs')).href), st = globalThis.__ironStore('sweeptest'), now = Date.now(), day = 86400_000;
+  await st.setJSON('v:l1:a', { n: 1, b: 1, at: now - 31 * day, done: true }); await st.setJSON('c:l1:a:0', { d: 'x' }); await st.setJSON('v:l1:b', { n: 1, b: 1, at: now - 29 * day, done: true }); await st.setJSON('v:l1:c', { n: 1, b: 1, at: now - 2 * day });
+  assert.equal(await lib.sweep(st, now), 2);
+  assert.deepEqual((await st.list({ prefix: '' })).blobs.map((b) => b.key), ['v:l1:b']);
+  // with a video for every move there are thousands of records: the clean-up opens only the ones that are due
+  const s2 = globalThis.__ironStore('sweepmany'); let opened = 0; const seen = { list: (o) => s2.list(o), delete: (k) => s2.delete(k), get: (k, o) => { opened++; return s2.get(k, o); } };
+  const add = async (days, done) => { const at = now - days * day, v = lib.newVid(at); await s2.setJSON('v:l2:' + v, { n: 2, b: 1, at, done }); if (!done) await s2.setJSON('u:l2:' + v, 1); };
+  for (let i = 0; i < 300; i++) await add(1 + (i % 28), true); await add(31, true); await add(40, true); await add(3, false); await add(0.1, false);
+  assert.equal(await lib.sweep(seen, now), 3); assert.equal(opened, 3); assert.equal((await s2.list({ prefix: 'v:' })).blobs.length, 301); assert.equal((await s2.list({ prefix: 'u:' })).blobs.length, 1);
+  // the worked example in Amazon's Signature Version 4 guide
+  const u = await lib.presign({ method: 'GET', host: 'examplebucket.s3.amazonaws.com', path: '/test.txt', keyId: 'AKIAIOSFODNN7EXAMPLE', secret: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', region: 'us-east-1', secs: 86400, now: new Date('2013-05-24T00:00:00Z') });
+  assert.ok(u.endsWith('X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404'));
+  const env = { R2_ACCOUNT_ID: 'a', R2_BUCKET: 'b', R2_ACCESS_KEY_ID: 'c', R2_SECRET_ACCESS_KEY: 'd' };
+  assert.equal(lib.videoMode(env), 'r2'); assert.equal(lib.videoMode({}), 'off'); assert.equal(lib.monthCap(env), 8e9);
 });

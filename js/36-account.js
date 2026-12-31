@@ -64,8 +64,8 @@ const acctHasData = () => !!(S.logs && Object.keys(S.logs).length);
 function acctSheet(view) {
   const a = acct();
   UI.av = view || UI.av || (a ? 'me' : 'signup');
-  if (a && !['me', 'pw', 'del'].includes(UI.av)) UI.av = 'me';
-  if (!a && ['me', 'pw', 'del'].includes(UI.av)) UI.av = 'signup';
+  if (a && !['me', 'pw', 'del', 'out', 'outfail'].includes(UI.av)) UI.av = 'me';
+  if (!a && ['me', 'pw', 'del', 'out', 'outfail'].includes(UI.av)) UI.av = 'signup';
   const pg = !!(UI.ob && UI.ob.auth); // drawn as a full page on the first screen, not as a sheet
   if (pg && UI.av === 'me') { obAuthDone(); return; }
   if (pg) UI.ob.auth = UI.av;
@@ -73,14 +73,25 @@ function acctSheet(view) {
   let h = '';
   if (v === 'me') {
     h = `<div class="note u-c-ok"><b>${esc(LA('Signed in as', 'مسجّل باسم'))} ${esc(a.username)}</b><br>${esc(a.email || '')}</div>
-    ${pkSupported() && !(S.sync && S.sync.pk) ? `<button class="cta ghost" data-a="pkreg">${esc(LA('Add a passkey', 'إضافة مفتاح مرور'))}</button>` : ''}
+    ${!pkSupported() ? '' : S.sync && S.sync.pk ? `<p class="muted u-fs-14 u-m-8-0-0">${esc(LA('Passkey added. Use it on the first screen to sign in.', 'أُضيف مفتاح المرور. استخدمه في الشاشة الأولى لتسجيل الدخول.'))}</p>` : `<button class="cta ghost" data-a="pkreg">${esc(LA('Add a passkey', 'إضافة مفتاح مرور'))}</button>`}
     <button class="cta ghost" data-a="acctview" data-v="pw">${esc(LA('Change password', 'تغيير كلمة المرور'))}</button>
-    <button class="cta ghost" data-a="acctout">${esc(LA('Sign out on this phone', 'تسجيل الخروج من هذا الهاتف'))}</button>
+    <button class="cta ghost" data-a="acctview" data-v="out">${esc(LA('Sign out on this phone', 'تسجيل الخروج من هذا الهاتف'))}</button>
     <button class="cta ghost u-tc-bad" data-a="acctview" data-v="del">${esc(LA('Delete my account', 'حذف حسابي'))}</button>`;
   } else if (v === 'pw') {
     h = `${field('apwold', LA('Current password', 'كلمة المرور الحالية'), 'password', 'current-password')}${field('apwnew', LA('New password', 'كلمة المرور الجديدة'), 'password', 'new-password', 'minlength="10"')}
     ${msg}<button class="cta u-c-upper" data-a="acctpw" data-acct-go>${esc(LA('Save new password', 'حفظ كلمة المرور الجديدة'))}</button>
     <p class="muted u-fs-12 u-m-4-0-0">${esc(LA('Your other phones will be signed out.', 'سيتم تسجيل خروج هواتفك الأخرى.'))}</p>`;
+  } else if (v === 'out') {
+    h = `<p class="u-fs-15">${esc(LA('Your training is saved to your account and removed from this phone. Sign in any time to bring it back.', 'يُحفظ تدريبك في حسابك ويُزال من هذا الهاتف. سجّل الدخول في أي وقت لاستعادته.'))}</p>${msg}
+    <button class="cta u-c-upper" data-a="acctout" data-acct-go>${esc(LA('Sign out', 'تسجيل الخروج'))}</button>
+    <button class="cta ghost" data-a="acctview" data-v="me" data-acct-go>${esc(LA('Stay signed in', 'البقاء مسجّلًا'))}</button>`;
+  } else if (v === 'outfail') {
+    const at = S.sync && S.sync.at && new Date(S.sync.at).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    h = `<p class="u-fs-15">${esc(LA('Your latest training couldn’t be saved to your account, so you’re still signed in and nothing was removed.', 'تعذّر حفظ آخر تدريباتك في حسابك، لذا ما زلت مسجّلًا ولم يُحذف شيء.'))}</p>${msg}
+    <button class="cta u-c-upper" data-a="acctout" data-acct-go>${esc(LA('Try again', 'حاول مجددًا'))}</button>
+    <button class="cta ghost" data-a="bkfile">${esc(LA('Download my data', 'نزّل بياناتي'))}</button>
+    <button class="cta ghost u-tc-bad" data-a="acctoutany" data-acct-go>${esc(LA('Sign out and lose the latest', 'الخروج وفقدان الأحدث'))}</button>
+    <p class="muted u-fs-12 u-m-4-0-0">${esc(at ? LA('Last saved ', 'آخر حفظ ') + at : LA('Nothing is saved to your account yet.', 'لم يُحفظ شيء في حسابك بعد.'))}</p>`;
   } else if (v === 'del') {
     h = `<p class="u-fs-15">${esc(LA('This deletes your IRON account and cloud backup, disconnects WHOOP and removes IRON’s data from this phone. It can’t be undone.', 'يحذف هذا حساب IRON والنسخة الاحتياطية السحابية، ويفصل WHOOP، ويزيل بيانات IRON من هذا الهاتف. لا يمكن التراجع عن ذلك.'))}</p>
     <button class="cta ghost" data-a="bkfile">${esc(LA('Download my data first', 'نزّل بياناتي أولًا'))}</button>
@@ -97,6 +108,7 @@ function acctSheet(view) {
     h = `${field('ainuser', LA('Username', 'اسم المستخدم'), 'text', 'username')}${field('ainpw', LA('Password', 'كلمة المرور'), 'password', 'current-password')}${msg}
     <button class="cta u-c-upper" data-a="acctin" data-acct-go>${esc(LA('Sign in', 'تسجيل الدخول'))}</button>
     <button class="linkbtn" style="display:block;margin:8px auto" data-a="acctview" data-v="forgot">${esc(LA('Forgot password?', 'نسيت كلمة المرور؟'))}</button>
+    ${pkSupported() ? `<button class="cta ghost" data-a="pksignin">${esc(LA('Use a passkey', 'استخدم مفتاح المرور'))}</button>` : ''}
     ${pg ? '' : `<button class="linkbtn" style="display:block;margin:4px auto" data-a="acctview" data-v="signup">${esc(LA('New here? Create an account', 'جديد هنا؟ أنشئ حسابًا'))}</button>`}`;
   } else if (v === 'forgot') {
     h = `${field('afid', LA('Username or email', 'اسم المستخدم أو البريد'), 'text', 'username')}${msg}
@@ -115,7 +127,7 @@ function acctSheet(view) {
     ${pg ? '' : `<p class="muted u-fs-12 u-m-4-0-0">${esc(LA('We’ll email you a code to confirm. Your training is backed up to your account.', 'سنرسل لك رمزًا للتأكيد. وتُحفظ نسخة من تمارينك في حسابك.'))}</p>`}
     ${pg ? '' : `<button class="linkbtn" style="display:block;margin:8px auto" data-a="acctview" data-v="signin">${esc(LA('Already have an account? Sign in', 'لديك حساب؟ سجّل الدخول'))}</button>`}`;
   }
-  const title = { me: ['Your account', 'حسابك'], pw: ['Change password', 'تغيير كلمة المرور'], del: ['Delete your account?', 'حذف حسابك؟'], verify: ['Check your email', 'تحقق من بريدك'], signin: ['Sign in', 'تسجيل الدخول'], forgot: ['Reset your password', 'إعادة تعيين كلمة المرور'], reset: ['Reset your password', 'إعادة تعيين كلمة المرور'], signup: ['Create your account', 'أنشئ حسابك'] }[v];
+  const title = { me: ['Your account', 'حسابك'], pw: ['Change password', 'تغيير كلمة المرور'], del: ['Delete your account?', 'حذف حسابك؟'], out: ['Sign out?', 'تسجيل الخروج؟'], outfail: ['Not signed out yet', 'لم يتم تسجيل الخروج بعد'], verify: ['Check your email', 'تحقق من بريدك'], signin: ['Sign in', 'تسجيل الدخول'], forgot: ['Reset your password', 'إعادة تعيين كلمة المرور'], reset: ['Reset your password', 'إعادة تعيين كلمة المرور'], signup: ['Create your account', 'أنشئ حسابك'] }[v];
   // on the first screens the tab and the button already say what the form does, so the title doesn't repeat them
   const big = { signup: ['Make it official.', 'خلّيها رسمية.'], signin: ['Back for more.', 'يلا نكمّل.'] }[v] || title;
   if (pg) { obAuthDraw(v, LA(big[0], big[1]), h); return; }
@@ -125,7 +137,7 @@ function acctSheet(view) {
 function acctCardHTML() {
   if (!acctOn()) return '';
   const a = acct();
-  return `<button class="card setlink u-mt-12" data-a="acctopen"><h4 class="disp u-fs-22 u-m-0">${IC.check} ${esc(LA('Account', 'الحساب'))} ›</h4><span class="muted u-fs-14">${a ? esc(LA('Signed in as ', 'مسجّل باسم ') + a.username) : esc(LA('Create an account or sign in to use IRON on any phone.', 'أنشئ حسابًا أو سجّل الدخول لاستخدام IRON على أي هاتف.'))}</span></button>`;
+  return `<button class="card setlink u-mt-12" data-a="acctopen"><h4 class="disp u-fs-22 u-m-0">${IC.check} ${esc(a ? LA('Account', 'الحساب') : LA('Create account or sign in', 'إنشاء حساب أو تسجيل الدخول'))} ›</h4><span class="muted u-fs-14">${a ? esc(LA('Signed in as ', 'مسجّل باسم ') + a.username) : esc(LA('Your training on any phone.', 'تدريبك على أي هاتف.'))}</span></button>`;
 }
 
 /* ---------- actions ---------- */
@@ -210,11 +222,43 @@ async function acctPassword() {
   catch (e) { acctBusy(false); if (e.code === 'signed_out') { acctSave(null); } acctMsg(acctErr(e)); }
 }
 async function acctSignOutQuiet() { if (!acct()) return; try { await acctPost('logout'); } catch (e) { /* signed out here either way */ } acctSave(null); }
-async function acctSignOut() {
-  try { await acctPost('logout'); } catch (e) { /* signed out here either way */ }
-  acctSave(null); toast(LA('Signed out. Your data stays on this phone.', 'تم تسجيل الخروج. تبقى بياناتك على هذا الهاتف.'));
-  if (acctGateNeeded()) { closeSheet(); acctGate(); } else acctSheet('signin');
+/* true only when the account can bring back everything that is on this phone right now */
+async function acctSaved() {
+  if (!syncOn() || !navigator.onLine) return false;
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms)), upTo = (p, ms) => Promise.race([p.catch(() => false), pause(ms).then(() => false)]);
+  const a = acct(), fp = (await syncKeys(S.sync.key)).token.slice(0, 16);
+  if (!a) return false;
+  if (fp !== a.fp && !(await upTo(acctPost('synckey', { syncKey: S.sync.key }).then(() => true), 15000))) return false; // the account must hold this backup's key
+  for (let go = 0; go < 3; go++) { // something saved while the backup was on its way needs one more round
+    for (let i = 0; i < 40 && SYNC_BUSY; i++) await pause(250); // a backup is already on its way
+    if (!(await upTo(syncNow(false), 25000))) return false;
+    if ((S._u || 0) <= (S.sync.last || 0)) return true;
+  }
+  return false;
 }
+/* Signing out empties this phone: first everything goes to the account, and if that fails nothing is removed. */
+async function acctSignOut(any) {
+  acctBusy(true); acctMsg(LA('Saving your training…', 'جارٍ حفظ تدريبك…'), true);
+  if (!any && !(await acctSaved())) { acctSheet('outfail'); return; }
+  PHONE_OFF = true; clearTimeout(SYNC_T); // from here the saved copy is the last word
+  try { await Promise.race([acctPost('logout'), new Promise((r) => setTimeout(r, 6000))]); } catch (e) { /* signed out here either way */ }
+  await phoneClear();
+}
+/* removes everyone's data from this phone only: the account, its backup and its WHOOP connection stay as they are */
+async function phoneClear() {
+  PHONE_OFF = true; clearTimeout(SYNC_T); TM = null;
+  const lang = prefs().lang, keep = ['iron-acct-on', 'iron-usage-id', 'iron-seen', KEY + '-theme'].map((k) => [k, localStorage.getItem(k)]);
+  if (NATIVE) { await nQuiet('alertsClear'); wakeOff(); } else {
+    const soon = (p) => Promise.race([p, new Promise((r) => setTimeout(r, 4000))]);
+    try { const sub = PUSH_SUB || JSON.parse(localStorage.getItem(PUSH_LS) || 'null'); if (sub) await soon(fetch('/api/push?step=reminders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: remDevice(), sub, items: [] }) })); } catch (e) { /* offline: they stop once the phone's address is gone */ }
+    try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(), s = reg && reg.pushManager && await reg.pushManager.getSubscription(); if (s) await soon(s.unsubscribe()); } catch (e) { /* never had alerts */ }
+  }
+  await cvClear();
+  try { localStorage.clear(); keep.forEach(([k, v]) => { if (v != null) localStorage.setItem(k, v); }); if (lang) localStorage.setItem('iron-lang', lang); sessionStorage.setItem('iron-toast', LA('Signed out', 'تم تسجيل الخروج')); sessionStorage.setItem('iron-intro', '1'); } catch (e) { /* storage blocked: nothing was kept */ }
+  location.replace(location.pathname);
+}
+/* the first screen, opened from Settings by someone without an account */
+function acctFirst() { closeSheet(); openOnboarding(); UI.ob.from = 'settings'; UI.ob.land = true; drawOb(); }
 /* No guests: someone using IRON without an account, while accounts are switched on, is asked to create one or sign in.
    Only while online (sign-up needs the server), so nobody is locked out of their training offline. */
 function acctGateNeeded() { return !(NATIVE && NAPP.guests) && acctOn() && !acct() && !UI.fresh && navigator.onLine && location.protocol !== 'file:'; }
@@ -239,8 +283,8 @@ async function acctKeepInStep() {
 
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a;
-  if (a === 'acctopen') acctSheet(acct() ? 'me' : 'signup');
-  else if (a === 'acctsignin') { if (UI.ob && (UI.fresh || UI.ob.gate) && typeof obAuth === 'function') obAuth('signin'); else { if (typeof closeOnboarding === 'function') closeOnboarding(); acctSheet('signin'); } }
+  if (a === 'acctopen') { if (acct()) acctSheet('me'); else acctFirst(); }
+  else if (a === 'acctsignin') { if (UI.ob && (UI.fresh || UI.ob.gate || UI.ob.from) && typeof obAuth === 'function') obAuth('signin'); else { if (typeof closeOnboarding === 'function') closeOnboarding(); acctSheet('signin'); } }
   else if (a === 'acctsignup') { if (UI.ob && typeof obAuth === 'function') obAuth('signup'); else acctSheet('signup'); }
   else if (a === 'acctview') acctSheet(el.dataset.v);
   else if (a === 'acctup') acctSignUp();
@@ -251,6 +295,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'acctreset') acctReset();
   else if (a === 'acctpw') acctPassword();
   else if (a === 'acctout') acctSignOut();
+  else if (a === 'acctoutany') acctSignOut(true);
   else if (a === 'acctdel') acctDelete();
 });
 acctStatus().then(() => { if (!acctOn()) return; setTimeout(acctKeepInStep, 3000); setTimeout(acctGate, 600);

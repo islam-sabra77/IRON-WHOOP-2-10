@@ -50,6 +50,12 @@ final class IronUITests: XCTestCase {
                     }
                     if wait(6, { !self.get("/__test/stop").contains("\"n\":\(number),") }) { break }
                 }
+            case "coach-link":
+                XCTAssertTrue(tapLink(stop["url"] as? String ?? "", app), "iOS opens an invite in IRON")
+            case "coach-link-closed":
+                app.terminate()
+                XCTAssertTrue(app.wait(for: .notRunning, timeout: 30), "IRON is closed")
+                XCTAssertTrue(tapLink(stop["url"] as? String ?? "", app), "an invite starts IRON")
             default:
                 break
             }
@@ -78,6 +84,26 @@ final class IronUITests: XCTestCase {
     private func picture(_ name: String) {
         _ = get("/__test/snap?want=\(name)")
         _ = wait(30) { self.get("/__test/snap").isEmpty }
+    }
+
+    /// As a tap in WhatsApp or Notes: iOS itself picks the app. Just after the install it may not have fetched
+    /// trainiron.com's link file yet and picks Safari, so it is tried again.
+    private func tapLink(_ link: String, _ app: XCUIApplication) -> Bool {
+        for attempt in 1...8 {
+            XCUIDevice.shared.press(.home)
+            Thread.sleep(forTimeInterval: 3)
+            XCUIDevice.shared.system.open(URL(string: link)!)
+            if app.wait(for: .runningForeground, timeout: 20) {
+                note("iOS opened the invite in IRON, try \(attempt)")
+                return true
+            }
+            Thread.sleep(forTimeInterval: 8)
+        }
+        return false
+    }
+
+    private func note(_ text: String) {
+        _ = get("/__test/note?text=" + (text.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""))
     }
 
     private func wait(_ seconds: TimeInterval, _ done: () -> Bool) -> Bool {

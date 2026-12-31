@@ -72,8 +72,9 @@ test('moves can be added to a rest day too', async ({ page }) => {
   await page.click('[data-a="mvadd"]');
   expect(await page.evaluate((d) => blocksFor(d).length, d)).toBe(1);
   await expect(page.locator('button[data-a="set"][data-k^="sa-"], button[data-a="tset"][data-k^="sa-"]').first()).toBeVisible();
-  // Home links straight to customizing the day
+  // Home opens that day, with its tools
   await page.evaluate((d) => { UI.tab = 'home'; UI.hday = d; rerender(); }, d);
-  await expect(page.locator('.hg-sess')).toContainText('Customize this day');
+  await page.click('.hg-sess .hg-go');
+  await expect(page.locator('.daytools')).toBeVisible();
   noErrors(page);
 });

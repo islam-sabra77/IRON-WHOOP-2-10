@@ -23,14 +23,14 @@ function checkinScore(q, d) {
 }
 function morningSheet(d) {
   const prev = (S.rcheck || {})[d] || {}, q = UI.mc = UI.mc && UI.mc.d === d ? UI.mc : Object.assign({ d, sleep: 7, sq: 3, sore: 2, energy: 3, stress: 2, rhr: '' }, prev);
-  const r = checkinScore(q, d), c = { g: 'var(--ok)', y: 'var(--warn)', r: 'var(--bad)' }[r.lvl];
+  const r = checkinScore(q, d), c = recCol(r.score);
   const row = (f, l, labels) => `<label class="fl2">${l}</label><div class="obrow">${[1, 2, 3, 4, 5].map((v) => `<button class="obopt ${q[f] === v ? 'on' : ''}" data-a="mcset" data-f="${f}" data-v="${v}"><b>${v}</b><span>${labels[v - 1]}</span></button>`).join('')}</div>`;
   openSheet(`<h4 class="disp">Morning check-in</h4>
   <label class="fl2">Hours slept</label><div class="nstep"><button class="mini" data-a="mcsl" data-v="-0.5">−</button><b class="disp num mcsl">${q.sleep} h</b><button class="mini" data-a="mcsl" data-v="0.5">+</button></div>
   ${row('sq', LA('How rested', 'مدى الراحة'), ['Wrecked', 'Tired', 'OK', 'Rested', 'Great'])}${row('sore', 'Muscle soreness', ['None', 'Slight', 'Some', 'Sore', 'Very'])}${row('energy', 'Energy', ['Drained', 'Low', 'OK', 'Good', 'Great'])}${row('stress', 'Stress', ['Calm', 'Low', 'Some', 'High', 'Max'])}
   <label class="fl2">Resting heart rate (optional)</label><input id="mcrhr" inputmode="numeric" placeholder="e.g. 58 bpm" value="${q.rhr || ''}">
   <div class="rcscore" style="--c:${c}">${ring(r.score / 100, c, 96, 11, r.score + '%')}<div><b class="disp u-fs-24">${{ g: 'Ready to push', y: 'Train lighter', r: 'Recovery day' }[r.lvl]}</b><p class="u-fs-14 u-m-4-0-0">${r.why.length ? esc(r.why.join(', ')) + '. ' : ''}${{ g: 'Full session as planned.', y: 'One set fewer on accessories, main lifts stop 2 reps short, easy cardio.', r: 'Lifting off today: mobility, core and an easy walk.' }[r.lvl]}</p></div></div>
-  <button class="cta" style="--c:${c}" data-a="mcsave">Save and set today</button><button class="cta ghost" data-a="close">Cancel</button>`);
+  <button class="cta u-c-upper" data-a="mcsave">Save and set today</button><button class="cta ghost" data-a="close">Cancel</button>`);
 }
 function checkinSave() {
   const q = UI.mc, rv = (document.getElementById('mcrhr') || {}).value; q.rhr = rv ? Math.max(30, Math.min(120, parseInt(rv, 10) || 0)) || '' : '';
@@ -78,7 +78,7 @@ document.addEventListener('click', (ev) => { const el = ev.target.closest('[data
   if (a === 'mcsave' && UI.mc) checkinSave();
   if (a === 'oconnect') { S.oura = S.oura || {}; if (S.oura.pending) { ouraSync(true); return; } S.oura.pending = Date.now(); save(); if (NATIVE) { nSignIn('/api/oura-login?k=' + wKey()).then((q) => { if (q && q.get('oura') === 'connected') ouraSync(true); else { S.oura.pending = 0; save(); } }); return; } location.href = '/api/oura-login?k=' + wKey(); }
   if (a === 'osync') ouraSync(true);
-  if (a === 'recsrc') { settingsSheet(); setTimeout(() => { const c = document.getElementById('set-rec'); c && c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 120); }
+  if (a === 'recsrc') settingsSheet('recovery');
   if (a === 'odisconnect') { (async () => { try { await fetch('/api/oura-data', { method: 'DELETE', headers: { 'x-iron-key': wKey() } }); } catch (e) { /* offline: forget locally */ } S.oura = { connected: false }; save(); closeSheet(); rerender(); toast('Oura disconnected'); })(); } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.oura && (S.oura.connected || S.oura.pending)) ouraSync(false); });
 setTimeout(() => { if (S.oura && (S.oura.connected || S.oura.pending)) ouraSync(false); }, 1500);

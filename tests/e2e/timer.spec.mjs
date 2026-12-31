@@ -36,7 +36,7 @@ test('rest timer schedules a background alert, reschedules on +15 and cancels on
   }
   await expect.poll(() => calls.filter((c) => c.step === 'schedule').length).toBe(1);
   const first = calls.find((c) => c.step === 'schedule').body.items[0];
-  expect(first.title).toBe('Rest is over');
+  expect(['Back to it.', 'Your turn.', 'Rest’s done. You’re not.', 'Go again.']).toContain(first.title); expect(first.body).toContain('Set 2');
   expect(Math.abs(first.at - Date.now() - 90000)).toBeLessThan(3000);
   await page.click('#timer [data-a="tadj"][data-v="15"]');
   await expect.poll(() => calls.filter((c) => c.step === 'schedule').length).toBe(2);
@@ -50,7 +50,7 @@ test('daily reminders are sent to the server with the right times', async ({ pag
   const calls = [];
   await page.route('**/api/push?step=*', async (r) => { calls.push(r.request().postDataJSON()); r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
   await openApp(page);
-  await page.evaluate(() => { PUSH_SUB = { endpoint: 'https://push.example/x', keys: { p256dh: 'a', auth: 'b' } }; settingsSheet(); });
+  await page.evaluate(() => { PUSH_SUB = { endpoint: 'https://push.example/x', keys: { p256dh: 'a', auth: 'b' } }; settingsSheet('alerts'); });
   await page.click('#remcard [data-a="remtog"][data-f="bed"]');
   if (!(await page.evaluate(() => pushSupported()))) {
     await page.waitForTimeout(1800);

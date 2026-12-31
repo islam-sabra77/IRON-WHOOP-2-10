@@ -1,11 +1,12 @@
 "use strict";
 /* ---------- timer ---------- */
-let TM=null,AC=null;
+let TM=null,AC=null,TM_N=0;
 function beep(f,len,n){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();for(let i=0;i<(n||1);i++){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f||880;o.connect(g);g.connect(AC.destination);const t0=AC.currentTime+i*0.22;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.35,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+(len||0.18));o.start(t0);o.stop(t0+(len||0.18)+0.02)}}catch(e){}try{navigator.vibrate&&navigator.vibrate(n>1?[120,80,120]:80)}catch(e){}}
-function startTimer(title,phases,done){TM={id:Date.now()+''+Math.random(),title,phases,i:0,end:Date.now()+phases[0].s*1000,paused:false,left:0,done};beep(660,.08,1);drawTimer();if(typeof timerChanged==='function')timerChanged();}
+function startTimer(title,phases,done){TM={id:Date.now()+''+Math.random(),n:TM_N++,title,phases,i:0,end:Date.now()+phases[0].s*1000,paused:false,left:0,adj:0,done};beep(660,.08,1);drawTimer();if(typeof timerChanged==='function')timerChanged();}
 /* The timer bar is built once per phase and afterwards only its text and ring are updated.
    Rebuilding it several times a second made iPhone Safari drop taps anywhere on the page. */
 function drawTimer(){
+  if(UI.fx)fxTimer();
   const el=document.getElementById('timer');if(!TM){if(!el.classList.contains('hide')){el.classList.add('hide');el.innerHTML='';el.dataset.sig=''}return}
   const p=TM.phases[TM.i],rem=TM.paused?TM.left:(TM.end-Date.now())/1000;const C=2*Math.PI*20,frac=Math.max(0,Math.min(1,rem/p.s));
   const nxt=TM.phases[TM.i+1],sig=TM.id+'|'+TM.i+'|'+(TM.paused?1:0);
@@ -17,12 +18,12 @@ function drawTimer(){
 }
 setInterval(()=>{if(!TM||TM.paused)return;const rem=(TM.end-Date.now())/1000;
   if(rem<=3.05&&rem>0&&Math.ceil(rem)!==TM.lastBeep){TM.lastBeep=Math.ceil(rem);beep(520,.07,1)}
-  if(rem<=0){if(TM.i<TM.phases.length-1){TM.i++;TM.end=Date.now()+TM.phases[TM.i].s*1000;TM.lastBeep=null;beep(880,.25,2)}else{const f=TM.done,tl=TM.title,pl=TM.phases[TM.i].l;TM=null;beep(990,.3,3);if(document.hidden)restAlert(tl+' is over',pl);drawTimer();if(UI.fx)fxTimer();f&&f();return}}
+  if(rem<=0){if(TM.i<TM.phases.length-1){TM.i++;TM.end=Date.now()+TM.phases[TM.i].s*1000;TM.lastBeep=null;beep(880,.25,2)}else{const f=TM.done,ran=Math.round(timerSum(TM)),w=timerWords(TM,TM.i);TM=null;beep(990,.3,3);if(document.hidden)restAlert(w.title,w.body);drawTimer();f&&f(ran);return}}
   drawTimer()},200);
 
 /* =====================================================================
    GYM-FLOOR HELPERS: plate calculator, screen-on rest timer with alerts,
-   RPE per set, and one-thumb focus mode.
+   and RPE per set. Focus mode is in 42-focus.js.
    ===================================================================== */
 function prefs(){S.prefs=S.prefs||{};const p=S.prefs;if(p.bar==null)p.bar=20;if(!p.plates)p.plates=[25,20,15,10,5,2.5,1.25];if(p.rpe==null)p.rpe=true;if(p.wake==null)p.wake=true;if(p.alerts==null)p.alerts=true;return p}
 const PLATE_ALL=[25,20,15,10,5,2.5,2,1.25,1,0.5];
@@ -51,7 +52,7 @@ function wakeOff(){if(NATIVE)nQuiet('awake',{on:false});try{WAKE&&WAKE.release()
 function askAlerts(){if(typeof pushSub==='function'&&prefs().alerts&&pushSupported()){pushSub(true)}if(prefs().alerts&&'Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission()}catch(e){}}}
 function restAlert(title,body){if(!prefs().alerts||(TM&&TM.pushOk))return;try{if('Notification' in window&&Notification.permission==='granted'){if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(title,{body,tag:'iron-rest',renotify:true,vibrate:[200,100,200],icon:'icon-512.png'}));else new Notification(title,{body,tag:'iron-rest'})}}catch(e){}}
 let BGT=null;
-document.addEventListener('visibilitychange',()=>{clearTimeout(BGT);if(document.hidden&&TM&&!TM.paused){const ms=TM.end-Date.now(),ph=TM.phases[TM.i];if(ms>0)BGT=setTimeout(()=>restAlert(TM?TM.title+' is over':'Time is up',ph&&ph.l||''),ms)}if(!document.hidden&&(TM||(S.logs[todayS()]&&S.logs[todayS()]._t0&&!S.done[todayS()])))wakeOn()});
+document.addEventListener('visibilitychange',()=>{clearTimeout(BGT);if(document.hidden&&TM&&!TM.paused){const ms=TM.end-Date.now(),w=timerWords(TM,TM.i);if(ms>0)BGT=setTimeout(()=>restAlert(w.title,w.body),ms)}if(!document.hidden&&(TM||(S.logs[todayS()]&&S.logs[todayS()]._t0&&!S.done[todayS()])))wakeOn()});
 /* RPE: how hard the set felt, 6 (easy) to 10 (nothing left) */
 const RPE_L={6:'Easy, 4+ left',7:'3 left',8:'2 left',9:'1 left',10:'Max'};
 function rpeRow(k,s){return`<div class="rperow" role="group" aria-label="How hard was that set?"><span>How hard?</span>${[6,7,8,9,10].map(v=>`<button class="${+s.e===v?'on':''}" data-a="rpe" data-k="${k}" data-v="${v}" title="${RPE_L[v]}">${v}</button>`).join('')}<button class="rpex" data-a="rpe" data-k="${k}" data-v="0" aria-label="Skip">✕</button></div>`}
@@ -65,32 +66,7 @@ function celebratePR(ex,w,r,up){let el=document.getElementById('prburst');if(el)
   document.addEventListener('touchmove',e=>{if(!row)return;const t=e.touches[0],mx=t.clientX-x0,my=t.clientY-y0;if(lock===null){if(Math.abs(mx)<10&&Math.abs(my)<10)return;lock=Math.abs(mx)>Math.abs(my)*1.3&&mx>0?'x':'y'}if(lock!=='x')return;dx=Math.max(0,Math.min(140,mx));row.style.transform=`translateX(${dx}px)`;row.classList.toggle('swiping',dx>70)},{passive:true});
   document.addEventListener('touchend',()=>{if(!row)return;const r=row;row=null;r.style.transition='transform .18s';r.style.transform='';setTimeout(()=>{r.style.transition=''},200);r.classList.remove('swiping');if(lock==='x'&&dx>70){const b=r.querySelector('[data-a="set"]');if(b&&!b.classList.contains('on')){try{navigator.vibrate&&navigator.vibrate(18)}catch(_){}b.click()}}},{passive:true});
 })();
-/* focus mode: the next set, big controls */
-function nextSet(d){
-  const groups=blocksFor(d).map(b=>b.items).concat(coreFor(d).length?[coreFor(d)]:[]);
-  for(const items of groups){const max=Math.max(...items.map(i=>i.rx.sets));for(let r=0;r<max;r++)for(const it of items){if(r>=it.rx.sets)continue;const l=S.logs[d]&&S.logs[d][it.slot];const s=l&&l.ex===it.ex?l.sets[r]:null;if(!s||!s.d)return{it,r,items}}}
-  return null;
-}
-function focusOpen(){const d=UI.date;UI.fx={d};wakeOn();askAlerts();drawFocus()}
-function drawFocus(){
-  const q=UI.fx;if(!q)return;const d=q.d,n=nextSet(d);
-  if(!n){openSheet(`<div class="fxwrap"><div class="disp u-fs-34">All sets done 💪</div><p class="muted">Finish the core and cardio from the Train tab, or share the workout.</p><button class="cta u-c-upper" data-a="wshare" data-d="${d}">${IC.share} Share workout</button><button class="cta ghost" data-a="close">Close</button></div>`);return}
-  const it=n.it,e=E[it.ex],k=it.slot+'|'+n.r,o=slotLog(d,it.slot,it.ex,it.rx.sets),s=o.sets[n.r],sg=e.bw||e.t?null:suggest(it,d);
-  if(q.k!==k){q.k=k;q.w=s.w!==''?+s.w:(sg?sg.w:(o.sets.slice(0,n.r).reverse().find(x=>x.w!=='')||{}).w||'');q.r=s.r!==''?+s.r:(e.t?secsOf(it):rangeOf(it.rx.reps)[1])}
-  const step=imperial()?(isBarbell(it.ex)?5:2.5)/LB:(isBarbell(it.ex)?2.5:(['acc','arm','pre'].includes(it.role)?1:2));
-  const tot=groupsTotal(d),done=tot.done;
-  openSheet(`<div class="fxwrap"><div class="fxtop"><span class="pill u-c-upper">${done} of ${tot.all} sets</span><button class="mini" data-a="close" aria-label="Exit focus mode">Exit</button></div>
-  <div class="fxname disp">${esc(e.n)}</div><div class="muted u-fs-14">Set ${n.r+1} of ${it.rx.sets} · target ${repTxt(it)}${it.rx.rir!=null&&!/^core/.test(it.role)?' · RIR '+it.rx.rir:''}</div>
-  ${sg?`<div class="sugg u-mt-6">${esc(sg.why)}. Suggested <b>${sg.w} kg</b>.</div>`:''}
-  ${!e.bw&&!e.t?`<div class="fxctl"><span>Weight</span><button data-a="fxadj" data-f="w" data-v="${-step}" aria-label="Less weight">−</button><b class="num" data-raw>${q.w===''?'–':toDisp(q.w)}<small>${uW()}</small></b><button data-a="fxadj" data-f="w" data-v="${step}" aria-label="More weight">＋</button></div>`:''}
-  <div class="fxctl"><span>${e.t?'Seconds':'Reps'}</span><button data-a="fxadj" data-f="r" data-v="${e.t?-5:-1}" aria-label="Less">−</button><b class="num">${q.r}<small>${e.t?'s':''}</small></b><button data-a="fxadj" data-f="r" data-v="${e.t?5:1}" aria-label="More">＋</button></div>
-  <button class="fxdone" data-a="fxdone">✓ Set done</button>
-  <div class="fxrow"><button class="mini" data-a="demo" data-e="${it.ex}">${IC.play} Demo</button>${isBarbell(it.ex)?`<button class="mini" data-a="plates" data-e="${it.ex}" data-w="${q.w}">${IC.plate} Plates</button>`:''}<button class="mini" data-a="fxskip">Skip set</button></div>
-  <div id="fxtimer" class="fxtimer"></div></div>`);fxTimer();
-}
-function groupsTotal(d){let all=0,done=0;blocksFor(d).forEach(b=>b.items.forEach(it=>{all+=it.rx.sets;done+=setsDone(d,it)}));coreFor(d).forEach(it=>{all+=it.rx.sets;done+=setsDone(d,it)});return{all,done}}
-function fxTimer(){const el=document.getElementById('fxtimer');if(!el)return;if(!TM){if(el.innerHTML)el.innerHTML='';el.dataset.sig='';return}const rem=Math.max(0,Math.ceil((TM.end-Date.now())/1000)),sig=TM.id+'|'+TM.i;if(el.dataset.sig!==sig){el.dataset.sig=sig;el.innerHTML=`<span>${esc(TM.phases[TM.i].l)}</span><b class="disp num">${fmtT(rem)}</b>`}else{const b=el.querySelector('b'),t=fmtT(rem);if(b&&b.textContent!==t)b.textContent=t}}
-setInterval(()=>{if(UI.fx)fxTimer();if(TM&&!TM.paused){document.title=fmtT(Math.max(0,(TM.end-Date.now())/1000))+' · '+TM.title+' · IRON'}else if(document.title!=='IRON')document.title='IRON'},500);
+setInterval(()=>{if(TM&&!TM.paused){document.title=fmtT(Math.max(0,(TM.end-Date.now())/1000))+' · '+TM.title+' · IRON'}else if(document.title!=='IRON')document.title='IRON'},500);
 
 /* =====================================================================
    DISPLAY LAYER: units, language, accessibility, text size.
@@ -155,14 +131,17 @@ function applyDisplay(){const p=prefs(),h=document.documentElement;h.lang=p.lang
 new MutationObserver(ms=>{if(!S||!S.prefs)return;for(const m of ms)m.addedNodes.forEach(n=>localizeNode(n))}).observe(document.body,{childList:true,subtree:true});
 
 /* ---------- actions ---------- */
-function rerender(){HISTCACHE=null;INJCACHE={};PHC={};if(typeof homeChrome==='function')homeChrome();WICACHE={};renderTop();renderTabs();const R2={home:renderHome,train:renderTrain,whoop:renderWhoop,travel:renderTravel,plan:renderPlan,build:renderBuild,progress:renderProgress,supps:renderSupps,habits:renderHabits,more:renderMore,goals:typeof renderGoals==='function'?renderGoals:renderMore,food:typeof renderFood==='function'?renderFood:renderMore,awards:typeof renderAwards==='function'?renderAwards:renderMore};(R2[UI.tab]||renderHome)();if(typeof awardsAfter==='function')try{awardsAfter()}catch(e){/* badges never block a screen */}
+function rerender(){HISTCACHE=null;INJCACHE={};PHC={};if(typeof homeChrome==='function')homeChrome();WICACHE={};renderTop();renderTabs();const R2={home:renderHome,train:renderTrain,whoop:renderWhoop,travel:renderTravel,plan:renderPlan,build:renderBuild,progress:renderProgress,supps:renderSupps,habits:renderHabits,more:renderMore,goals:typeof renderGoals==='function'?renderGoals:renderMore,food:typeof renderFood==='function'?renderFood:renderMore,awards:typeof renderAwards==='function'?renderAwards:renderMore,coaching:typeof renderCoaching==='function'?renderCoaching:renderMore};(R2[UI.tab]||renderHome)();if(typeof awardsAfter==='function')try{awardsAfter()}catch(e){/* badges never block a screen */}
   /* one title row on every page: back (when it was opened from More), the title, then the page's main button */
   const v=document.getElementById('view'),h2=v.querySelector('h2.pagetitle');let ph=h2&&h2.closest('.phead');if(h2&&!ph){ph=document.createElement('div');ph.className='phead';h2.before(ph);ph.append(h2)}
-  if(UI.tab!=='more'&&!tabBar().includes(UI.tab)&&(MORE_TABS.includes(UI.tab)||TAB_POOL[UI.tab]))(ph||v).insertAdjacentHTML('afterbegin',`<button class="backlink" data-a="tab" data-v="more" aria-label="${LA('Back to More','العودة إلى المزيد')}">${IC.back}</button>`);
+  const inner=UI.tab==='coaching'&&cpAt().v!=='home';/* a coaching page goes back one coaching page at a time */
+  if(inner)(ph||v).insertAdjacentHTML('afterbegin',`<button class="backlink" data-a="cpback" aria-label="${LA('Back','رجوع')}">${IC.back}</button>`);
+  else if(UI.tab!=='more'&&!tabBar().includes(UI.tab)&&(MORE_TABS.includes(UI.tab)||TAB_POOL[UI.tab]))(ph||v).insertAdjacentHTML('afterbegin',`<button class="backlink" data-a="tab" data-v="more" aria-label="${LA('Back to More','العودة إلى المزيد')}">${IC.back}</button>`);
   if(typeof foldApply==='function')try{foldApply()}catch(e){/* folding never blocks a screen */}
-  if(UI.lastTab!==UI.tab){v.classList.remove('fadein');void v.offsetWidth;v.classList.add('fadein');UI.lastTab=UI.tab}}
+  if(UI.lastTab!==UI.tab){v.classList.remove('fadein');void v.offsetWidth;v.classList.add('fadein');UI.lastTab=UI.tab}
+  fxRefresh()}
 function markStart(d){const l=L(d);if(!l._t0){l._t0=Date.now();askAlerts()}if(d===todayS())wakeOn()}
-function checkComplete(d){const u=units(d);if(pctOf(u)>=1&&!S.done[d]){S.done[d]={t:Date.now()};save();wakeOff();UI.fx=null;rerender();finishSheet(d);return true}return false}
+function checkComplete(d){const u=units(d);if(pctOf(u)>=1&&!S.done[d]){S.done[d]={t:Date.now()};save();wakeOff();focusClose();rerender();finishSheet(d);return true}return false}
 function findItem(d,slot){for(const b of blocksFor(d)){for(let i=0;i<b.items.length;i++)if(b.items[i].slot===slot)return{it:b.items[i],b,idx:i}}const c=coreFor(d);for(let i=0;i<c.length;i++)if(c[i].slot===slot)return{it:c[i],b:{items:c},idx:i};if(typeof skillFor==='function'){const k=skillFor(d);for(let i=0;i<k.length;i++)if(k[i].slot===slot)return{it:k[i],b:{items:[k[i]],key:'sk'},idx:0}}return null}
 function toggleSet(d,k,forceOn){
   const[slot,i]=k.split('|');const f=findItem(d,slot);if(!f)return;const it=f.it,e=E[it.ex];
@@ -209,11 +188,11 @@ document.addEventListener('click',ev=>{
   case'wdisconnect':(async()=>{try{await fetch('/api/whoop-logout',{method:'POST',headers:{'x-iron-key':S.whoop.key||''}})}catch(e){}S.whoop.connected=false;S.whoop.key='';save();closeSheet();rerender();toast('WHOOP disconnected')})();break;
   case'wauto':S.whoop.auto=!S.whoop.auto;save();rerender();settingsSheet();break;
   case'mob':{const on=!isChk(d,k);setChk(d,k,on);markStart(d);save();delete UI.exo[k];if(!checkComplete(d))rerender();break}
-  case'mtimer':{const m=mobFor(d).concat(warmFor(d),typeof stretchFor==='function'?stretchFor(d):[]).find(x=>x.slot===k);const e=E[m.ex];const mc=m.kind==='wu'?COLORS.warm:m.kind==='st'?COLORS.st:COLORS.mob;const ph=e.u?[{l:'Left side',s:m.dose,c:mc},{l:'Right side',s:m.dose,c:mc}]:[{l:e.n,s:m.dose,c:mc}];startTimer(e.n,ph,()=>{setChk(d,k,1);save();if(!checkComplete(d))rerender()});break}
+  case'mtimer':moveTimer(d,k);break;
   case'set':toggleSet(d,k);break;
-  case'tset':{const[slot,i]=k.split('|');const f=findItem(d,slot);const e=E[f.it.ex],sec=secsOf(f.it);const col=slot[0]==='c'?COLORS.core:COLORS.upper;const ph=e.u?[{l:'Left side',s:sec,c:col},{l:'Right side',s:sec,c:col}]:[{l:'Hold',s:sec,c:col}];startTimer(e.n+', set '+(+i+1),ph,()=>{const o=slotLog(d,slot,f.it.ex,f.it.rx.sets);if(!o.sets[+i].d)toggleSet(d,k,true)});break}
-  case'cardiochk':setChk(d,'cardio',!isChk(d,'cardio'));markStart(d);save();if(!checkComplete(d))rerender();break;
-  case'cardiotimer':{const cd=cardioFor(d);startTimer(cd.long?'Long cardio':'Cardio',cardioPhases(cd).map(p=>({...p,c:/Hard/.test(p.l)?COLORS.cardio:COLORS.long})),()=>{setChk(d,'cardio',1);save();if(!checkComplete(d))rerender()});break}
+  case'tset':setTimer(d,k);break;
+  case'cardiochk':cardioTick(d,!isChk(d,'cardio'));markStart(d);save();if(!checkComplete(d))rerender();break;
+  case'cardiotimer':cardioTimer(d);break;
   case'finish':if(S.done[d]){delete S.done[d];save();rerender();toast('Marked as not finished')}else{S.done[d]={t:Date.now(),partial:pctOf(units(d))<1};save();rerender();finishSheet(d)}break;
   case'exinfo':{const x=document.getElementById('info-'+k);x&&x.classList.toggle('hide');break}
   case'pinvid':{const cur=S.vids[el.dataset.e]||'';const u=window.prompt('Paste a YouTube link for '+E[el.dataset.e].n+' (leave empty to go back to the search):',cur);if(u===null)break;if(u.trim())S.vids[el.dataset.e]=u.trim();else delete S.vids[el.dataset.e];save();rerender();break}
@@ -266,7 +245,7 @@ document.addEventListener('click',ev=>{
   case'oblink':{const c=window.prompt('Paste the sync code from your other phone (Settings → Cloud backup):','');if(c)syncLink(c);break}
   case'obquick':obQuick();break;
   case'tabsedit':tabsSheet();break;
-  case'foldpref':S.prefs.fold=S.prefs.fold===false?{}:false;save();rerender();toast(S.prefs.fold===false?LA('Long pages now show fully open','تظهر الصفحات الطويلة الآن مفتوحة بالكامل'):LA('Long pages now fold into sections','تُطوى الصفحات الطويلة الآن إلى أقسام'));break;
+  case'foldpref':S.prefs.fold=S.prefs.fold===false?{}:false;save();rerender();settingsSheet();toast(S.prefs.fold===false?LA('Long pages now show fully open','تظهر الصفحات الطويلة الآن مفتوحة بالكامل'):LA('Long pages now fold into sections','تُطوى الصفحات الطويلة الآن إلى أقسام'));break;
   case'tabpick':tabPick(el.dataset.v);break;
   case'tabreset':delete S.prefs.tabs;save();renderTabs();tabsSheet();toast(LA('Back to Home, Train, Progress, Body and More','عادت الرئيسية والتمرين والتقدّم والجسم والمزيد'));break;
   case'fold':foldToggle(el.closest('.card'));break;
@@ -294,12 +273,12 @@ document.addEventListener('click',ev=>{
   case'dosched':{const mode=(UI.mv&&UI.mv.mode)||'move',tg=el.dataset.d;const last=d;if(doSchedule(mode,tg)){closeSheet();UI.date=mode==='move'?tg:d;rerender();toast((mode==='move'?LA('Swapped with ','بُدّل مع '):LA('Copied to ','نُسخ إلى '))+short(tg),()=>{undoSched()})}break}
   case'undosched':{const e=undoSched();if(e){closeSheet();rerender();toast('Undone: '+e.label)}else toast('Nothing to undo');break}
   case'resetsched':{if(resetSchedule()){rerender();toast('Schedule reset',()=>{undoSched()})}break}
-  case'settings':settingsSheet();break;
+  case'settings':settingsSheet('');break;
   case'close':closeSheet();break;
-  case'tadj':if(TM){const dv=+el.dataset.v;if(TM.paused)TM.left=Math.max(1,TM.left+dv);else TM.end=Math.max(Date.now()+1000,TM.end+dv*1000);drawTimer();timerChanged()}break;
+  case'tadj':if(TM){const dv=+el.dataset.v,was=TM.paused?TM.left:TM.end/1000;if(TM.paused)TM.left=Math.max(1,TM.left+dv);else TM.end=Math.max(Date.now()+1000,TM.end+dv*1000);TM.adj+=(TM.paused?TM.left:TM.end/1000)-was;drawTimer();timerChanged()}break;
   case'tpause':if(TM){if(TM.paused){TM.end=Date.now()+TM.left*1000;TM.paused=false}else{TM.left=(TM.end-Date.now())/1000;TM.paused=true}drawTimer();timerChanged()}break;
-  case'tstop':{const old=TM;TM=null;drawTimer();if(old&&(old.pushId||NATIVE)){TM=old;timerChanged();TM=null}}break;
-  case'prefset':{prefs()[el.dataset.f]=el.dataset.v;save();applyDisplay();rerender();settingsSheet();break}
+  case'tstop':{const old=TM,ran=old?timerRan(old):0;TM=null;drawTimer();if(old&&(old.pushId||NATIVE)){TM=old;timerChanged();TM=null}if(old&&old.stop)old.stop(ran)}break;
+  case'prefset':{prefs()[el.dataset.f]=el.dataset.v;save();applyDisplay();rerender();settingsSheet();if(el.dataset.f==='lang')remSync(false);break}
   case'preftog':{const p2=prefs(),f2=el.dataset.f;p2[f2]=!p2[f2];if(f2==='alerts'&&p2.alerts)askAlerts();if(f2==='wake'&&!p2.wake)wakeOff();save();settingsSheet();break}
   case'plates':plateSheet(el.dataset.e,el.dataset.w);break;
   case'pl8w':UI.pl8.w=Math.max(0,Math.round((+UI.pl8.w+(imperial()?(+el.dataset.v>0?5:-5)/LB:+el.dataset.v))*100)/100);drawPlates();break;
@@ -307,7 +286,6 @@ document.addEventListener('click',ev=>{
   case'pl8bar':prefs().bar=+el.dataset.v;save();drawPlates();break;
   case'pl8p':{const p2=prefs(),v2=+el.dataset.v,i2=p2.plates.indexOf(v2);if(i2>=0)p2.plates.splice(i2,1);else p2.plates.push(v2);save();drawPlates();break}
   case'rpe':{const[slot,i]=k.split('|');const f=findItem(d,slot);if(!f)break;const o=slotLog(d,slot,f.it.ex,f.it.rx.sets);const v2=+el.dataset.v;if(v2)o.sets[+i].e=v2;else o.sets[+i].e=0;UI.rpeAsk=null;save();rerender();break}
-  case'focus':focusOpen();break;
   case'addset':case'dropset':{const f=findItem(d,k);if(!f)break;const o=slotLog(d,k,f.it.ex,f.it.rx.sets);o.x=(o.x||0)+1;const prev=o.sets[o.sets.length-1]||{};o.sets.push({w:a==='dropset'&&prev.w?String(Math.round(+prev.w*.8/2.5)*2.5):'',r:'',d:0,t:a==='dropset'?'d':'x'});save();UI.exo[k]=true;rerender();break}
   case'rmset':{const f=findItem(d,k);if(!f)break;const o=slotLog(d,k,f.it.ex,f.it.rx.sets);if(o.x){o.sets.pop();o.x--;save();rerender()}break}
   case'wuramp':{const f=findItem(d,k);if(!f)break;const o=slotLog(d,k,f.it.ex,f.it.rx.sets);o.wu=o.wu?null:[];save();UI.exo[k]=true;rerender();break}
@@ -316,11 +294,7 @@ document.addEventListener('click',ev=>{
   case'platswap':{const from=el.dataset.e,to=el.dataset.v;S.swapsAll[from]=to;save();closeSheet();rerender();toast('Swapped to '+E[to].n+' in every session',()=>{delete S.swapsAll[from]});break}
   case'rcopen':UI.rc=null;readinessSheet(d===todayS()?d:todayS());break;
   case'rcset':UI.rc[el.dataset.f]=+el.dataset.v;readinessSheet(UI.rc.d);break;
-  case'rcsave':{const q=UI.rc,r=readinessScore(q.d,q.sore,q.energy);S.rcheck=S.rcheck||{};S.rcheck[q.d]={sore:q.sore,energy:q.energy,score:r.score,lvl:r.lvl};S.ready[q.d]=r.lvl;save();closeSheet();rerender();toast('Today set to '+{g:'Green: full session',y:'Yellow: lighter day',r:'Red: recovery only'}[r.lvl]);break}
-  case'fxadj':{const f2=el.dataset.f;UI.fx[f2]=Math.max(0,Math.round(((+UI.fx[f2]||0)+ +el.dataset.v)*100)/100);drawFocus();break}
-  case'fxdone':{const q=UI.fx,n=nextSet(q.d);if(!n)break;const o=slotLog(q.d,n.it.slot,n.it.ex,n.it.rx.sets),s2=o.sets[n.r];if(q.w!==''&&q.w!=null)s2.w=String(q.w);s2.r=String(q.r);toggleSet(q.d,n.it.slot+'|'+n.r,true);if(UI.fx){UI.fx.k=null;if(prefs().rpe&&!E[n.it.ex].t){UI.fx.askRpe=n.it.slot+'|'+n.r}drawFocus();if(UI.fx&&UI.fx.askRpe){const box=document.querySelector('.fxwrap');if(box){const kk=UI.fx.askRpe;box.insertAdjacentHTML('afterbegin',`<div class="fxrpe">Last set: ${rpeRow(kk,{}).replace(/data-a="rpe"/g,'data-a="fxrpe"')}</div>`)}}}break}
-  case'fxrpe':{const[slot,i]=k.split('|');const f=findItem(UI.fx.d,slot);if(f){const o=slotLog(UI.fx.d,slot,f.it.ex,f.it.rx.sets);o.sets[+i].e=+el.dataset.v||0;save()}UI.fx.askRpe=null;const r2=document.querySelector('.fxrpe');r2&&r2.remove();break}
-  case'fxskip':{const q=UI.fx,n=nextSet(q.d);if(!n)break;toggleSet(q.d,n.it.slot+'|'+n.r,true);TM=null;drawTimer();UI.fx.k=null;drawFocus();break}
+  case'rcsave':{const q=UI.rc,r=readinessScore(q.d,q.sore,q.energy);S.rcheck=S.rcheck||{};S.rcheck[q.d]={sore:q.sore,energy:q.energy,score:r.score,lvl:r.lvl};S.ready[q.d]=r.lvl;save();closeSheet();rerender();toast('Today set to '+{g:'a full session',y:'a lighter session',r:'recovery only'}[r.lvl]);break}
   case'extend':{const ne=document.getElementById('extEnd').value;if(!ne||ne<=S.end){toast('Pick a date after '+short(S.end));break}const r=analyze().rec;S.ext.push({from:addD(S.end,1),to:ne,vol:r.vol,extra:r.extra,trim:r.trim});S.end=ne;save();rerender();toast('Plan extended to '+short(ne));break}
   case'unextend':{const x=S.ext.pop();if(x){S.end=addD(x.from,-1);save();rerender();toast('Extension removed')}break}
   case'supp':{const dd=UI.sday||todayS();S.suppLog[dd]=S.suppLog[dd]||{};if(S.suppLog[dd][k])delete S.suppLog[dd][k];else S.suppLog[dd][k]=1;if(!Object.keys(S.suppLog[dd]).length)delete S.suppLog[dd];save();rerender();break}
@@ -374,7 +348,7 @@ document.addEventListener('input',ev=>{const el=ev.target;if(!el.dataset)return;
 });
 document.addEventListener('change',ev=>{
   const el=ev.target;if(!el.dataset||!el.dataset.in)return;const t=el.dataset.in,k=el.dataset.k,d=UI.date;
-  if(t==='w'||t==='r'){const[slot,i]=k.split('|');const f=findItem(d,slot);if(!f)return;const o=slotLog(d,slot,f.it.ex,f.it.rx.sets);const old=o.sets[+i][t];let nv=el.value.replace(',','.').trim();if(t==='w'&&nv!==''&&!isNaN(+nv))nv=String(fromDisp(nv));o.sets[+i][t]=nv;
+  if(t==='w'||t==='r'){const[slot,i]=k.split('|');const f=findItem(d,slot);if(!f)return;const o=slotLog(d,slot,f.it.ex,f.it.rx.sets);const old=o.sets[+i][t];let nv=el.value.replace(',','.').trim();if(t==='w'&&nv!==''&&!isNaN(+nv))nv=String(fromDisp(nv));if(t==='r'&&E[f.it.ex].t){nv=String(timeParse(nv,'s')||'');el.value=nv}o.sets[+i][t]=nv;
     // copy the new value to the following sets of this move that are not ticked yet and were empty or still matched the old value
     if(nv!=='')for(let j=+i+1;j<o.sets.length;j++){const q=o.sets[j];if(q.d||!(q[t]===''||q[t]===old))continue;q[t]=nv;const inp=document.querySelector(`input[data-in="${t}"][data-k="${slot}|${j}"]`);if(inp)inp.value=t==='w'?toDisp(nv):nv}
     save();HISTCACHE=null}
