@@ -4,6 +4,8 @@ import AuthenticationServices
 import SafariServices
 import UserNotifications
 import Photos
+import ActivityKit
+import WidgetKit
 
 /// What IRON's screens ask of the phone. The other side of this is js/00-native.js.
 @objc(IronPlugin)
@@ -27,7 +29,11 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "phoneSettings", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "scan", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "takeLink", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "takeLink", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "liveSet", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "liveTake", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "alarmAsk", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "widgetsSet", returnType: CAPPluginReturnPromise)
     ]
 
     private let alerts = IronAlerts()
@@ -45,6 +51,20 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
         NotificationCenter.default.addObserver(forName: IronLinks.opened, object: nil, queue: .main) { [weak self] _ in
             self?.bridge?.triggerWindowJSEvent(eventName: "ironlink")
         }
+        NotificationCenter.default.addObserver(forName: IronLive.changed, object: nil, queue: .main) { [weak self] _ in
+            self?.bridge?.triggerWindowJSEvent(eventName: "ironlive")
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            let task = UIApplication.shared.beginBackgroundTask()
+            Task { @MainActor in
+                await IronLive.shared.away()
+                UIApplication.shared.endBackgroundTask(task)
+            }
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in IronLive.shared.back() }
+        }
+        Task { @MainActor in if UIApplication.shared.applicationState != .background { IronLive.shared.back() } }
     }
 
     // MARK: IRON's server
@@ -118,11 +138,64 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
             return IronAlerts.Item(at: Date(timeIntervalSince1970: at / 1000),
                                    title: item["title"] as? String ?? "IRON", body: item["body"] as? String ?? "")
         }
-        alerts.set(group, items) { call.resolve(["count": $0]) }
+        guard group == .test, IronStore.bell == .alarm, let item = items.first else {
+            alerts.set(group, items) { call.resolve(["count": $0]) }
+            return
+        }
+        Task {
+            if await IronBell.ring(at: item.at, item.title, id: IronBell.test) { return call.resolve(["count": 1]) }
+            alerts.set(group, items) { call.resolve(["count": $0]) }
+        }
     }
 
     @objc func alertsClear(_ call: CAPPluginCall) {
         alerts.clear()
+        Task { @MainActor in
+            await IronLive.shared.clear() // the same moment empties the widgets and ends the live timer
+            call.resolve()
+        }
+    }
+
+    // MARK: Live timer and widgets (Shared/ and IronWidgets/)
+
+    /// One part of what js/48-live.js sent, as JSON text.
+    private func part<T: Decodable>(_ call: CAPPluginCall, _ name: String, _ type: T.Type) -> T? {
+        call.getString(name).flatMap { try? JSONDecoder().decode(type, from: Data($0.utf8)) }
+    }
+
+    @objc func liveSet(_ call: CAPPluginCall) {
+        let timer = part(call, "timer", IronTimer.self), scene = part(call, "scene", IronScene.self) ?? IronScene()
+        let live = call.getBool("live") ?? true, on = call.getBool("alerts") ?? false
+        let bell = IronBell(rawValue: call.getString("bell") ?? "") ?? .iron
+        Task { @MainActor in
+            await IronLive.shared.set(timer: timer, scene: scene, live: live, alerts: on, bell: bell, seen: call.getInt("seen"))
+            call.resolve(["shown": IronLive.shared.shown, "end": IronLive.shared.end * 1000, "allowed": ActivityAuthorizationInfo().areActivitiesEnabled, "alarm": IronBell.canRing])
+        }
+    }
+
+    /// Asks for Apple's alarms, for a rest that also rings in Silent mode.
+    @objc func alarmAsk(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            let state = await IronBell.ask() ? "granted" : "denied"
+            let waiting = await IronBell.waiting()
+            call.resolve(["state": state, "due": (IronBell.due?.timeIntervalSince1970 ?? 0) * 1000, "waiting": waiting, "story": IronBell.story])
+        }
+    }
+
+    @objc func liveTake(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            let now = IronLive.shared.take()
+            var out: JSObject = ["presses": now.presses]
+            if let data = now.timer.flatMap({ try? JSONEncoder().encode($0) }) { out["timer"] = String(decoding: data, as: UTF8.self) }
+            if let data = now.stopped.flatMap({ try? JSONEncoder().encode($0) }) { out["stopped"] = String(decoding: data, as: UTF8.self) }
+            call.resolve(out)
+        }
+    }
+
+    @objc func widgetsSet(_ call: CAPPluginCall) {
+        IronStore.board = part(call, "board", IronBoard.self)
+        WidgetCenter.shared.reloadTimelines(ofKind: "IronToday")
+        WidgetCenter.shared.reloadTimelines(ofKind: "IronRecovery")
         call.resolve()
     }
 

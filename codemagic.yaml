@@ -55,6 +55,28 @@ workflows:
         auth: integration
         submit_to_testflight: false
         submit_to_app_store: false
+  widget-profiles:
+    # Once, after the app group and the widgets' app ID exist in Apple's portal (mobile/README.md). Changes nothing else.
+    name: "4. One-time: signing for the widgets"
+    <<: *iphone
+    scripts:
+      - name: Make App Store profiles for IRON and its widgets
+        script: |
+          set -euo pipefail
+          CERTS=$(app-store-connect certificates list --type DISTRIBUTION --json --silent | jq -r '.[].id' | tr '\n' ' ')
+          test -n "$CERTS" || { echo "No Apple Distribution certificate found."; exit 1; }
+          STAMP=$(date +%m%d-%H%M)
+          for APP in com.trainiron.app com.trainiron.app.widgets; do
+            ID=$(app-store-connect bundle-ids list --bundle-id-identifier "$APP" --strict-match-identifier --json --silent | jq -r '.[0].id // empty')
+            test -n "$ID" || { echo "$APP isn't registered at Apple yet."; exit 1; }
+            app-store-connect bundle-ids capabilities "$ID" --json --silent | grep -q APP_GROUPS || { echo "$APP: turn on App Groups first."; exit 1; }
+            NAME="IRON App Store"; [ "$APP" = com.trainiron.app ] || NAME="IRON Widgets App Store"
+            app-store-connect profiles create "$ID" --certificate-ids $CERTS --type IOS_APP_STORE --name "$NAME $STAMP" --save
+          done
+          for FILE in "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision; do
+            security cms -D -i "$FILE" 2>/dev/null | grep -q group.com.trainiron.app || { echo "The app group isn't assigned to both IDs yet. Assign it at Apple, then run this again."; exit 1; }
+          done
+          echo "Ready. Fetch the two profiles that end in $STAMP under Code signing identities."
   full-test:
     # The same tests GitHub runs, for when GitHub has no machine free. Needs no Apple account and sends nothing anywhere.
     # Every test runs even if an earlier one failed; the last step fails if any of them did.
@@ -114,6 +136,9 @@ workflows:
         ignore_failure: true
       - name: "iPhone: no errors to the end"
         script: mobile/test/full-test.sh area phone 'errors|run finished|find '
+        ignore_failure: true
+      - name: "iPhone: live timer and widgets"
+        script: mobile/test/full-test.sh widgets
         ignore_failure: true
       - name: Results
         script: mobile/test/full-test.sh results

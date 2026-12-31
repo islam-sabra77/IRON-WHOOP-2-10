@@ -1,3 +1,4 @@
 "NSCameraUsageDescription" = "يستخدم IRON الكاميرا عند تصوير وجبة أو ورقة InBody، أو عند مسح باركود أحد الأطعمة، أو عند تسجيل حركة لمدربك.";
 "NSMicrophoneUsageDescription" = "تطلب الكاميرا الميكروفون عند تسجيل حركة لمدربك. يزيل IRON الصوت قبل الإرسال.";
 "NSPhotoLibraryAddUsageDescription" = "يضيف IRON صورة إلى تطبيق الصور عندما تحفظ ملخص تمرين أو ملخص الشهر، ولا يمكنه رؤية صورك الأخرى.";
+"NSAlarmKitUsageDescription" = "يرنّ IRON عند انتهاء راحتك، حتى في وضع الصامت والتركيز.";

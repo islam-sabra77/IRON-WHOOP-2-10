@@ -3,10 +3,7 @@ import XCTest
 /// Opens the real app on a simulated iPhone and answers Apple's own dialogs, which only a finger can.
 /// mobile/test/sim.js runs inside the app and does what a person would; mobile/test/pictures.mjs takes the pictures.
 /// This side never looks into IRON's pages: on a slow Mac that alone can take minutes.
-final class IronUITests: XCTestCase {
-    private var api = "http://localhost:8790"
-    private lazy var springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-
+final class IronUITests: IronPhoneTest {
     func testIronAsAPersonUsesIt() throws {
         continueAfterFailure = true // one missed step doesn't hide the rest
         let env = ProcessInfo.processInfo.environment
@@ -71,8 +68,14 @@ final class IronUITests: XCTestCase {
         }
         XCTFail("the app stopped answering after \(last) stops")
     }
+}
 
-    private func answer(_ names: [String], picture name: String, _ what: String) {
+/// What the tests share: the test server, pictures, and Apple's own dialogs.
+class IronPhoneTest: XCTestCase {
+    var api = "http://localhost:8790"
+    lazy var springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    func answer(_ names: [String], picture name: String, _ what: String) {
         let it = springboard.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch
         XCTAssertTrue(it.waitForExistence(timeout: 90), what)
         picture(name)
@@ -84,19 +87,19 @@ final class IronUITests: XCTestCase {
         XCTAssertFalse(it.exists, "\(names[0]) closes the dialog")
     }
 
-    private func point(_ y: CGFloat) -> XCUICoordinate {
+    func point(_ y: CGFloat) -> XCUICoordinate {
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: y))
     }
 
     /// pictures.mjs takes it; a picture that doesn't come is only missed
-    private func picture(_ name: String) {
+    func picture(_ name: String) {
         _ = get("/__test/snap?want=\(name)")
-        _ = wait(30) { self.get("/__test/snap").isEmpty }
+        _ = wait(55) { self.get("/__test/snap").isEmpty }
     }
 
     /// As a tap in WhatsApp or Notes: iOS itself picks the app. Just after the install it may not have fetched
     /// trainiron.com's link file yet and picks Safari, so it is tried again.
-    private func tapLink(_ link: String, _ app: XCUIApplication) -> Bool {
+    func tapLink(_ link: String, _ app: XCUIApplication) -> Bool {
         for attempt in 1...8 {
             XCUIDevice.shared.press(.home)
             Thread.sleep(forTimeInterval: 3)
@@ -110,11 +113,11 @@ final class IronUITests: XCTestCase {
         return false
     }
 
-    private func note(_ text: String) {
+    func note(_ text: String) {
         _ = get("/__test/note?text=" + (text.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""))
     }
 
-    private func wait(_ seconds: TimeInterval, _ done: () -> Bool) -> Bool {
+    func wait(_ seconds: TimeInterval, _ done: () -> Bool) -> Bool {
         let end = Date().addingTimeInterval(seconds)
         while Date() < end {
             if done() { return true }
@@ -123,7 +126,7 @@ final class IronUITests: XCTestCase {
         return false
     }
 
-    private func get(_ path: String) -> String {
+    func get(_ path: String) -> String {
         let answered = DispatchSemaphore(value: 0)
         var text = ""
         let task = URLSession.shared.dataTask(with: URL(string: api + path)!) { data, _, _ in

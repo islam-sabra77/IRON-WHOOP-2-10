@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, noErrors } from './helpers.mjs';
+import { openApp, noErrors, liftingDay } from './helpers.mjs';
 // The iPhone app's screens with a stand-in for the phone. The real thing runs in .github/workflows/iphone.yml.
 async function phone(page) {
   await page.addInitScript(() => {
@@ -11,6 +11,9 @@ async function phone(page) {
       alertsStatus: async () => ({ state, waiting: Object.values(groups).flat().length }), alertsAsk: async () => { state = 'granted'; return { state }; },
       alertsSet: async (o) => { groups[o.group] = o.items; return { count: o.items.length }; }, alertsClear: async () => { for (const k in groups) delete groups[k]; },
       signIn: async () => window.__signIn || Promise.reject(Object.assign(new Error('closed'), { code: 'CANCELED' })), share: async () => ({ done: true }), scan: async () => ({ code: '5000159407236' }), takeLink: async () => ({ url: '' }),
+      liveSet: async (o) => { window.__live = { ...o, timer: o.timer ? JSON.parse(o.timer) : null, scene: JSON.parse(o.scene) }; return { shown: 1, allowed: true, alarm: true }; }, liveTake: async () => { const r = window.__take || {}; window.__take = null; return r; },
+      alarmAsk: async () => ({ state: window.__alarm || 'denied' }),
+      widgetsSet: async (o) => { window.__board = JSON.parse(o.board); return {}; },
     };
     window.__groups = groups; window.__web = window.fetch.bind(window); window.IRON_API = location.origin;
     window.Capacitor = { isNativePlatform: () => true, nativePromise: (p, m, o) => { calls.push([m, o]); return answers[m] ? answers[m](o) : Promise.resolve({}); } };
@@ -33,6 +36,68 @@ test('rest timers and reminders are set on the phone, never on the server', asyn
   await expect.poll(() => page.evaluate(() => (__groups.rem || []).length)).toBeGreaterThanOrEqual(7);
   expect(await page.evaluate(() => pushStatus())).toContain('Alerts are on');
   expect(pushes).toBe(0);
+  noErrors(page);
+});
+
+// The Dynamic Island and lock screen timer: what the phone is told, and what IRON takes over when it is back on screen.
+const away = (page, hidden) => page.evaluate((h) => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
+test('the live timer says what comes next, and IRON takes over what its buttons did', async ({ page }) => {
+  await phone(page); await openApp(page); const d = await liftingDay(page);
+  const k = await page.evaluate((d) => { UI.date = d; UI.tab = 'train'; rerender(); const b = blocksFor(d)[0], k = b.items[0].slot + '|0'; toggleSet(d, k, true); return k; }, d);
+  await expect.poll(() => page.evaluate(() => window.__live && __live.timer && __live.scene.name)).toBeTruthy();
+  const live = await page.evaluate(() => __live);
+  expect(live.timer.rest).toBe(true); expect(live.scene.detail).toMatch(/^Set \d of \d · /); expect(live.scene.lead).toBe('Next'); expect(live.timer.phases[0].t).toBeTruthy(); expect(live.live).toBe(true);
+  // +15 and pause were tapped in the Dynamic Island while another app was open
+  await away(page, true);
+  await page.evaluate(() => { const t = structuredClone(__live.timer); t.adj = 15; t.paused = true; t.left = 42; window.__take = { timer: JSON.stringify(t), presses: 3 }; });
+  await away(page, false);
+  await expect.poll(() => page.evaluate(() => TM && [TM.paused, TM.left, TM.adj].join())).toBe('true,42,15');
+  await expect.poll(() => page.evaluate(() => __live.seen)).toBe(3); // so the phone knows that IRON has heard of those buttons
+  // Skip was tapped there
+  await away(page, true);
+  await page.evaluate(() => { window.__take = { stopped: JSON.stringify({ id: TM.id, ran: 20, raw: '' }) }; });
+  await away(page, false);
+  await expect.poll(() => page.evaluate(() => TM)).toBe(null);
+  await expect.poll(() => page.evaluate(() => __live.timer)).toBe(null);
+  expect(await page.evaluate(([d, k]) => S.logs[d][k.split('|')[0]].sets[0].d, [d, k])).toBe(1);
+  // the full-screen workout keeps its place there between timers; closing it ends that
+  await page.evaluate((d) => { UI.date = d; focusOpen(); }, d);
+  await expect.poll(() => page.evaluate(() => __live.scene.workout && !!__live.scene.name)).toBe(true);
+  await page.click('[data-a="fxexit"]');
+  await expect.poll(() => page.evaluate(() => __live.scene.workout)).toBe(false);
+  noErrors(page);
+});
+
+test('a timer that ended or was started while IRON was away is not lost', async ({ page }) => {
+  await phone(page); await openApp(page);
+  const d = await page.evaluate(() => { for (let i = 0; i < 60; i++) { const d = addD(S.start, i); if (cardioFor(d)) return d; } return null; });
+  await page.evaluate((d) => { cardioTimer(d); }, d); await expect.poll(() => page.evaluate(() => __live && !!__live.timer)).toBe(true);
+  // iOS closed IRON in the background and the cardio finished meanwhile: opening it logs the cardio
+  const t = await page.evaluate(() => { const t = __live.timer; t.i = t.phases.length - 1; t.end = Date.now() / 1000 - 60; return t; });
+  await page.addInitScript((t) => { window.__take = { timer: JSON.stringify(t) }; }, t);
+  await page.reload();
+  await expect.poll(() => page.evaluate((d) => isChk(d, 'cardio') && !TM, d)).toBeTruthy();
+  // a rest started from the widget
+  await away(page, true);
+  await page.evaluate(() => { window.__take = { timer: JSON.stringify({ id: 'w1', rest: true, i: 0, end: Date.now() / 1000 + 80, paused: false, left: 0, adj: 0, raw: '', phases: [{ l: 'Rest', s: 90, c: '#2F5BFF', t: '', b: '' }] }) }; });
+  await away(page, false);
+  await expect.poll(() => page.evaluate(() => TM && TM.id + ' ' + TM.title + ' ' + (Math.abs((TM.end - Date.now()) / 1000 - 80) < 5))).toBe('w1 Rest true');
+  noErrors(page);
+});
+
+test('widgets get two weeks of sessions, and recovery only when it is on', async ({ page }) => {
+  await phone(page); await openApp(page);
+  await page.evaluate(() => { const t = todayS(); S.wdata = { [t]: { rec: 71, src: 'checkin' } }; save(); wdSend(); });
+  const b = await page.evaluate(() => __board);
+  expect(b.days).toHaveLength(14); expect(b.rec).toMatchObject({ v: 71, c: '#16EC06' }); expect(b.days.every((x) => x.n && typeof x.p === 'number' && typeof x.x === 'boolean')).toBe(true);
+  await page.evaluate(() => settingsSheet('alerts')); await page.click('[data-a="livetog"][data-f="wrec"]');
+  await expect.poll(() => page.evaluate(() => __board.rec === null && !__board.on)).toBe(true);
+  // the sound: Alarm only after the phone allows it
+  await page.click('[data-a="bell"][data-v="alarm"]'); await expect(page.locator('#toast')).toContainText('Allow alarms'); expect(await page.evaluate(() => bellOf())).toBe('iron');
+  await page.evaluate(() => { window.__alarm = 'granted'; }); await page.click('[data-a="bell"][data-v="alarm"]'); await expect.poll(() => page.evaluate(() => __live.bell)).toBe('alarm');
+  await page.click('[data-a="livetog"][data-f="live"]'); await expect.poll(() => page.evaluate(() => __live.live)).toBe(false);
+  await page.evaluate(() => { S.prefs.lang = 'ar'; applyDisplay(); wdSend(); }); expect(await page.evaluate(() => __board.ar && __board.dow[0])).toBe('ح');
+  await page.evaluate(() => { closeSheet(); liveOpen('trainiron://recovery'); }); expect(await page.evaluate(() => UI.tab)).toBe('whoop');
   noErrors(page);
 });
 

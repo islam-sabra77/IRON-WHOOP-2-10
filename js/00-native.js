@@ -18,6 +18,8 @@ const nCall=(method,opts)=>window.Capacitor.nativePromise('IronNative',method,op
 const nQuiet=(method,opts)=>{if(!NATIVE)return Promise.resolve(null);return nCall(method,opts).catch(()=>null)};
 /* what the phone last said about alerts: granted, denied or prompt */
 let N_ALERTS='prompt';
+/* iPhone app: true while IRON is in the background, and until it has started: the phone's own copy of the timer counts then (js/48-live.js) */
+let TM_AWAY=NATIVE;
 if(NATIVE)(function(){
   document.documentElement.classList.add('native');
   const API=window.IRON_API||SITE,web=window.fetch.bind(window);
@@ -65,7 +67,7 @@ if(NATIVE)(function(){
   window.addEventListener('ironlink',()=>nLink());
 })();
 /* a coach's invite link opened the app: hand it to js/33. Until that script is there the link stays with the phone */
-async function nLink(){if(typeof cmTake!=='function')return;const r=await nQuiet('takeLink');const m=r&&/#coach=[a-f0-9.]+$/.exec(r.url||'');if(m)cmTake(m[0])}
+async function nLink(){if(typeof cmTake!=='function'||typeof liveOpen!=='function')return;const r=await nQuiet('takeLink');if(r&&/^trainiron:/.test(r.url||'')){liveOpen(r.url);return}const m=r&&/#coach=[a-f0-9.]+$/.exec(r.url||'');if(m)cmTake(m[0])}
 /* turn alerts on: asks the phone once, then remembers its answer */
 async function nAlertsOn(ask){if(ask&&N_ALERTS==='prompt'){const r=await nQuiet('alertsAsk');if(r&&r.state)N_ALERTS=r.state}return N_ALERTS==='granted'?{native:1}:null}
 /* replace one group of alerts on this phone (timer, reminders or test) */

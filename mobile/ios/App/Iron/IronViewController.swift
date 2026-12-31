@@ -36,6 +36,7 @@ class IronViewController: CAPBridgeViewController {
     #endif
 }
 
+/// A coach's invite, or a tap on a widget or the live timer (trainiron://today).
 /// Keeps a link that opened the app until the screens are ready to take it. The same tap can be reported twice
 /// (at start and again by SwiftUI), so a repeat within a few seconds is dropped.
 final class IronLinks {
@@ -45,7 +46,7 @@ final class IronLinks {
     private var last: (link: String, at: Date)?
 
     func open(_ url: URL?) {
-        guard let link = url?.absoluteString, url?.host == "trainiron.com" else { return }
+        guard let link = url?.absoluteString, url?.host == "trainiron.com" || url?.scheme == "trainiron" else { return }
         if let last, last.link == link, Date().timeIntervalSince(last.at) < 5 { return }
         last = (link, Date())
         pending = link

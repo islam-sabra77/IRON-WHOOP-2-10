@@ -1,0 +1,33 @@
+name: iPhone widgets
+# The live timer (Dynamic Island, lock screen) and the widgets, on a simulated iPhone. No Apple account or signing involved.
+on:
+  pull_request:
+    paths: ['mobile/**', 'js/48-live.js', '.github/workflows/widgets.yml']
+  workflow_dispatch:
+  push:
+    branches: ['claude/iphone-round-3']
+permissions:
+  contents: read
+concurrency:
+  group: widgets-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  simulator:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [timer, more, widgets, alarm]
+    runs-on: macos-26
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install
+      - run: npm ci && npm run sync
+        working-directory: mobile
+      - name: Build for the simulator
+        run: mobile/test/run-sim.sh build
+      - name: Use the live timer and the widgets
+        run: mobile/test/run-sim.sh widgets ${{ matrix.part }}
