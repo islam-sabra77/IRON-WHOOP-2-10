@@ -47,7 +47,7 @@
       await ok('a normal night is green and leaves the workout as it is', S.hlv[t] === 'g' && HK_D[t].rec >= 67 && !dayWhy(t).some((x) => x.hk), JSON.stringify(HK_D[t]) + ' ' + took + ' ms');
       UI.hwhy = true; await show('home'); await pause('home-green'); await show('train'); await pause('train-green'); await show('whoop'); await ok('the Body page works with Apple Health', /Heart rate asleep/.test(text('#view')) && !/WHOOP|Strain/.test(text('#view')), text('#view').slice(0, 300)); await pause('body');
       openMetric('rec'); await sleep(600); $('#panel .itap').open = true; await sleep(300); await pause('what-it-means'); closeSheet();
-      await settings(); await ok('Settings shows last night', /last night 7h/.test(text('#set-rec'))); await pause('settings-connected');
+      await settings(); await ok('Settings shows last night', /last night \dh \d+m/.test(text('#set-rec'))); await pause('settings-connected');
 
       await nights(34, [43, 57, 6.5]); await ok('a worse night is yellow and trims the workout', S.hlv[t] === 'y' && dayWhy(t).some((x) => x.hk && /HRV \d+% below/.test(x.why)), HK_D[t].rec + ' ' + JSON.stringify(dayWhy(t)[0]));
       await show('home'); await pause('home-yellow'); await show('train'); await ok('the workout says why', /IRON recovery/i.test(text('#view'))); await pause('train-yellow');

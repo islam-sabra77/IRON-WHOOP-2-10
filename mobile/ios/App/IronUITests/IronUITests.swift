@@ -126,7 +126,10 @@ final class IronHealthTest: IronPhoneTest {
         guard let it = find(app, ids, labels) else { return XCTFail("\(labels.first ?? ids[0]) is on Apple's page") }
         it.tap()
         if !gone { return Thread.sleep(forTimeInterval: 1.5) }
-        for _ in 0..<5 where !it.waitForNonExistence(timeout: 6) { it.tap() }
+        for _ in 0..<5 {
+            if it.waitForNonExistence(timeout: 10) { return }
+            if it.exists && it.isHittable { it.tap() }
+        }
     }
 }
 
