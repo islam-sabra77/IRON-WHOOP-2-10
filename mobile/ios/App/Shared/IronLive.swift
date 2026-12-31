@@ -39,7 +39,7 @@ final class IronLive {
     /// IRON leaves the screen: from here an alarm may take the place of the last alert. On screen IRON beeps itself.
     func away() async {
         onScreen = false
-        if IronStore.bell == .alarm { await setAlerts() }
+        if IronStore.bell == .alarm { await setAlerts(); Self.log.info("alerts set on leaving") }
     }
 
     func back() {
@@ -59,10 +59,10 @@ final class IronLive {
     func act(_ action: Action) async {
         if action == .close {
             IronStore.scene.workout = false
-            await inTurn { await self.endAll() }
+            await inTurn(.view) { await self.endAll() }
             return
         }
-        guard var timer = IronStore.timer else { return await inTurn { await self.endAll() } }
+        guard var timer = IronStore.timer else { return await inTurn(.view) { await self.endAll() } }
         timer.advance()
         if timer.over() { return await show() } // the last seconds passed while the finger was on its way
         switch action {
@@ -110,16 +110,17 @@ final class IronLive {
     /// The end that the live timer on the phone counts to.
     var end: Double { Activity<IronActivity>.activities.first { $0.activityState == .active || $0.activityState == .stale }?.content.state.parts.last?.b ?? 0 }
 
-    private func show() async { await inTurn { await self.draw() } }
-    private func setAlerts() async { await inTurn { await self.planAlerts() } }
+    private func show() async { await inTurn(.view) { await self.draw() } }
+    private func setAlerts() async { await inTurn(.sound) { await self.planAlerts() } }
 
     /// One after the other. Each reads the timer when its turn comes, so the last one always leaves the newest timer:
-    /// two changes at once could otherwise reach iOS in the wrong order.
-    private var turn: Task<Void, Never>?
-    private func inTurn(_ work: @escaping @MainActor () async -> Void) async {
-        let before = turn
+    /// two changes at once could otherwise reach iOS in the wrong order. The sound never waits for a slow view.
+    private enum Lane { case view, sound }
+    private var turns: [Lane: Task<Void, Never>] = [:]
+    private func inTurn(_ lane: Lane, _ work: @escaping @MainActor () async -> Void) async {
+        let before = turns[lane]
         let mine = Task { @MainActor in await before?.value; await work() }
-        turn = mine
+        turns[lane] = mine
         await mine.value
     }
 
@@ -164,7 +165,8 @@ final class IronLive {
         IronBell.quiet()
         guard IronStore.alerts, let timer = IronStore.timer, !timer.paused, let last = timer.ends.last else { return }
         // one sound for the end: the alarm, or else the alert
-        let rings = IronStore.bell == .alarm && !onScreen ? await IronBell.ring(at: Date(timeIntervalSince1970: last), timer.phases.last?.t ?? "IRON") : false
+        var rings = IronStore.bell == .alarm && !onScreen ? await IronBell.ring(at: Date(timeIntervalSince1970: last), timer.phases.last?.t ?? "IRON") : false
+        if rings, onScreen { IronBell.quiet(); rings = false } // IRON came back meanwhile
         for (n, at) in timer.ends.prefix(36).enumerated() where !(rings && at == last) {
             let phase = timer.phases[timer.i + n], content = UNMutableNotificationContent()
             content.title = phase.t

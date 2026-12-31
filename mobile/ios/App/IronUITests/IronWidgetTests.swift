@@ -64,7 +64,7 @@ final class IronWidgetTests: IronPhoneTest {
             _ = get("/__test/stop?n=\(number)&state=go")
             answer("Allow", picture: "alarm-allow", "the phone asks about alarms")
         case "live-alarm":
-            home(); Thread.sleep(forTimeInterval: 3)
+            home(); Thread.sleep(forTimeInterval: 10)
         case "live-intervals":
             home(); openIsland("Stop"); picture("intervals-first"); home(); Thread.sleep(forTimeInterval: 30)
             expand(); picture("intervals"); home(); lock(); allow(); picture("intervals-lock"); unlock()
