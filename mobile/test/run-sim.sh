@@ -41,6 +41,7 @@ cat /tmp/server.log
 find ~/Library/Logs/DiagnosticReports -name '*.ips' -newer /tmp/build.log 2>/dev/null | head -8 | while read -r f; do
   node -e 'const t=require("fs").readFileSync(process.argv[1],"utf8"),i=t.indexOf("\n");const h=JSON.parse(t.slice(0,i)),d=JSON.parse(t.slice(i));const im=d.usedImages||[];console.log("crash "+h.app_name+" "+h.timestamp+" "+JSON.stringify(d.exception)+" "+JSON.stringify(d.termination||{})+" "+JSON.stringify(d.asi||{}).slice(0,900));const th=(d.threads||[]).find(x=>x.triggered);console.log(((d.lastExceptionBacktrace||(th&&th.frames)||[]).slice(0,14)).map(x=>"  "+((im[x.imageIndex]||{}).name)+" "+(x.symbol||x.imageOffset)).join("\n"))' "$f" 2>&1 | cut -c1-1500
 done || true
+xcrun simctl spawn "$SIM" log show --last 20m --style compact --predicate 'process == "SpringBoard" AND eventMessage CONTAINS "unrecognized selector"' 2>/dev/null | tail -3 | cut -c1-600 || true
 curl -s http://localhost:8790/__test/report > /tmp/report.json
 kill "$PICTURES" "$SERVER" || true; cat /tmp/pictures.log
 # small copies of the pictures go in the log too
