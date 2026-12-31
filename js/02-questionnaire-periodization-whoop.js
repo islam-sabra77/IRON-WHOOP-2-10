@@ -422,7 +422,7 @@ function cardioBase(d){
   if(t.k==='rest'||(t.cardio&&t.cardio.none))return null;
   if(t.k==='travel')return{mins:readyOf(d)==='r'?20:t.cardio.mins,m:readyOf(d)==='r'?'Easy walk outside or in the hotel':'Low-impact bodyweight circuit',z:readyOf(d)==='r'?'z2':'circ',moves:t.cardio.moves};
   if(readyOf(d)==='r')return{mins:30,m:'Easy walk or bike',z:'z2'};
-  const used=(mobSecs(d)+warmSecs(d)+strSecs(d)+coreSecs(d)+(typeof stretchSecs==='function'?stretchSecs(d):0)+(typeof skillSecs==='function'?skillSecs(d):0))/60;
+  const used=(mobSecs(d)+warmSecs(d)+strSecs(d)+coreSecs(d)+(typeof stretchSecs==='function'?stretchSecs(d):0)+(typeof skillSecs==='function'?skillSecs(d):0)-tempoExtra(d))/60;/* slower repetitions make the session a little longer, not the cardio shorter */
   const PP=(S.custom&&S.custom.target)?S.custom:(S.prof&&S.prof.plan),tgt=PP?PP.target:84,rgc=PP?PP.cardioRange:[10,20];const mins=Math.max(rgc[0],Math.min(rgc[1],Math.round(t.cardio.min||tgt-used)));
   const wi=weekInt(d);if(t.cardio.z==='int'&&((wi&&wi.lvl==='ease')||readyOf(d)==='y'))return{mins,m:'Zone 2 instead of intervals (recovery is low)',z:'z2'};
   return{mins,m:t.cardio.m,z:t.cardio.z};

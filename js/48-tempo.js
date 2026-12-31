@@ -38,6 +38,11 @@ function tempoStrong(ex, d) {
 function tempoSet(it, d) { const own = it.rx.co && tpParse(it.rx.co.t) && !(E[it.ex].t && it.ex !== it.base) ? it.rx.co.t : ''; it.rx.t = own || tempoDef(it.ex, it.role, tempoStrong(it.ex, d)); return it; }
 /* seconds one repetition takes, for the time estimate; never quicker than a normal one */
 function tempoRep(t) { const p = tpParse(t); return p ? Math.max(3.2, p.reduce((a, c) => a + tpSec(c), 0)) : 3.2; }
+/* the seconds a day's tempos add over that normal pace */
+function tempoExtra(d) {
+  const add = (l) => Math.max(0, ...l.map((x) => x.rx.sets)) * l.reduce((a, x) => a + (E[x.ex].t ? 0 : rangeOf(x.rx.reps)[1] * (tempoRep(x.rx.t) - 3.2) * (E[x.ex].u ? 2 : 1)), 0);
+  return blocksFor(d).reduce((a, b) => a + add(b.items), 0) + add(coreFor(d)) + skillFor(d).reduce((a, x) => a + add([x]), 0);
+}
 
 /* ---------- the words: a pulldown is pulled and returned, a squat is lowered and lifted ---------- */
 const TP_W = { low: ['Lower', 'أنزل'], ret: ['Return', 'أرجع'], lift: ['Lift', 'ارفع'], press: ['Press', 'ادفع'], pull: ['Pull', 'اسحب'], sq: ['Squeeze', 'اضغط'], open: ['Open', 'افتح'], turn: ['Turn', 'دوّر'], ext: ['Extend', 'افرد'], stop: ['Pause', 'توقف'], hold: ['Hold', 'اثبت'], fast: ['fast', 'بسرعة'] };

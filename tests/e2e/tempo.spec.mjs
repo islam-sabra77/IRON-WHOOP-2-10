@@ -57,6 +57,15 @@ test('a tap counts the reps, a second tap stops, and finishing the set ends the 
   noErrors(page);
 });
 
+test('slower repetitions show in the session’s time and leave the cardio as it was', async ({ page }) => {
+  await openApp(page);
+  const r = await page.evaluate(() => { const days = [...Array(28)].map((_, i) => addD(S.start, i)).filter((d) => cardioFor(d) && blocksFor(d).length), at = () => days.map((d) => [cardioFor(d).mins, estimate(d).total]), now = at(), real = tempoSet;
+    tempoSet = (it) => { it.rx.t = ''; return it; }; const was = at(); tempoSet = real; return { n: days.length, cardio: now.every((x, i) => x[0] === was[i][0]), more: now.map((x, i) => x[1] - was[i][1]) }; }); // eslint-disable-line
+  expect(r.n).toBeGreaterThan(5); expect(r.cardio).toBe(true); for (const m of r.more) { expect(m).toBeGreaterThan(0); expect(m).toBeLessThan(8); }
+  console.log('minutes added by tempo: ' + r.more.map((m) => m.toFixed(1)).join(' '));
+  noErrors(page);
+});
+
 test('heavy weeks lift fast, but not for a beginner, in an easy week or around an injury', async ({ page }) => {
   await openApp(page);
   const r = await page.evaluate(() => {
