@@ -45,7 +45,7 @@ final class IronWidgetTests: IronPhoneTest {
             answer("Allow", picture: "allow", "the phone asks about alerts")
         case "live-rest":
             home(); Thread.sleep(forTimeInterval: 8); picture("island")
-            expand(); Thread.sleep(forTimeInterval: 2); picture("island-open")
+            openIsland("15 seconds more"); picture("island-open")
             press("15 seconds more"); press("Pause"); Thread.sleep(forTimeInterval: 2); picture("island-paused"); press("Resume", or: "Pause")
             home()
             lock(); allow(); picture("lock"); unlock()
@@ -59,21 +59,21 @@ final class IronWidgetTests: IronPhoneTest {
         case "live-set":
             home(); picture("set"); lock(); picture("set-lock"); unlock()
         case "live-skip":
-            home(); expand(); press("Skip rest"); Thread.sleep(forTimeInterval: 2); picture("skipped")
+            home(); openIsland("Skip rest"); press("Skip rest"); Thread.sleep(forTimeInterval: 2); picture("skipped")
         case "live-alarm-ask":
             _ = get("/__test/stop?n=\(number)&state=go")
             answer("Allow", picture: "alarm-allow", "the phone asks about alarms")
         case "live-alarm":
             home(); Thread.sleep(forTimeInterval: 3)
         case "live-intervals":
-            home(); Thread.sleep(forTimeInterval: 3); expand(); picture("intervals-first"); home(); Thread.sleep(forTimeInterval: 30)
+            home(); openIsland("Stop"); picture("intervals-first"); home(); Thread.sleep(forTimeInterval: 30)
             expand(); picture("intervals"); home(); lock(); allow(); picture("intervals-lock"); unlock()
         case "live-arabic":
-            home(); Thread.sleep(forTimeInterval: 3); picture("arabic"); expand(); picture("arabic-open"); home(); lock(); allow(); picture("arabic-lock"); unlock()
+            home(); openIsland("تخطَّ الراحة"); home(); picture("arabic"); expand(); picture("arabic-open"); home(); lock(); allow(); picture("arabic-lock"); unlock()
         case "live-widgets": widgets()
         case "live-closed":
             home(); app.terminate(); Thread.sleep(forTimeInterval: 2); picture("closed")
-            expand(); press("15 seconds more"); Thread.sleep(forTimeInterval: 3); picture("closed-plus-15")
+            openIsland("15 seconds more"); press("15 seconds more"); Thread.sleep(forTimeInterval: 3); picture("closed-plus-15")
             springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.055)).tap() // the live timer itself opens IRON
             if !app.wait(for: .runningForeground, timeout: 20) { note("the tap did not open IRON"); app.activate() }
         default: break
@@ -93,6 +93,22 @@ final class IronWidgetTests: IronPhoneTest {
     private func expand() {
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.032)).press(forDuration: 1.3)
         Thread.sleep(forTimeInterval: 1.5)
+    }
+
+    /// Opens the island, again and again until it shows `label`: a slow Mac can take a minute to draw a new timer.
+    private func openIsland(_ label: String) {
+        let from = Date()
+        repeat {
+            expand()
+            for _ in 0..<8 {
+                if let button = try? springboard.buttons[label].firstMatch.snapshot(), button.frame.width > 1 {
+                    note("the island shows \(label) after \(Int(Date().timeIntervalSince(from))) s"); Thread.sleep(forTimeInterval: 1); return
+                }
+                Thread.sleep(forTimeInterval: 0.4)
+            }
+            home()
+        } while Date().timeIntervalSince(from) < 150
+        note("the island never showed \(label): " + labels()); expand()
     }
 
     /// `or`: right after a change the phone may still know the button by its old name.
