@@ -66,6 +66,24 @@ test('the legal pages name who runs IRON, in both languages, with no placeholder
   }
 });
 
+test('the privacy pages name everything IRON asks WHOOP for, in both languages', () => {
+  const words = {
+    'read:recovery': [/resting heart rate, blood oxygen and skin temperature/, /التعافي:/],
+    'read:cycles': [/Daily strain:/, /الإجهاد اليومي:/],
+    'read:sleep': [/Sleep:/, /النوم:/],
+    'read:workout': [/Workouts:/, /التمارين:/],
+    'read:body_measurement': [/height, weight and maximum heart rate/, /الطول والوزن وأقصى معدل/],
+    'read:profile': [/basic profile, which includes your name and email/, /ملفك الأساسي، وفيه اسمك وبريدك/],
+  };
+  const login = fs.readFileSync(path.join(root, 'netlify/functions/whoop-login.mjs'), 'utf8');
+  const asked = login.match(/scope: '([^']+)'/)[1].split(' ').filter((x) => x !== 'offline');
+  const [en, ar] = ['privacy.html', 'privacy-ar.html'].map((f) => fs.readFileSync(path.join(root, f), 'utf8'));
+  for (const x of asked) {
+    assert.ok(words[x], x + ' is new: name it in privacy.html and privacy-ar.html, then here');
+    assert.match(en, words[x][0]); assert.match(ar, words[x][1]);
+  }
+});
+
 test('every AI request goes through the permission question', () => {
   const ai = /[^i]fetch\('\/api\/(ask|coach|meal-photo|inbody-read|plan-ai)'/;
   for (const f of jsFiles) assert.ok(!ai.test(fs.readFileSync(path.join(root, 'js', f), 'utf8')), 'js/' + f + ' must use aiFetch');
