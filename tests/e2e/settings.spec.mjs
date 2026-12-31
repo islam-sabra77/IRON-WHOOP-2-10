@@ -118,3 +118,29 @@ test('a yellow day with low HRV or a high resting heart rate is a lighter liftin
   expect(await page.evaluate((d) => readyWhy(d), d)).toContain('التعافي 50%');
   noErrors(page);
 });
+
+test('a red score with a full session says who chose it, and a check done before the score arrived is counted again', async ({ page }) => {
+  await openApp(page);
+  const go = (o) => page.evaluate((o) => {
+    const t = todayS(); S.guide = { off: 1 }; S.bkNag = t; for (let k = 0; k < 14 && !blocksFor(t).length && !S.ready[t]; k++) S.start = addD(S.start, 1);
+    S.whoop.connected = true; S.whoop.auto = true; S.ready = {}; S.rcheck = {}; S.done = {}; S.wdata = o.rec == null ? {} : { [t]: { rec: o.rec, hrv: 33, rhr: 67 } };
+    if (o.pick) S.ready[t] = o.pick; if (o.check) { S.rcheck[t] = o.check; S.ready[t] = o.check.lvl; }
+    prefs().lang = o.ar ? 'ar' : 'en'; if (o.done) S.done[t] = 1; if (o.sync) { S.wdata[t] = { rec: o.sync, hrv: 33, rhr: 67 }; recheckReady(); }
+    save(); applyDisplay(); UI.wday = null; UI.tab = 'home'; rerender(); const home = document.querySelector('.hg-rtx').innerText; UI.tab = 'whoop'; rerender();
+    return { home, body: document.querySelector('.whrec p').innerText, lvl: readyOf(t) };
+  }, o);
+  const plain = await go({ rec: 23 });
+  expect(plain.home).toMatch(/Red recovery\s*Recovery only today/); expect(plain.body).not.toContain('You chose');
+  const mine = await go({ rec: 23, pick: 'g', done: 1 });
+  expect(mine.home).toMatch(/Red recovery\s*You chose a full session/); expect(mine.home).not.toContain('Full session today');
+  expect(mine.body).toContain('You chose a full session.'); expect(mine.body).not.toContain('switches to recovery only');
+  expect((await go({ rec: 23, pick: 'g', ar: 1 })).home).toContain('اخترت جلسة كاملة');
+  expect((await go({ rec: 80, pick: 'g' })).home).toContain('Full session today'); // the same as the score asks for: nothing to explain
+  // the check counted 65 while WHOOP was still missing; 23% then arrives
+  const good = { sore: 1, energy: 5, score: 80, lvl: 'g' };
+  const late = await go({ check: { ...good }, sync: 23 });
+  expect(late.lvl).toBe('y'); expect(late.home).toContain('Your check set a lighter session');
+  expect((await go({ check: { ...good }, sync: 23, done: 1 })).lvl).toBe('g'); // a session already done stays as it was
+  expect((await go({ pick: 'g', sync: 23 })).lvl).toBe('g'); // your own choice stays
+  noErrors(page);
+});

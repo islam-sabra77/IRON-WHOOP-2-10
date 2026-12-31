@@ -159,7 +159,7 @@ function wkSheet(id){
   h+=`</div><button class="cta ghost" data-a="close">Close</button>`;
   openSheet(h);
 }
-function whoopAfterSync(j){
+function whoopAfterSync(j){recheckReady();
   const t=todayS();
   if(j.body){S.wbody=j.body;const lw=lastVal('weight',t);if(j.body.weight&&(!lw||Math.abs(lw.v-j.body.weight)>=0.05)){S.body[t]=Object.assign({},S.body[t],{weight:Math.round(j.body.weight*10)/10,src:'whoop'})}}
   autoLinkHabits();
@@ -291,9 +291,10 @@ function renderWhoop(){
   const lvl=x.rec==null?null:(UI.wdemo?recBand(x.rec):(whoopDay(d)||{}).lvl);
   const head={g:'Primed to push',y:'Steady. Train smart.',r:'Recover today'}[lvl]||'Waiting for data';
   const k=tplOf(d);const plan=k?T[k]:null;
-  const impact=!plan?'':plan.blocks?({g:`${plan.n} runs in full.`,y:`${plan.n} becomes a lighter day.`,r:`${plan.n} switches to recovery only.`}[lvl]||''):`${plan.n} today.`;
+  const own=!UI.wdemo&&lvl&&S.ready[d]!==lvl?S.ready[d]:'';/* another session than the score asks for was set for this day */
+  const impact=!plan?'':plan.blocks?({g:`${plan.n} runs in full.`,y:`${plan.n} becomes a lighter day.`,r:`${plan.n} switches to recovery only.`}[own||lvl]||''):`${plan.n} today.`;
   h+=`<section class="whero whrec" style="--c:#191A4A"><button class="wring" data-a="metric" data-v="rec" aria-label="Recovery details"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="${R}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="13" stroke-linecap="round" stroke-dasharray="${L} ${C}" transform="rotate(135 75 75)"/><circle class="arc" cx="75" cy="75" r="${R}" fill="none" stroke="${rc}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${val} ${C}" transform="rotate(135 75 75)"/></svg><div class="v"><b class="disp num">${x.rec!=null?Math.round(x.rec)+'%':'–'}</b><span>Recovery</span></div></button>
-    <div style="position:relative;z-index:1"><div class="wd">${d===t?'Today':nice(d)}</div><h3 class="disp">${head}</h3><p>${impact}${x.cal?' WHOOP is still calibrating.':''}</p>${plan&&plan.blocks?`<button class="hbtn solid" data-a="openday" data-d="${d}">Open workout</button>`:''}</div></section>`;
+    <div style="position:relative;z-index:1"><div class="wd">${d===t?'Today':nice(d)}</div><h3 class="disp">${head}</h3><p>${own?esc(hLevelTxt(d,own,lvl))+'. ':''}${impact}${x.cal?' WHOOP is still calibrating.':''}</p>${plan&&plan.blocks?`<button class="hbtn solid" data-a="openday" data-d="${d}">Open workout</button>`:''}</div></section>`;
   let bars='',lab='';for(let i=13;i>=0;i--){const dd=addD(t,-i),xx=W(dd),r=xx&&xx.rec!=null?xx.rec:null;bars+=`<button class="wbar ${dd===d?'on':''} ${r==null?'none':''}" style="--c:${r!=null?recCol(r):'transparent'};height:${r!=null?Math.max(8,r*.7):8}px" data-a="wday" data-d="${dd}" aria-label="${nice(dd)}${r!=null?', recovery '+Math.round(r)+'%':''}"></button>`;lab+=`<span>${i%2?'':DS[dow(dd)][0]+pd(dd).getDate()}</span>`}
   h+=`<div class="wbars">${bars}</div><div class="wdays">${lab}</div>`;
   h+=`<div class="vgrid">${vital('hrv',d)}${vital('rhr',d)}${vital('spo2',d)}${vital('skin',d)}</div>`;
