@@ -106,7 +106,7 @@ extension IronActivity.ContentState {
         parts = timer.phases.enumerated().map { n, phase in
             let b = n < timer.i ? at + phase.s : timer.paused ? (n == timer.i ? now + timer.left : at + phase.s) : ends[n - timer.i]
             defer { at = b }
-            return IronActivity.Part(a: at.rounded(toPlaces: 1), b: b.rounded(toPlaces: 1), c: phase.c, l: phase.l)
+            return IronActivity.Part(a: at.rounded(toPlaces: 1), b: b.rounded(toPlaces: 1), c: phase.c, l: n == timer.i ? phase.l : "") // short: iOS takes 4 KB at most
         }
     }
 }

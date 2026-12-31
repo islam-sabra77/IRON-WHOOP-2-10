@@ -70,6 +70,8 @@ final class IronWidgetTests: IronPhoneTest {
             expand(); picture("intervals"); home(); lock(); allow(); picture("intervals-lock"); unlock()
         case "live-arabic":
             home(); openIsland("تخطَّ الراحة"); home(); picture("arabic"); expand(); picture("arabic-open"); home(); lock(); allow(); picture("arabic-lock"); unlock()
+        case "live-switch-one": home(); openIsland("Skip rest"); picture("switch-one"); home()
+        case "live-switch-many": home(); openIsland("Stop"); picture("switch-many"); home()
         case "live-widgets": widgets()
         case "live-closed":
             home(); app.terminate(); Thread.sleep(forTimeInterval: 2); picture("closed")

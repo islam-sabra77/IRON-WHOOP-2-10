@@ -40,6 +40,12 @@
         /* skipped from the island */
         await rest(600); await pause('live-skip'); await back(); await ok('Skip in the Dynamic Island ends the rest in IRON', await until(() => !TM), sec());
       }
+      if (window.IRON_PART === 'switch') {
+        /* one kind of timer after the other: the island has to follow each time */
+        const many = () => startTimer('Cardio', [{ l: 'Warm-up', s: 300, c: COLORS.long }, ...[1, 2, 3, 4].flatMap((n) => [{ l: `Hard ${n}/4`, s: 60, c: COLORS.cardio }, { l: `Easy ${n}/4`, s: 90, c: COLORS.long }])]);
+        for (let n = 0; n < 5; n++) { TM = null; await rest(600); await pause('live-switch-one'); await back(); TM = null; many(); await sleep(600); await pause('live-switch-many'); await back(); }
+        await ok('switched ten times', true);
+      }
       if (part('more')) {
         /* where the sound is chosen */
         await liveSend(); settingsSheet(); await sleep(400); document.querySelector('[data-a="setpage"][data-v="alerts"]').click(); await sleep(500); await ok('the sound can be chosen', document.querySelectorAll('#set-bell [data-a="bell"]').length === 3); await pause('sound'); closeSheet(); await sleep(400);

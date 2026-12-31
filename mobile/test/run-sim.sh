@@ -22,6 +22,8 @@ SIM=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(requi
 xcrun simctl boot "$SIM" || true; xcrun simctl bootstatus "$SIM" -b
 # A slow Mac sometimes can't start Apple's test tool. Only then, start over with a fresh app and server.
 # An app that stops answering is never tried again, and any check that failed before the Mac gave up is still shown.
+# how much memory drawing the widgets and the live timer takes (on an iPhone the limit is 30 MB)
+( old=; while sleep 2; do now=$(ps -axo pid=,rss=,comm= | awk '/IronWidgets$/ {printf "%s %dMB  ", $1, $2/1024}'); [ "$now" != "$old" ] && echo "$(date +%T) $now"; old=$now; done > /tmp/memory.log 2>&1 ) & MEMORY=$!
 for try in 1 2 3; do
   node "$ROOT/tests/dev-server.mjs" 8790 > /tmp/server.log 2>&1 & SERVER=$!
   rm -rf /tmp/pictures; node "$ROOT/mobile/test/pictures.mjs" "$SIM" /tmp/pictures > /tmp/pictures.log 2>&1 & PICTURES=$!
@@ -41,6 +43,10 @@ cat /tmp/server.log
 find ~/Library/Logs/DiagnosticReports -name '*.ips' -newer /tmp/build.log 2>/dev/null | head -8 | while read -r f; do
   node -e 'const t=require("fs").readFileSync(process.argv[1],"utf8"),i=t.indexOf("\n");const h=JSON.parse(t.slice(0,i)),d=JSON.parse(t.slice(i));const im=d.usedImages||[];console.log("crash "+h.app_name+" "+h.timestamp+" "+JSON.stringify(d.exception)+" "+JSON.stringify(d.termination||{})+" "+JSON.stringify(d.asi||{}).slice(0,900));const th=(d.threads||[]).find(x=>x.triggered);console.log(((d.lastExceptionBacktrace||(th&&th.frames)||[]).slice(0,14)).map(x=>"  "+((im[x.imageIndex]||{}).name)+" "+(x.symbol||x.imageOffset)).join("\n"))' "$f" 2>&1 | cut -c1-1500
 done || true
+kill "$MEMORY" || true; echo "memory of the widgets' process:"; tail -60 /tmp/memory.log
+echo "what iOS says about drawing them:"
+xcrun simctl spawn "$SIM" log show --last 40m --style compact --predicate '(process == "chronod" OR process == "liveactivitiesd") AND (eventMessage CONTAINS[c] "fail" OR eventMessage CONTAINS[c] "error" OR eventMessage CONTAINS[c] "budget" OR eventMessage CONTAINS[c] "timed out") AND eventMessage CONTAINS "trainiron"' 2>/dev/null | tail -60 | cut -c1-500 || true
+xcrun simctl spawn "$SIM" log show --last 40m --style compact --predicate 'process == "IronWidgets" AND (messageType == error OR messageType == fault)' 2>/dev/null | tail -40 | cut -c1-400 || true
 xcrun simctl spawn "$SIM" log show --last 20m --style compact --predicate 'process == "SpringBoard" AND eventMessage CONTAINS "unrecognized selector"' 2>/dev/null | tail -3 | cut -c1-600 || true
 curl -s http://localhost:8790/__test/report > /tmp/report.json
 kill "$PICTURES" "$SERVER" || true; cat /tmp/pictures.log
