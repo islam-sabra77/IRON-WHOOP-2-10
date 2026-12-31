@@ -360,6 +360,10 @@ function readinessScore(d,sore,energy){const w=whoopDay(d),x=(S.wdata||{})[d]||{
   sc+={1:-20,2:-10,3:0,4:5,5:10}[energy]||0;if(energy<=2)why.push('low energy');else if(energy>=4)why.push('good energy');
   if(x.sleep&&x.sleep.perf!=null&&x.sleep.perf<70){sc-=10;why.push(`sleep ${Math.round(x.sleep.perf)}%`)}
   sc=Math.max(0,Math.min(100,Math.round(sc)));return{score:sc,lvl:sc>=67?'g':sc>=34?'y':'r',why}}
+/* a check done before today's recovery arrived counted without it: once the score is in, count again, unless training already started */
+function recheckReady(){const t=todayS(),rc=(S.rcheck||{})[t];if(!rc||rc.src||S.ready[t]!==rc.lvl||msTrained(t)||!whoopDay(t))return;
+  const r=readinessScore(t,rc.sore,rc.energy);if(r.score===rc.score)return;const was=rc.lvl;rc.score=r.score;rc.lvl=S.ready[t]=r.lvl;
+  if(was!==r.lvl)setTimeout(()=>toast(LA(`Today’s recovery is in. Your check now sets ${WHY_LVL[r.lvl]}.`,`وصل تعافي اليوم. فحصك يحدد الآن ${WHY_LVL_AR[r.lvl]}.`)),400)}
 function readinessSheet(d){if(typeof morningSheet==='function'&&!recLive())return morningSheet(d);const q=UI.rc=UI.rc&&UI.rc.d===d?UI.rc:Object.assign({d,sore:2,energy:3},(S.rcheck||{})[d]||{});const r=readinessScore(d,q.sore,q.energy),c=recCol(r.score);
   const row=(f,l,labels)=>`<label class="fl2">${l}</label><div class="obrow">${[1,2,3,4,5].map(v=>`<button class="obopt ${q[f]===v?'on':''}" data-a="rcset" data-f="${f}" data-v="${v}"><b>${v}</b><span>${labels[v-1]}</span></button>`).join('')}</div>`;
   openSheet(`<h4 class="disp">Readiness check</h4>
