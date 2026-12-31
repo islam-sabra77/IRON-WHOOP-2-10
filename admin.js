@@ -36,7 +36,9 @@
   const st = (v, label, sub) => '<div class="st"><span class="lb">' + esc(label) + '</span><b class="val">' + (typeof v === 'number' ? esc(num(v)) : v) + '</b>' + (sub ? '<span class="dl">' + esc(sub) + '</span>' : '') + '</div>';
   const tile = (v, label, sub, extra) => '<div class="card tile"><span class="lb">' + esc(label) + '</span><b class="val">' + v + '</b>' + (extra || '') + '<span class="dl">' + esc(sub || '\u00a0') + '</span></div>';
   const meter = (n, cap) => { const p = cap > 0 ? Math.min(100, (n / cap) * 100) : 100; return '<div class="meter"><i class="' + (p >= 100 ? 'full' : p >= 80 ? 'near' : '') + '" style="width:' + (n > 0 ? Math.max(2, p) : 0) + '%"></i></div>'; };
-  const fold = (id, title, body) => '<details data-fold="' + id + '"' + (ui.open.has(id) ? ' open' : '') + '><summary>' + esc(title) + '</summary><div class="bd">' + body + '</div></details>';
+  // A section keeps the state it has on screen: the toggle event comes a moment after the click, and a redraw in between must not close it again.
+  const isOpen = (id) => { const d = document.querySelector('[data-fold="' + id + '"]'); return d ? d.open : ui.open.has(id); };
+  const fold = (id, title, body) => '<details data-fold="' + id + '"' + (isOpen(id) ? ' open' : '') + '><summary>' + esc(title) + '</summary><div class="bd">' + body + '</div></details>';
   const rows = (list) => '<dl class="rows">' + list.map((r) => '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>').join('') + '</dl>';
   const seg = (name, now, list, cls) => '<div class="seg ' + (cls || '') + '" role="group">' + list.map((x) => '<button type="button" data-' + name + '="' + esc(x[0]) + '" aria-pressed="' + (String(now) === String(x[0])) + '">' + esc(x[1]) + '</button>').join('') + '</div>';
   const missing = (title) => '<div class="hd"><h2>' + title + '</h2></div><p class="msg">These numbers couldn\u2019t be loaded. Refresh to try again.</p>';

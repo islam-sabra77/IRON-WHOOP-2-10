@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { openApp, noErrors } from './helpers.mjs';
 
+// The app's service worker takes over the page a moment after it opens, and a request in that moment slips past the stand-in server below.
+test.use({ serviceWorkers: 'block' });
+
 test('WHOOP settings give the Claude connector address, and disconnecting retires it', async ({ page }) => {
   await openApp(page);
   await page.route('**/api/whoop-data*', (r) => r.fulfill({ json: { connected: true, records: [], sleeps: [], cycles: [], workouts: [], workoutAccess: true, body: null } }));
