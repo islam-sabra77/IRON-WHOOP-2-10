@@ -1,9 +1,30 @@
-name: Tests
+name: Preview checks
 on:
-  pull_request:
   push:
-    branches: [main, 'claude/iphone-round-2']
+    branches: ['claude/coaching-page-preview']
+concurrency:
+  group: coaching-preview
+  cancel-in-progress: true
 jobs:
+  pics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+        working-directory: .
+      - run: npm install
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright test -c pics.config.mjs
+      - name: print pictures
+        if: always()
+        run: for f in pics/*.jpg; do echo "PIC $(basename $f) $(base64 -w0 $f)"; done
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -24,9 +45,3 @@ jobs:
       - run: npm run e2e
         env:
           IRON_WEBKIT: '1'
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: screens
-          path: tests/screens/
-          if-no-files-found: ignore

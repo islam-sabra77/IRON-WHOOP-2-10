@@ -6,7 +6,7 @@ on:
     paths: ['mobile/**', 'js/**', 'css/**', 'index.html', 'tests/dev-server.mjs', '.github/workflows/iphone.yml']
   workflow_dispatch:
   push:
-    branches: ['claude/iphone-round-2']
+    branches: ['claude/coaching-page-preview']
 permissions:
   contents: read
 concurrency:
