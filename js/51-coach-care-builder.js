@@ -88,7 +88,7 @@ function ccSuppsHTML(p, c) {
   const a = ccA(), own = ((c.data && c.data.sup) || []).filter((x) => !x.c), minor = inMinor(a);
   return `<div class="card"><h4 class="disp" data-raw>${esc(LA('Supplements', 'المكمّلات'))}</h4>${minor ? ccWarn({ lv: 2, t: LA('Supplement plans are for adults', 'خطط المكمّلات للبالغين فقط') }) : ''}
     ${p.supps.map((x, i) => { const e = ccSup(x.k), iss = ccSuppIssue(x, a); return ccItem('u|' + i, IC.supp, 'var(--cardio)', e.n, [ccAmt(x.a, x.u), x.s.map(ccSlot).join(' + '), ccTime(x.t), x.on ? ccOnTxt(x.on) : ''].filter(Boolean).join(' · '), iss, () => `<div class="grid2">${bxStep('u.a', LA('Dose', 'الجرعة'), x.a, ccBy(x.a))}${ccBox(LA('Unit', 'الوحدة'), `<select data-in="bx" data-f="u.u" aria-label="${esc(LA('Unit', 'الوحدة'))}">${Object.keys(CC_UNITS).map((u) => `<option value="${u}" ${u === x.u ? 'selected' : ''}>${esc(LA(...CC_UNITS[u]))}</option>`).join('')}</select>`)}</div>
-      ${ccWarn(iss)}<div class="ccchips" data-raw>${SLOTS.map((s) => `<button class="${x.s.includes(s) ? 'on' : ''}" aria-pressed="${x.s.includes(s)}" data-a="ccslot" data-v="${s}">${esc(ccSlot(s))}</button>`).join('')}</div>
+      <div id="ccw">${ccWarn(iss)}</div><div class="ccchips" data-raw>${SLOTS.map((s) => `<button class="${x.s.includes(s) ? 'on' : ''}" aria-pressed="${x.s.includes(s)}" data-a="ccslot" data-v="${s}">${esc(ccSlot(s))}</button>`).join('')}</div>
       ${x.s.length > 1 ? `<p class="muted num u-fs-13 u-m-8-0-0" data-raw>${esc(LA(`${ccAmt(x.a * x.s.length, x.u)} a day`, `${ccAmt(x.a * x.s.length, x.u)} يوميًا`))}</p>` : `<div class="u-mt-12">${ccTimeIn('u.t', x.t)}</div>`}${ccDays('u.on', x.on)}
       <div class="cxkv"><span data-raw>${esc(LA('Usual dose', 'الجرعة المعتادة'))}</span><b>${esc(e.d)}</b></div>${e.c ? `<div class="cxkv"><span data-raw>${esc(LA('Careful', 'انتبه'))}</span><b>${esc(e.c)}</b></div>` : ''}
       ${ccNoteIn('u.note', x.note, 90)}<div class="tools even cctools"><button class="mini" data-a="ccdel" data-k="u|${i}" data-raw>${esc(LA('Remove', 'احذف'))}</button></div>`); }).join('')}
@@ -186,5 +186,7 @@ document.addEventListener('click', (ev) => {
 });
 document.addEventListener('input', (ev) => {
   const el = ev.target, w = el.dataset && el.dataset.in; if (w === 'ccfq' && UI.ccf) { UI.ccf.q = el.value; UI.ccf.net = null; UI.ccf.got = UI.ccf.got.filter((x) => x.k[0] !== 'n'); const l = document.getElementById('cclist'); if (l) l.innerHTML = ccFoodRows(); const b = document.querySelector('.bxok span'); if (b) b.textContent = ccFoodOk(); }
+  /* a dose is checked while it is typed */
+  if (w === 'bx' && UI.cm && UI.cm.pkg && el.dataset.f === 'u.a') { const x = ccCur('u'), b = document.getElementById('ccw'); if (x && b) b.innerHTML = ccWarn(ccSuppIssue(x, ccA())); }
   if (w === 'ccsq' && UI.ccs) { UI.ccs.q = el.value; const l = document.getElementById('cclist'); if (l) l.innerHTML = ccSuppRows(); }
 });
