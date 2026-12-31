@@ -3,8 +3,8 @@
    COACHING, A PAGE OF ITS OWN (More → Coaching, and it can sit in the bottom bar)
    Two sides behind one switch: the people you coach, and your own coach. Each side shows one next step first.
    The page keeps its own trail (UI.cp), so Back goes up one level inside Coaching:
-     home → client → start → build → sess
-   The link, invites and sending are in 33-coach-mode.js, the plan builder in 45, videos in 46.
+     home → client → prog, or client → start → build → sess
+   The link, invites and sending are in 33-coach-mode.js, the plan builder in 45, videos in 46, the period a client shares and the analysis in 47.
    ===================================================================== */
 const cpTrail = () => (UI.cp && UI.cp.length ? UI.cp : (UI.cp = [{ v: 'home' }]));
 const cpAt = () => { const t = cpTrail(); return t[t.length - 1]; };
@@ -93,8 +93,7 @@ function cpClientHTML(c) {
   if (d) h += `<div class="grid2 cxgrid">${cpBox(adh ? `${adh.done}/${adh.of}` : '–', LA('Sessions, 2 weeks', 'الجلسات، أسبوعان'))}${cpBox(rA == null ? '–' : Math.round(rA) + '%', LA('Recovery, 7 days', 'الاستشفاء، 7 أيام'), rA == null ? '' : cpRecCol(rA))}${cpBox(wt.length ? `${toDisp(wt[wt.length - 1][1])} ${unitW()}` : '–', LA('Weight', 'الوزن'))}${cpBox(fP == null ? '–' : `${Math.round(fP)} ${LA('g', 'غ')}`, LA('Protein a day', 'البروتين يوميًا'))}</div>`;
   if (pl && pl.map) { const w = cpWeekOf(c); h += `<div class="card"><div class="cxtop" data-raw><h4 class="disp">${esc(cxPlanName(c.lastPlan))}</h4>${w ? `<span class="cxpill">${esc(w)}</span>` : ''}</div>${bxWeek(pl)}<div class="btnrow even"><button class="cta ghost" data-a="bxopenb" data-v="${c.id}" data-raw>${esc(LA('Edit', 'عدّل'))}</button><button class="cta ghost" data-a="bxnewplan" data-v="${c.id}" data-raw>${esc(LA('New plan', 'خطة جديدة'))}</button></div></div>`; }
   if (typeof cvCoachCard === 'function') h += cvCoachCard(c);
-  const ses = (snap.sessions || []).slice(0, 5); if (ses.length) h += `<div class="card"><h4 class="disp" data-raw>${esc(LA('Last sessions', 'آخر الجلسات'))}</h4>${ses.map((s) => `<details class="cxsess" style="--c:var(--upper)" data-raw><summary><i aria-hidden="true"></i><span><b>${esc(trText(s.title))}</b><small>${esc(trText(short(s.d)))} · ${esc(LA(`${s.ex.length} exercises`, `${s.ex.length} تمارين`))}</small></span><span class="chev">${CHEV}</span></summary><ul>${s.ex.map((x) => `<li><span>${esc(trText(x.n))}</span><b class="num">${esc(cpSets(x))}</b></li>`).join('')}</ul></details>`).join('')}</div>`;
-  const lf = (snap.lifts || []).filter((x) => x.pts.length > 1).slice(0, 5); if (lf.length) h += `<div class="card"><h4 class="disp" data-raw>${esc(LA('Lifts', 'الرفعات'))}</h4>${lf.map((x) => `<div class="cxlift" data-raw><span><b>${esc(trText(x.n))}</b><small class="num">${toDisp(x.pts[x.pts.length - 1][1])} ${unitW()} ${esc(LA('best single, estimated', 'أفضل رفعة تقديرية'))}</small></span>${spark(x.pts.map((q) => q[1]))}</div>`).join('')}</div>`;
+  h += chClientCard(c);
   if (d && (d.habs || []).length) h += `<div class="card"><h4 class="disp" data-raw>${esc(LA('Habits', 'العادات'))}</h4>${d.habs.map((x) => `<div class="mvrow2 cxhab" data-raw><span>${esc((x.e || '') + ' ' + x.n)}</span><div class="mvbar"><i class="fill" style="width:${Math.round(x.done / x.of * 100)}%;background:var(--ok)"></i></div><b class="num">${Math.round(x.done / x.of * 100)}%</b></div>`).join('')}</div>`;
   if (a) h += cpAboutHTML(a);
   return h + cpRemoveBtn(c);
@@ -116,8 +115,9 @@ function cpMeHTML() {
   else h += `<div class="card"><h4 class="disp" data-raw>${esc(L && L.ended ? LA('Your coach ended the link', 'أنهى مدربك الرابط') : LA('Join your coach', 'انضم إلى مدربك'))}</h4><div class="cxadd"><input type="text" id="cmpaste" autocomplete="off" placeholder="${esc(LA('Paste your invite link', 'ألصق رابط الدعوة'))}" aria-label="${esc(LA('Invite link', 'رابط الدعوة'))}"><button class="mini" data-a="cmpaste" data-raw>${esc(LA('Join', 'انضم'))}</button></div></div>`;
   if (on && L.note) h += `<div class="note" data-raw><b>${esc(LA('From your coach', 'من مدربك'))}</b> ${esc(L.note)}</div>`;
   if (using) { const co = using, m = {}, ks = S.prof.plan.tpls; for (let i = 0; i < 7; i++) m[i] = S.map[i]; h += `<div class="card"><div class="cxtop" data-raw><h4 class="disp">${esc(co.n || LA('Coach’s plan', 'خطة المدرب'))}</h4><span class="cxpill">${esc(todayS() < co.from ? LA('Starts tomorrow', 'تبدأ غدًا') : coWeekTag(todayS()))}</span></div>${bxWeek({ map: m, tpls: ks })}${S.coachPrev ? `<button class="cta ghost" data-a="cmundo" data-raw>${esc(LA('Go back to my previous plan', 'العودة إلى خطتي السابقة'))}</button>` : ''}</div>`; }
+  if (on) h += chAskCard(L);
   if (on && typeof cvMineCard === 'function') h += cvMineCard(L);
-  if (on) { const sh = L.share || {}; h += `<details class="card cxmore" ${UI.cpShare ? 'open' : ''}><summary data-a="cpshare" data-raw><b class="disp">${esc(LA('What your coach sees', 'ما يراه مدربك'))}</b><span class="chev">${CHEV}</span></summary>${CM_SHARE.map(([k, l]) => tgl(l, sh[k], `data-a="cmsh2" data-v="${k}"`)).join('')}</details>
+  if (on) { const sh = L.share || {}; h += `<details class="card cxmore" ${UI.cpShare ? 'open' : ''}><summary data-a="cpshare" data-raw><b class="disp">${esc(LA('What your coach sees', 'ما يراه مدربك'))}</b><span class="cxpill">${esc(chLabel(L.span))}</span><span class="chev">${CHEV}</span></summary>${chRow(L)}${CM_SHARE.map(([k, l]) => tgl(k === 'body' && !L.span ? LA('Body weight', 'وزن الجسم') : l, sh[k], `data-a="cmsh2" data-v="${k}"`)).join('')}</details>
     <div class="btnrow even"><button class="cta ghost" data-a="cmpush" data-raw>${esc(LA('Send update', 'أرسل تحديثًا'))}</button><button class="cta ghost u-tc-bad" data-a="cmleave" data-raw>${esc(LA('Leave coach', 'غادر المدرب'))}</button></div>`; }
   else h += `<button class="cta ghost" data-a="coach" data-raw>${esc(LA('Share a read-only link', 'شارك رابطًا للقراءة فقط'))}</button>`;
   return h;
@@ -127,7 +127,8 @@ function renderCoaching() {
   let r = cpAt(); const c = r.id ? cmById(r.id) : null;
   /* a client who was removed, or a draft that is gone: back to the start */
   if (r.v !== 'home' && (!c || (['build', 'sess'].includes(r.v) && !(UI.cm && UI.cm.cid === r.id && UI.cm.pkg)) || (r.v === 'sess' && !UI.cm.pkg.plan.tpls[r.k]))) { UI.cp = [{ v: 'home' }]; r = cpAt(); }
-  const h = r.v === 'client' ? cpClientHTML(c) : r.v === 'start' ? bxStartHTML(c) : r.v === 'build' ? bxBuildHTML(c) : r.v === 'sess' ? bxSessHTML() : cpHomeHTML();
+  if (c && ['client', 'prog'].includes(r.v)) chLoad(c);
+  const h = r.v === 'client' ? cpClientHTML(c) : r.v === 'prog' ? chProgHTML(c) : r.v === 'start' ? bxStartHTML(c) : r.v === 'build' ? bxBuildHTML(c) : r.v === 'sess' ? bxSessHTML() : cpHomeHTML();
   document.getElementById('view').innerHTML = `<div class="cxpage" data-cp="${r.v}">${h}</div>`;
 }
 document.addEventListener('click', (ev) => {

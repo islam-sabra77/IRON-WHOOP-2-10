@@ -477,8 +477,14 @@ test('coach link: one-time join, each side writes only its own box, either side 
   assert.equal((await call('GET', `id=${id}`, 'e'.repeat(48))).status, 403);
   assert.equal((await call('GET', `id=${id}`, 'short')).status, 401);
   assert.equal((await call('PUT', `id=${id}&box=data`, client, { enc: { iv: 'a', ct: 'x'.repeat(500_000) } })).status, 413);
+  // the history for the period the client picked: theirs to write, bigger, and gone with the link
+  assert.equal((await call('PUT', `id=${id}&box=hist`, coach, { enc })).status, 403, 'the coach cannot write history');
+  assert.equal((await call('PUT', `id=${id}&box=hist`, client, { enc: { iv: 'a', ct: 'x'.repeat(500_000) } })).status, 200);
+  assert.equal((await call('PUT', `id=${id}&box=hist`, client, { enc: { iv: 'a', ct: 'x'.repeat(950_000) } })).status, 413);
+  assert.ok((await (await call('GET', `id=${id}`, coach)).json()).histAt > 0);
   assert.equal((await call('DELETE', `id=${id}`, client)).status, 200);
   assert.equal((await call('GET', `id=${id}&box=plan`, coach)).status, 404);
+  assert.equal((await globalThis.__ironStore('coachlink').list({ prefix: 'b:' + id })).blobs.length, 0, 'nothing is left behind');
 });
 
 test('accounts: sign up, confirm the email, sign in, reset the password, delete', async () => {
