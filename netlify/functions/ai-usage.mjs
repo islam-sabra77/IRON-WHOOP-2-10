@@ -29,7 +29,7 @@ async function accountsList(store) {
   for (let i = 0; i < keys.length; i += 25) {
     const part = await Promise.all(keys.slice(i, i + 25).map(async (k) => {
       const a = await accts.get(k, { type: 'json' }).catch(() => null);
-      if (!a || !a.u) return null;
+      if (!a || !a.u || (!a.verified && Date.now() - a.created > 864e5)) return null; // never confirmed: its name and email are free again after a day
       const st = await status(store, { id: 'u:' + a.u, kind: 'account' }, mo);
       return { username: a.name || a.u, id: 'u:' + a.u, email: maskEmail(a.email), confirmed: !!a.verified, joined: a.created || null, lastSignIn: a.last || a.verified || null, plan: st.plan, used: st.used, limit: st.limit };
     }));
@@ -41,7 +41,7 @@ async function accountsList(store) {
 
 async function report(store, mo) {
   const tiers = await tiersOf(store), list = (await store.list({ prefix: 'm:' + mo + ':' })).blobs || [];
-  const users = [], totals = { people: 0, uses: 0, usd: 0, atLimit: 0, byPlan: { guest: 0, free: 0, paid: 0 } };
+  const users = [], totals = { people: 0, uses: 0, usd: 0, atLimit: 0, by: {}, byPlan: { guest: 0, free: 0, paid: 0 } };
   let sharedRec = null;
   for (let i = 0; i < list.length; i += 25) {
     const part = await Promise.all(list.slice(i, i + 25).map(async (b) => {
@@ -53,7 +53,8 @@ async function report(store, mo) {
     }));
     users.push(...part.filter(Boolean));
   }
-  for (const u of users) { totals.people++; totals.uses += u.used; totals.usd += u.usd; totals.byPlan[u.plan]++; if (u.used >= u.limit) totals.atLimit++; }
+  // a person counts once the AI has answered them; a plan without AI (limit 0) is not "at the limit"
+  for (const u of users) { if (Object.values(u.by).some((n) => n > 0)) totals.people++; totals.uses += u.used; totals.usd += u.usd; totals.byPlan[u.plan]++; if (u.limit > 0 && u.used >= u.limit) totals.atLimit++; for (const [f, n] of Object.entries(u.by)) totals.by[f] = (totals.by[f] || 0) + n; }
   if (sharedRec) totals.usd += sharedRec.usd || 0;
   users.sort((a, b) => b.usd - a.usd || b.used - a.used);
   const limits = getStore('limits');
