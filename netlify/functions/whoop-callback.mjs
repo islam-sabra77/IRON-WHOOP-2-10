@@ -1,6 +1,7 @@
 // WHOOP sends you back here after you approve access.
 import { getStore } from '@netlify/blobs';
 import { rateLimit } from '../lib/guard.mjs';
+import { askOwner, noteOwner, loginOf, mark, dayOf } from '../lib/whoop-members.mjs';
 // WHOOP app keys. The secret must live in Netlify environment variables.
 const CLIENT_ID = process.env.WHOOP_CLIENT_ID || '7cd8e320-a15a-42d9-a4e8-c913b1eff798';
 const CLIENT_SECRET = process.env.WHOOP_CLIENT_SECRET; // set in Netlify → Environment variables (never in code)
@@ -25,7 +26,10 @@ export default async (req) => {
   if (!r.ok) return back('whoop=error&reason=token_' + r.status);
   const t = await r.json();
   if (!t.refresh_token) return back('whoop=error&reason=no_refresh_token');
-  await store.setJSON('tok:' + (await hash(pending.k)), { rt: t.refresh_token, at: t.access_token, exp: Date.now() + ((t.expires_in || 3600) - 120) * 1000 });
+  const id = 'tok:' + (await hash(pending.k));
+  await store.setJSON(id, { rt: t.refresh_token, at: t.access_token, exp: Date.now() + ((t.expires_in || 3600) - 120) * 1000 });
+  // note whose login this is (a scrambled WHOOP user number), so the reports page counts a member with several logins once
+  try { const usage = getStore('usage'), u = await askOwner(t.access_token); if (u) { await noteOwner(usage, loginOf(id), u); await mark(usage, 'w', u, dayOf(Date.now())); } else await usage.delete('lu:' + loginOf(id)); } catch { /* counting never stops a connection */ }
   return back('whoop=connected');
 };
 export const config = { path: '/api/whoop-callback' };

@@ -450,8 +450,9 @@ test('user counter: one count per phone and WHOOP account per day, counts only f
   assert.equal((await admin('wrong')).status, 403);
   const j = await (await admin('report-key')).json();
   assert.equal(j.devices.total, 4); assert.equal(j.devices.today, 4); assert.equal(j.devices.d7, 4); assert.equal(j.devices.d30, 4);
-  assert.equal(j.devices.daily.length, 30); assert.equal(j.devices.daily[29].n, 4);
-  assert.equal(j.whoop.total, 1); assert.equal(j.whoop.today, 1); assert.equal(j.whoop.connectedNow, 3);
+  assert.deepEqual(j.devices.daily.map((x) => x.n), [4], 'days before counting began are left out');
+  assert.equal(j.whoop.total, 1); assert.equal(j.whoop.today, 1);
+  assert.deepEqual([j.whoop.connected.members, j.whoop.connected.logins, j.whoop.connected.unknown], [1, 2, 1], 'one member with two logins, and one login nobody has claimed yet');
   assert.equal(j.since, new Date().toISOString().slice(0, 10));
   // nothing personal is stored: no raw ids, keys, WHOOP user numbers or profile details
   const stored = JSON.stringify([...(await globalThis.__ironStore('usage').list()).blobs.map((b) => b.key)]);
@@ -802,4 +803,90 @@ test('coach videos: old ones are swept, and the bucket addresses are signed the 
   assert.ok(u.endsWith('X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404'));
   const env = { R2_ACCOUNT_ID: 'a', R2_BUCKET: 'b', R2_ACCESS_KEY_ID: 'c', R2_SECRET_ACCESS_KEY: 'd' };
   assert.equal(lib.videoMode(env), 'r2'); assert.equal(lib.videoMode({}), 'off'); assert.equal(lib.monthCap(env), 8e9);
+});
+
+test('WHOOP members: one person on several devices, a reconnect, a disconnect and old logins', async () => {
+  const usage = await load('usage.mjs'), callback = await load('whoop-callback.mjs'), logout = await load('whoop-logout.mjs');
+  const { hashKey } = await import(pathToFileURL(path.join(root, 'netlify/lib/whoop-token.mjs')).href);
+  const realFetch = globalThis.fetch, was = { n: process.env.IRON_NO_LIMITS, k: process.env.ERROR_LOG_KEY, s: process.env.WHOOP_CLIENT_SECRET };
+  process.env.IRON_NO_LIMITS = '1'; process.env.ERROR_LOG_KEY = 'report-key'; process.env.WHOOP_CLIENT_SECRET = 's';
+  stores.delete('usage'); stores.delete('whoop');
+  const whoop = globalThis.__ironStore('whoop'), us = globalThis.__ironStore('usage'), k = (c) => c.repeat(40), id = async (c) => 'tok:' + (await hashKey(k(c)));
+  let refreshes = 0;
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.includes('/oauth2/token')) { const code = init.body.get('code'); if (!code) refreshes++; return Response.json({ access_token: 'at-' + code, refresh_token: 'rt-' + code, expires_in: 3600 }); }
+    if (u.endsWith('/v2/user/profile/basic')) { const m = init.headers.Authorization.match(/member(\d+)/); return m ? Response.json({ user_id: +m[1], email: 'x@y.z' }) : new Response('no', { status: 403 }); }
+    if (u.endsWith('/v2/user/access')) return new Response(null, { status: 204 });
+    return new Response('no', { status: 404 });
+  };
+  const connect = async (c, code) => { const st = (await hashKey(c + code)).slice(0, 32); await whoop.setJSON('state:' + st, { k: k(c), t: Date.now() }); const r = await callback(new Request('http://x/api/whoop-callback?state=' + st + '&code=' + code)); assert.match(r.headers.get('location'), /whoop=connected/); };
+  const count = async () => (await (await usage(new Request('http://x/api/usage', { headers: { 'x-iron-admin': 'report-key' } }))).json()).whoop;
+  const n = async () => { const c = (await count()).connected; return [c.members, c.logins, c.ended, c.unknown]; };
+
+  await connect('a', 'member1'); await connect('b', 'member1'); // the website and the iPhone app
+  await connect('c', 'member2');
+  assert.deepEqual(await n(), [2, 3, 0, 0], 'one person on two devices is one member');
+  await connect('d', 'member2'); // a reconnect on a new key leaves the old login behind
+  assert.deepEqual(await n(), [2, 4, 0, 0], 'a reconnect adds no member');
+  await connect('d', 'member2'); // and one on the same key replaces it
+  assert.deepEqual(await n(), [2, 4, 0, 0]);
+  assert.equal((await count()).today, 2); assert.equal((await count()).total, 2); assert.equal((await count()).limit, 10);
+
+  // logins from before this count: known through an older note, unknown, or readable while the access token is still fresh
+  const old = Date.now() - 40 * 864e5;
+  await whoop.setJSON(await id('e'), { rt: 'r', at: 'x', exp: old }); await us.setJSON('dw:phone1', { k: (await hashKey(k('e'))).slice(0, 16), u: (await us.get('lu:' + (await hashKey(k('a'))).slice(0, 16), { type: 'json' })).u });
+  await whoop.setJSON(await id('f'), { rt: 'r', at: 'x', exp: old });
+  await us.setJSON('dw:phone2', { k: (await hashKey(k('f'))).slice(0, 16), u: 'c' + (await hashKey(k('f'))).slice(0, 16) }); // an older note that names a login, not a member
+  await whoop.setJSON(await id('g'), { rt: 'r', at: 'member3', exp: Date.now() + 6e5 });
+  const before = await whoop.get(await id('e'));
+  assert.deepEqual(await n(), [3, 6, 0, 1]);
+  assert.equal((await count()).connected.unknownWeek, 0); assert.ok(Math.abs((await count()).connected.unknownLast - (old - 3480e3)) < 1000);
+  assert.equal(await whoop.get(await id('e')), before, 'counting changes no login');
+
+  // disconnecting one phone closes that member's access everywhere, so their other login stops counting; it counts again once it is used
+  await logout(new Request('http://x/api/whoop-logout', { method: 'POST', headers: { 'x-iron-key': k('c') } }));
+  assert.deepEqual(await n(), [2, 4, 1, 1]);
+  assert.ok(await whoop.get(await id('d')), 'the other login itself is left alone');
+  await whoop.setJSON(await id('d'), { rt: 'r2', at: 'x', exp: Date.now() + 9e5 });
+  assert.deepEqual(await n(), [3, 5, 0, 1]);
+  assert.equal(refreshes, 0, 'never refreshes a WHOOP login');
+
+  // the member limit, only with the report key
+  const limit = (key, v) => usage(new Request('http://x/api/usage', { method: 'POST', headers: { 'x-iron-admin': key }, body: JSON.stringify({ whoopLimit: v }) }));
+  assert.equal((await limit('wrong', 100)).status, 403); assert.equal((await limit('report-key', 0)).status, 400); assert.equal((await limit('report-key', 100)).status, 200);
+  assert.equal((await count()).limit, 100);
+  const kept = JSON.stringify([...stores.get('usage')]);
+  for (const s of ['x@y.z', 'member1', 'rt-', k('a')]) assert.ok(!kept.includes(s), 'the counter keeps no ' + s);
+  globalThis.fetch = realFetch; stores.delete('usage'); stores.delete('whoop');
+  for (const [e, v] of [['IRON_NO_LIMITS', was.n], ['ERROR_LOG_KEY', was.k], ['WHOOP_CLIENT_SECRET', was.s]]) if (v == null) delete process.env[e]; else process.env[e] = v;
+});
+
+test('user counter: comparisons with the days before, new against returning, and test copies of the site don\u2019t count', async () => {
+  const usage = await load('usage.mjs'), was = { n: process.env.IRON_NO_LIMITS, k: process.env.ERROR_LOG_KEY };
+  process.env.IRON_NO_LIMITS = '1'; process.env.ERROR_LOG_KEY = 'report-key'; stores.delete('usage'); stores.delete('whoop');
+  const us = globalThis.__ironStore('usage'), day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10), p = (i) => String(i).repeat(24);
+  await us.setJSON('start', { day: day(15) });
+  for (const [i, days] of [[1, [15, 9, 2, 0]], [2, [10, 8]], [3, [3, 1]], [4, [0]]]) { await us.setJSON('d:' + p(i), { f: day(days[0]) }); for (const n of days) await us.setJSON('a:' + day(n) + ':' + p(i), 1); }
+  const get = async () => (await (await usage(new Request('http://x/api/usage', { headers: { 'x-iron-admin': 'report-key' } }))).json()).devices;
+  const d = await get();
+  assert.deepEqual([d.today, d.yesterday, d.d7, d.prev7, d.new7, d.newPrev7, d.d30, d.prev30, d.total], [2, 1, 3, 2, 2, 1, 4, null, 4]);
+  assert.equal(d.daily.length, 16); assert.deepEqual(d.daily[0], { day: day(15), n: 1, fresh: 0 }, 'nobody is called new on the first counted day'); assert.deepEqual(d.daily[15], { day: day(0), n: 2, fresh: 1 });
+  const ping = (ctx) => usage(new Request('http://x/api/usage', { method: 'POST', headers: { 'x-iron-usage': 'z'.repeat(32) } }), { deploy: { context: ctx } });
+  assert.equal((await ping('deploy-preview')).status, 200); assert.equal((await get()).total, 4);
+  await ping('production'); assert.equal((await get()).total, 5);
+  stores.delete('usage'); if (was.n == null) delete process.env.IRON_NO_LIMITS; else process.env.IRON_NO_LIMITS = was.n; if (was.k == null) delete process.env.ERROR_LOG_KEY; else process.env.ERROR_LOG_KEY = was.k;
+});
+
+test('reports page: sign-ups that never confirmed drop out, and only people the AI answered count', async () => {
+  const ai = await load('ai-usage.mjs'), was = { n: process.env.IRON_NO_LIMITS, k: process.env.ERROR_LOG_KEY }, keep = stores.get('accounts'), keepAi = stores.get('aiuse');
+  process.env.IRON_NO_LIMITS = '1'; process.env.ERROR_LOG_KEY = 'report-key'; stores.delete('accounts'); stores.delete('aiuse');
+  const ac = globalThis.__ironStore('accounts'), use = globalThis.__ironStore('aiuse'), now = Date.now(), mo = new Date().toISOString().slice(0, 7);
+  await ac.setJSON('acct:sara', { u: 'sara', email: 's@example.com', created: now - 5 * 864e5, verified: now }); await ac.setJSON('acct:fresh', { u: 'fresh', email: 'f@example.com', created: now - 36e5, verified: false }); await ac.setJSON('acct:ghost', { u: 'ghost', email: 'g@example.com', created: now - 3 * 864e5, verified: false });
+  await use.setJSON('m:' + mo + ':u:sara', { n: 0, usd: 0.02, by: { plan: 1 } }); await use.setJSON('m:' + mo + ':u:fresh', { n: 0, usd: 0.01, by: {} });
+  const get = async (q) => (await ai(new Request('http://x/api/ai-usage?' + q, { headers: { 'x-iron-admin': 'report-key' } }))).json();
+  const l = await get('view=accounts'); assert.deepEqual([l.total, l.confirmed], [2, 1]);
+  const t = (await get('month=' + mo)).totals; assert.deepEqual([t.people, t.atLimit, t.by], [1, 0, { plan: 1 }]);
+  if (keep) stores.set('accounts', keep); else stores.delete('accounts'); if (keepAi) stores.set('aiuse', keepAi); else stores.delete('aiuse');
+  if (was.n == null) delete process.env.IRON_NO_LIMITS; else process.env.IRON_NO_LIMITS = was.n; if (was.k == null) delete process.env.ERROR_LOG_KEY; else process.env.ERROR_LOG_KEY = was.k;
 });
