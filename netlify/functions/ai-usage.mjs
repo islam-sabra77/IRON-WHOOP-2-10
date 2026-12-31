@@ -8,10 +8,12 @@
 //   POST /api/ai-usage  header x-iron-admin, body one of:
 //        { action: 'tiers', guest, free, paid }                        the allowance per plan
 //        { action: 'brake', cap }                                      overall monthly ceiling in AI calls (0 = AI_MONTHLY_CAP)
+//        { action: 'video', who: free|coach|client, gb }               client videos: who can send them, GB a month (0 = default)
 //        { action: 'user', id | username, plan?, limit?, extra? }      one person: paid or free, own limit (null = plan's), extra uses this month
 // Guests show as "Guest phone" plus a short code, never a real id.
 import { getStore } from '@netlify/blobs';
 import { rateLimit, aiCap } from '../lib/guard.mjs';
+import { videoMode, videoCfg, capOf, monthCap, WHO } from '../lib/coach-video.mjs';
 import { who, status, config as tiersOf, monthOf, DEFAULTS, PLANS } from '../lib/allowance.mjs';
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -58,7 +60,8 @@ async function report(store, mo) {
   const brakeSet = await limits.get('ai:brake', { type: 'json' }).catch(() => null);
   const brake = { cap: await aiCap(limits), used: (await limits.get('ai:' + mo, { type: 'json' }).catch(() => null)) || 0, set: Number.isFinite(brakeSet) && brakeSet > 0 ? brakeSet : 0, env: +(process.env.AI_MONTHLY_CAP || 3000) };
   totals.usd = Math.round(totals.usd * 1e4) / 1e4;
-  return { month: mo, tiers, defaults: DEFAULTS, brake, totals, shared: sharedRec ? { usd: sharedRec.usd || 0, by: sharedRec.by || {} } : null, users: users.slice(0, 500), more: Math.max(0, users.length - 500) };
+  const vs = getStore('coachvideo'), vc = await videoCfg(vs), video = { on: videoMode() !== 'off', ...vc, cap: Math.round(capOf(vc) / 1e8) / 10, env: Math.round(monthCap() / 1e8) / 10, used: Math.round((((await vs.get('m:' + mo, { type: 'json' }).catch(() => null)) || {}).b || 0) / 1e7) / 100 };
+  return { month: mo, video, tiers, defaults: DEFAULTS, brake, totals, shared: sharedRec ? { usd: sharedRec.usd || 0, by: sharedRec.by || {} } : null, users: users.slice(0, 500), more: Math.max(0, users.length - 500) };
 }
 
 export default async (req) => {
@@ -84,6 +87,11 @@ export default async (req) => {
       const cap = int(b.cap, 0, 10_000_000) || 0, limits = getStore('limits');
       if (cap > 0) await limits.setJSON('ai:brake', cap); else await limits.delete('ai:brake');
       return json({ ok: true, cap: await aiCap(limits) });
+    }
+    if (b && b.action === 'video') {
+      if (!WHO.includes(b.who)) return json({ error: 'who' }, 400);
+      const next = { who: b.who, gb: int(b.gb, 0, 5000) || 0 }; await getStore('coachvideo').setJSON('cfg', next);
+      return json({ ok: true, ...next });
     }
     if (b && b.action === 'user') {
       const id = b.username ? 'u:' + String(b.username).trim().toLowerCase() : String(b.id || '');

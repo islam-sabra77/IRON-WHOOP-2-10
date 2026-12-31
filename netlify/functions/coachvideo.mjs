@@ -8,7 +8,7 @@
 //   DELETE /api/coachvideo?id=&vid=         (either) removes it for both
 import { getStore } from '@netlify/blobs';
 import { rateLimit } from '../lib/guard.mjs';
-import { LIMITS, videoMode, monthCap, putUrl, getUrl, dropVideo, listVideos, countVideos, newVid } from '../lib/coach-video.mjs';
+import { LIMITS, videoMode, videoCfg, capOf, maySend, putUrl, getUrl, dropVideo, listVideos, countVideos, newVid } from '../lib/coach-video.mjs';
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
@@ -34,10 +34,11 @@ export default async (req) => {
     if (b && b.op === 'start') {
       const z = Array.isArray(b.sizes) ? b.sizes : [];
       if (!z.length || z.length > LIMITS.pieces || !z.every((x) => Number.isInteger(x) && x > 28 && x <= LIMITS.piece)) return json({ error: 'too_large' }, 413);
+      const cfg = await videoCfg(store); if (!(await maySend(getStore, req, id, who, cfg))) return json({ error: 'locked' }, 403);
       const now = Date.now(), live = (v) => now - v.rec.at < LIMITS.days * 86400_000 && (v.rec.done || now - v.rec.at < 3600_000);
       if (await countVideos(store, id) >= LIMITS.perLink && (await listVideos(store, id)).filter(live).length >= LIMITS.perLink) return json({ error: 'full' }, 409);
       const total = z.reduce((a, x) => a + x, 0), mk = 'm:' + new Date(now).toISOString().slice(0, 7), used = ((await store.get(mk, { type: 'json' })) || {}).b || 0;
-      if (used + total > monthCap()) return json({ error: 'month' }, 429); // the month's ceiling keeps the cost known
+      if (used + total > capOf(cfg)) return json({ error: 'month' }, 429); // the month's ceiling keeps the cost known
       const nv = newVid(now);
       await store.setJSON(mk, { b: used + total }); await store.setJSON(`v:${id}:${nv}`, { n: z.length, b: total, at: now }); await store.setJSON(`u:${id}:${nv}`, 1);
       return json({ vid: nv, put: mode === 'r2' ? await Promise.all(z.map((x, i) => putUrl(id, nv, i, x))) : null });

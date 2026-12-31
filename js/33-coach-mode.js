@@ -16,7 +16,7 @@
 const CM_INV='iron-coach-invite';
 const cmKey=hex=>crypto.subtle.importKey('raw',hex2u8(hex),'AES-GCM',false,['encrypt','decrypt']);
 async function cmApi(method,qs,tok,body){
-  const h={'Content-Type':'application/json'};if(tok)h['x-cl-tok']=tok;
+  const h={'Content-Type':'application/json'};if(tok)h['x-cl-tok']=tok;const me=typeof acct==='function'&&acct();if(me&&me.token)h['x-iron-session']=me.token;/* only so the server can tell which plan this side is on */
   const r=await fetch('/api/coachlink'+(qs?'?'+qs:''),{method,headers:h,body:body?JSON.stringify(body):undefined});
   const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('http '+r.status));e.status=r.status;throw e}return j}
 /* invites always use trainiron.com: only that address opens the iPhone app, and the old one is blocked on some networks */

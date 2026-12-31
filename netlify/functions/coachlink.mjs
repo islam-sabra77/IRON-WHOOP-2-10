@@ -13,7 +13,7 @@
 // Tokens are stored only as hashes.
 import { getStore } from '@netlify/blobs';
 import { rateLimit } from '../lib/guard.mjs';
-import { videoMode, dropLink } from '../lib/coach-video.mjs';
+import { videoMode, videoCfg, maySend, dropLink } from '../lib/coach-video.mjs';
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const rnd = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -23,7 +23,7 @@ const okTok = (s) => typeof s === 'string' && /^[a-f0-9]{48}$/.test(s);
 const JOIN_DAYS = 30, MAX = { plan: 200_000, data: 400_000, reply: 100_000, hist: 900_000 };
 
 export default async (req) => {
-  { const lim = await rateLimit(getStore('limits'), req, 'coachlink', 40, 1500); if (lim) return lim; }
+  { const lim = await rateLimit(getStore('limits'), req, 'coachlink', 200, 6000); if (lim) return lim; }
   const store = getStore('coachlink'), url = new URL(req.url), id = url.searchParams.get('id'), box = url.searchParams.get('box');
 
   if (req.method === 'POST') {
@@ -60,11 +60,12 @@ export default async (req) => {
 
   if (req.method === 'DELETE') {
     if (videoMode() !== 'off') await dropLink(getStore('coachvideo'), id);
-    await store.delete('b:' + id + ':reply'); await store.delete('b:' + id + ':hist'); await store.delete('b:' + id + ':plan'); await store.delete('b:' + id + ':data'); await store.delete('o:' + id); await store.delete('l:' + id);
+    await store.delete('b:' + id + ':reply'); await store.delete('b:' + id + ':hist'); await store.delete('b:' + id + ':plan'); await store.delete('b:' + id + ':data'); await store.delete('o:' + id); await store.delete('p:' + id); await store.delete('l:' + id);
     return json({ ok: true });
   }
   if (req.method === 'GET') {
-    if (!box) return json({ joined: !!L.cl, openedAt: L.cl ? null : ((await store.get('o:' + id, { type: 'json' })) || {}).at || null, planAt: L.planAt || null, dataAt: L.dataAt || null, ...(L.replyAt ? { replyAt: L.replyAt } : {}), ...(L.histAt ? { histAt: L.histAt } : {}), ...(videoMode() !== 'off' ? { video: 'on' } : {}) });
+    const vid = !box && videoMode() !== 'off' && await maySend(getStore, req, id, who, await videoCfg(getStore('coachvideo')));
+    if (!box) return json({ joined: !!L.cl, openedAt: L.cl ? null : ((await store.get('o:' + id, { type: 'json' })) || {}).at || null, planAt: L.planAt || null, dataAt: L.dataAt || null, ...(L.replyAt ? { replyAt: L.replyAt } : {}), ...(L.histAt ? { histAt: L.histAt } : {}), ...(vid ? { video: 'on' } : {}) });
     if (!Object.hasOwn(MAX, box)) return json({ error: 'box' }, 400);
     const v = await store.get('b:' + id + ':' + box, { type: 'json' });
     if (!v) return json({ error: 'empty' }, 404);
