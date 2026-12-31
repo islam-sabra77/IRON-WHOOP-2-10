@@ -10,6 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const port = +(process.argv[2] || process.env.PORT || 8790);
 process.env.IRON_NO_LIMITS = process.env.IRON_NO_LIMITS || '1';
 // accounts: a test secret, and emails kept in memory instead of sent (tests read them from /__test/mail)
+process.env.COACH_VIDEO = process.env.COACH_VIDEO || 'on'; // client videos pass through the in-memory store
 process.env.ACCOUNT_SECRET = process.env.ACCOUNT_SECRET || 'local-test-secret-0123456789';
 const MAILS = [], REPORTS = []; let STOP = { n: 0, name: '', state: 'go' }, SNAP = ''; globalThis.__ironMail = async (m) => { MAILS.push(m); };
 // the same security policy as production (netlify.toml), minus the https upgrade that localhost can't use

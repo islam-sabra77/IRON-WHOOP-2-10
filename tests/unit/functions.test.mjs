@@ -675,3 +675,53 @@ test('the app video page plays only a YouTube id', async () => {
   assert.equal((await player(new Request('https://x/api/player?v=%22%3E%3Cscript%3E'))).status, 404);
   assert.equal((await player(new Request('https://x/api/player'))).status, 404);
 });
+
+test('coach videos: encrypted pieces, only for the two people on the link, within limits, and gone with the link', async () => {
+  const cl = await load('coachlink.mjs'), cv = await load('coachvideo.mjs'), was = process.env.COACH_VIDEO;
+  const link = (method, qs, tok, body) => cl(new Request('http://x/api/coachlink' + (qs ? '?' + qs : ''), { method, headers: tok ? { 'x-cl-tok': tok } : {}, body: body && JSON.stringify(body) }));
+  const vid = (method, qs, tok, body) => cv(new Request('http://x/api/coachvideo?' + qs, { method, headers: { 'x-cl-tok': tok || '' }, body: body && JSON.stringify(body) }));
+  const made = await (await link('POST', '', null, { op: 'new' })).json(), id = made.id, coach = made.tok, client = (await (await link('POST', '', null, { op: 'join', id, inv: made.inv })).json()).tok;
+  delete process.env.COACH_VIDEO;
+  assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 501, 'off until it is switched on');
+  process.env.COACH_VIDEO = 'on';
+  assert.equal((await (await link('GET', `id=${id}`, client)).json()).video, 'on');
+  assert.equal((await vid('POST', `id=${id}`, coach, { op: 'start', sizes: [100] })).status, 403, 'only the client sends');
+  assert.equal((await vid('POST', `id=${id}`, 'a'.repeat(48), { op: 'start', sizes: [100] })).status, 403);
+  assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [4 * 1024 * 1024] })).status, 413);
+  assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: Array(15).fill(100) })).status, 413);
+  const one = await (await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100, 60] })).json(), q = `id=${id}&vid=${one.vid}`;
+  assert.equal(one.put, null);
+  for (const i of [0, 1]) assert.equal((await vid('PUT', `${q}&i=${i}`, client, { d: 'AAAA' })).status, 200);
+  assert.equal((await vid('PUT', `${q}&i=2`, client, { d: 'AAAA' })).status, 400);
+  assert.equal((await vid('GET', q, coach)).status, 404, 'not there until every piece is in');
+  assert.equal((await vid('POST', `id=${id}`, client, { op: 'done', vid: one.vid })).status, 200);
+  assert.equal((await vid('PUT', `${q}&i=0`, client, { d: 'BBBB' })).status, 403, 'a sent video can’t be changed');
+  assert.deepEqual(await (await vid('GET', q, coach)).json(), { n: 2, get: null });
+  assert.equal((await (await vid('GET', `${q}&i=1`, coach)).json()).d, 'AAAA');
+  // the coach's answers have a box of their own
+  assert.equal((await link('PUT', `id=${id}&box=reply`, client, { enc: { iv: 'a', ct: 'b' } })).status, 403);
+  assert.equal((await link('PUT', `id=${id}&box=reply`, coach, { enc: { iv: 'a', ct: 'b' } })).status, 200);
+  assert.ok((await (await link('GET', `id=${id}`, client)).json()).replyAt > 0);
+  // the monthly ceiling
+  process.env.COACH_VIDEO_GB = '0.0000001'; assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 429); delete process.env.COACH_VIDEO_GB;
+  // at most 20 at a time
+  for (let i = 0; i < 19; i++) assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 200);
+  assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 409);
+  // ending the link deletes them all
+  assert.equal((await link('DELETE', `id=${id}`, client)).status, 200);
+  assert.equal((await globalThis.__ironStore('coachvideo').list({ prefix: 'v:' + id })).blobs.length, 0);
+  assert.equal((await globalThis.__ironStore('coachvideo').list({ prefix: 'c:' + id })).blobs.length, 0);
+  if (was == null) delete process.env.COACH_VIDEO; else process.env.COACH_VIDEO = was;
+});
+
+test('coach videos: old ones are swept, and the bucket addresses are signed the way Amazon documents', async () => {
+  const lib = await import(pathToFileURL(path.join(root, 'netlify/lib/coach-video.mjs')).href), st = globalThis.__ironStore('sweeptest'), now = Date.now(), day = 86400_000;
+  await st.setJSON('v:l1:a', { n: 1, b: 1, at: now - 31 * day, done: true }); await st.setJSON('c:l1:a:0', { d: 'x' }); await st.setJSON('v:l1:b', { n: 1, b: 1, at: now - 29 * day, done: true }); await st.setJSON('v:l1:c', { n: 1, b: 1, at: now - 2 * day });
+  assert.equal(await lib.sweep(st, now), 2);
+  assert.deepEqual((await st.list({ prefix: '' })).blobs.map((b) => b.key), ['v:l1:b']);
+  // the worked example in Amazon's Signature Version 4 guide
+  const u = await lib.presign({ method: 'GET', host: 'examplebucket.s3.amazonaws.com', path: '/test.txt', keyId: 'AKIAIOSFODNN7EXAMPLE', secret: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', region: 'us-east-1', secs: 86400, now: new Date('2013-05-24T00:00:00Z') });
+  assert.ok(u.endsWith('X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404'));
+  const env = { R2_ACCOUNT_ID: 'a', R2_BUCKET: 'b', R2_ACCESS_KEY_ID: 'c', R2_SECRET_ACCESS_KEY: 'd' };
+  assert.equal(lib.videoMode(env), 'r2'); assert.equal(lib.videoMode({}), 'off'); assert.equal(lib.monthCap(env), 8e9);
+});

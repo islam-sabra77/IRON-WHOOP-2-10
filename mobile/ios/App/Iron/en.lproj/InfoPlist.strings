@@ -1,1 +1,2 @@
-"NSCameraUsageDescription" = "IRON uses the camera when you take a photo of a meal or an InBody sheet, or scan a food barcode.";
+"NSCameraUsageDescription" = "IRON uses the camera when you take a photo of a meal or an InBody sheet, scan a food barcode, or record a movement for your coach.";
+"NSMicrophoneUsageDescription" = "The camera asks for the microphone when you record a movement for your coach. IRON removes the sound before sending.";

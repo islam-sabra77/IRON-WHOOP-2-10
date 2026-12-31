@@ -1,1 +1,2 @@
-"NSCameraUsageDescription" = "يستخدم IRON الكاميرا عند تصوير وجبة أو ورقة InBody، أو عند مسح باركود أحد الأطعمة.";
+"NSCameraUsageDescription" = "يستخدم IRON الكاميرا عند تصوير وجبة أو ورقة InBody، أو عند مسح باركود أحد الأطعمة، أو عند تسجيل حركة لمدربك.";
+"NSMicrophoneUsageDescription" = "تطلب الكاميرا الميكروفون عند تسجيل حركة لمدربك. يزيل IRON الصوت قبل الإرسال.";

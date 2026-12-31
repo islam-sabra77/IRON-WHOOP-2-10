@@ -449,6 +449,7 @@ function buildPlan(a){
 }
 function applyProfile(){
   if(!S.prof||!S.prof.plan)return;const P=S.prof.plan;
+  Object.assign(T,S.prof.oldT||{});/* sessions from before a coach's plan, for the days that used them */
   Object.assign(T,P.tpls);Object.assign(MOB,P.mob);Object.assign(WU,P.wu);Object.keys(P.rot||{}).forEach(k=>{ROT[k]=P.rot[k]});
   TPL_KEYS.length=0;[...new Set(Object.keys(P.tpls))].forEach(k=>TPL_KEYS.push(k));TPL_KEYS.push('long','rest');
 }

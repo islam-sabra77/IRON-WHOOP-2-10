@@ -100,6 +100,17 @@
     if (step === 2) {
       await ok('everything is still there after a restart', S.prof && acct() && acct().username === user && syncOn());
       await ok('the coach’s plan is in use', S.prof.src === 'coach' && S.coachLink.planV === 1, S.prof.src);
+      /* a movement video: made here (no camera on a simulator), shrunk, encrypted, sent, fetched back and played */
+      try {
+        const cv = document.createElement('canvas'), x = cv.getContext('2d'), parts = []; cv.width = 720; cv.height = 1280; x.fillRect(0, 0, 720, 1280);
+        const rec = new MediaRecorder(cv.captureStream(30), { mimeType: cvType() }); rec.ondataavailable = (e) => parts.push(e.data); rec.start();
+        for (let i = 0; i < 60; i++) { x.fillStyle = '#191A4A'; x.fillRect(0, 0, 720, 1280); x.fillStyle = '#FF6A13'; x.fillRect(260, 200 + i * 10, 200, 200); await sleep(35); }
+        await new Promise((r) => { rec.onstop = r; rec.stop(); });
+        const small = await cvShrink(new File(parts, 'squat.mp4', { type: 'video/mp4' }), () => {}); await ok('a video is made smaller on the phone', small.b.size > 200 && small.b.type === 'video/mp4' && small.th, small.b.type + ' ' + small.b.size + ' ' + small.s);
+        const sent = await cvSend(S.coachLink, small.b, () => {}), back = await cvFetch(S.coachLink, sent.id); await ok('it comes back the same after sending', back.size === small.b.size, back.size);
+        const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.src = URL.createObjectURL(back); v.load(); await ok('the phone can play it', await until(() => v.readyState >= 2 && v.videoWidth === 540, 20000), v.videoWidth + ' ' + (v.error && v.error.message));
+        await cvApi('DELETE', S.coachLink, '&vid=' + sent.id);
+      } catch (e) { await ok('a movement video can be sent', false, (e && e.stack) || e); }
       const c = await cmApi('POST', '', null, { op: 'new' }); next(2.5);
       await pause('coach-link-closed', 'https://trainiron.com/#coach=' + c.id + '.' + c.inv + '.' + u82hex(crypto.getRandomValues(new Uint8Array(32))));
       await sleep(120000); await ok('IRON was closed and opened again by a link', false); return;

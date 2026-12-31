@@ -48,6 +48,8 @@ function whyAdj(code,d){
       return code==='cb'?{dl:'−1 set',t,s:s2,why:w2}:{dl:'RIR '+cb.rir,t,s:s2,why:w2}}
     case'y-':return{dl:'−1 set',t:'Lighter session',s:rw||'lighter day',why:LA((rw?whyCap(rw)+'. ':'')+'In a lighter session accessories, arms and prehab lose one set. Main lifts keep all of theirs.',(rw?rw+'. ':'')+'في الجلسة الأخف تخسر التمارين المساعدة والذراعان وتمارين الوقاية مجموعة واحدة. وتحتفظ الرفعات الأساسية بكل مجموعاتها.')};
     case'ir':case'mv+':case'mvr':case'mv-':case'mt':case'ins':return typeof coachWhy==='function'?coachWhy(code,d):null;
+    case'cdl':return{dl:LA('Half the sets','نصف المجموعات'),t:LA('Easy week','أسبوع خفيف'),s:LA('from your coach','من مدربك'),why:LA('Your coach planned this week lighter: about half the sets, stopping further from the limit.','خطط مدربك لهذا الأسبوع أن يكون أخف: نحو نصف المجموعات والتوقف أبعد عن الحد.')};
+    case'cst':return{dl:'+1 set',t:LA('Your coach’s plan','خطة مدربك'),s:LA('sets go up over the weeks','تزيد المجموعات مع الأسابيع'),why:LA('Your coach set this plan to add a set as the weeks go on.','ضبط مدربك هذه الخطة لتزيد مجموعة مع مرور الأسابيع.')};
     case'yr':return{dl:'RIR 2',t:'Lighter session',s:rw||'lighter day',why:LA((rw?whyCap(rw)+'. ':'')+'In a lighter session main lifts stop at 2 reps in reserve instead of pushing closer to the limit.',(rw?rw+'. ':'')+'في الجلسة الأخف تتوقف الرفعات الأساسية عند تكرارين في الاحتياط بدل الاقتراب أكثر من الحد.')};
   }
   return null}
@@ -72,7 +74,7 @@ function whySheet(d,slot){
   const rxTxt=(n,rir)=>`${n} × ${repTxt(it)}`+(isCore?'':` · RIR ${rir}`);
   const row=x=>`<div class="whyrow"><span class="pill" style="--c:${x.move?'var(--warn)':'var(--upper)'}">${esc(x.dl)}</span><div><b>${esc(x.t)}</b><p>${esc(x.why)}</p></div></div>`;
   openSheet(`<h4 class="disp">Why this today</h4><p class="muted u-m--4-0-10">${esc(e.n)}</p>
-  <div class="whybox"><span>Standard for ${esc(SCH[ph.s].name.toLowerCase())}, week ${ph.cw}</span><b class="num">${rxTxt(it.rx.base,it.rx.rir0)}</b></div>
+  <div class="whybox"><span>${it.rx.co?LA('Your coach’s numbers','أرقام مدربك'):`Standard for ${esc(SCH[ph.s].name.toLowerCase())}, week ${ph.cw}`}</span><b class="num">${rxTxt(it.rx.base,it.rx.rir0)}</b></div>
   ${a.length?a.map(row).join(''):'<p class="muted u-fs-14">Nothing was adjusted. This is the standard plan for this week.</p>'}
   <div class="whybox on"><span>Today</span><b class="num">${rxTxt(it.rx.sets,it.rx.rir)}</b></div>
   ${sug?`<div class="whyrow"><span class="pill u-c-ok">${sug.w} kg</span><div><b>Suggested weight</b><p>${esc(sug.why)}. Last time (${short(sug.lp.d)}): ${sug.lp.sets.map(s=>s.w+'×'+s.r).join(', ')}.</p></div></div>`:''}
@@ -87,9 +89,9 @@ function dayWhy(d){
   else if(!lift&&hiit&&(r==='r'||r==='y'))out.push({c:r==='r'?'var(--bad)':'var(--warn)',t:'Easy cardio today',fx:'Intervals become Zone 2 today.',why:rw});
   if(lift&&r!=='r'){const cb=typeof comebackOf==='function'?comebackOf(d):null;if(cb)out.push({c:'var(--warn)',t:LA(`Back after ${cb.off} days off`,`عودة بعد ${arDays(cb.off)} من التوقف`),fx:cbFx(cb),why:cbWhy(cb)})}
   if(r!=='r'){
-    const wi=weekInt(d);
+    const co=typeof coOn==='function'&&coOn(d),wi=co?null:weekInt(d);/* a coach's numbers don't follow IRON's own cycles */
     if(wi&&wi.lvl!=='normal'&&!ph.deload&&(lift||(hiit&&wi.lvl==='ease'))){const p=weekWhyParts(wi);out.push({c:wi.lvl==='push'?'var(--ok)':'var(--bad)',t:`WHOOP week: ${wi.lvl==='push'?'push':'ease off'}`,fx:lift?p.fx:'Intervals become Zone 2 this week.',why:p.why})}
-    if(lift&&!ph.deload){
+    if(lift&&!ph.deload&&!co){
       if(ph.dec&&ph.dec.vol)out.push({c:'var(--upper)',t:'Cycle review',fx:ph.dec.vol>0?'One extra set on accessories and arms this cycle.':'One set fewer on accessories and arms this cycle.',why:ph.dec.why});
       const ex=extAt(d);
       if(ex&&ex.vol>0)out.push({c:'var(--upper)',t:'Plan extension: more volume',fx:'One extra set on arm work and shorter rests on accessories.',why:'Your attendance and lift progress were strong when you extended the plan.'});

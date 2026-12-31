@@ -352,7 +352,7 @@ const isLift=k=>!!k&&!!T[k]&&(T[k].k==='upper'||T[k].k==='lower'||T[k].k==='full
 function tripAt(d){return(S.trips||[]).find(x=>d>=x.from&&d<=x.to)||null}
 function mapAt(d){const ms=(S.custom&&S.custom.maps)||[];let m=null;for(const x of ms)if(x.from<=d)m=x.map;return m||S.map}
 function activeMap(){const ms=(S.custom&&S.custom.maps)||[];if(!ms.length)return S.map;const t=todayS();let m=ms[0];for(const x of ms)if(x.from<=t)m=x;return m.map}
-function baseTpl(d){if(!inPlan(d))return null;if(inPause(d))return'rest';const b=(mapAt(d)[dow(d)])||'rest';const tr=tripAt(d);
+function baseTpl(d){if(!inPlan(d))return null;if(inPause(d))return'rest';const w=S.prof&&S.prof.was&&S.prof.was[d],b=(w&&T[w]?w:mapAt(d)[dow(d)])||'rest';const tr=tripAt(d);
   if(tr&&isLift(b)){let n=0;for(let x=tr.from;x<d;x=addD(x,1)){if(isLift(S.moves[x]||mapAt(x)[dow(x)]))n++}return TRAVEL[n%4]}return b}
 function tplOf(d){if(!inPlan(d))return null;if(inPause(d))return'rest';return S.moves[d]||baseTpl(d)}
 function setSession(d,k){if(k===baseTpl(d))delete S.moves[d];else S.moves[d]=k}
@@ -399,9 +399,9 @@ function blocksFor(d){
   /* injury-prevention moves on two days a week for runners and sport players (34-coaching.js) */
   const pv=typeof prevItems==='function'?prevItems(d,out):[];if(pv.length)out.push({i:pv,key:'sp',added:1,prev:1});
   return out.map((b,idx)=>({...b,label:String.fromCharCode(65+idx),items:b.i.map((it,ii)=>{
-    const slot=b.key+'-'+ii,b0=b.added?it[0]:rotated(it[0],it[1],d),ex2=exAt(d,slot,b0);const r0=rx(it[1],d,E[ex2].t===E[b0].t?it[2]:(E[ex2].t?(E[ex2].s||30):10),!!E[ex2].t,ex2);return{slot,base:b0,orig:it[0],ex:ex2,role:it[1],rx:b.prev&&typeof prevRx==='function'?prevRx(it,d,r0,ex2):r0}})}));
+    const slot=b.key+'-'+ii,b0=b.added||it[3]?it[0]:rotated(it[0],it[1],d),ex2=exAt(d,slot,b0);const r0=rx(it[1],d,E[ex2].t===E[b0].t?it[2]:(E[ex2].t?(E[ex2].s||30):10),!!E[ex2].t,ex2);return{slot,base:b0,orig:it[0],ex:ex2,role:it[1],rx:b.prev&&typeof prevRx==='function'?prevRx(it,d,r0,ex2):it[3]&&typeof coRx==='function'?coRx(r0,it[3],d,ex2,it[1]):r0}})}));
 }
-function coreFor(d){const t=T[tplOf(d)];if(!t||!t.core)return[];return t.core.map((c,i)=>{const slot='c'+i;const x=exAt(d,slot,c[0]);return{slot,base:c[0],ex:x,role:c[1],rx:rx(c[1],d,undefined,undefined,x)}})}
+function coreFor(d){const t=T[tplOf(d)];if(!t||!t.core)return[];return t.core.map((c,i)=>{const slot='c'+i;const x=exAt(d,slot,c[0]);return{slot,base:c[0],ex:x,role:c[1],rx:c[3]&&typeof coRx==='function'?coRx(rx(c[1],d,undefined,undefined,x),c[3],d,x,c[1]):rx(c[1],d,undefined,undefined,x)}})}
 function listFor(d,kind){const t=T[tplOf(d)];if(!t)return[];if(typeof xmList==='function'){if(kind==='wu')return xmList(d,'w');const p=typeof mobPlanAt==='function'?mobPlanAt(d):null;if(!(p&&!p.auto&&(p.areas||[]).length))return xmList(d,'m')}const src=kind==='wu'?(t.wu&&readyOf(d)!=='r'?WU[t.wu]:null):(mobListAt(d,t.k)||MOB[t.mob]);if(!src)return[];const pre=kind==='wu'?'w':'m';return src.map((m,i)=>{const slot=pre+i;const ex=exAt(d,slot,m[0]);let dose=m[1];if(ex!==m[0]){const b=E[m[0]],a=E[ex];if(a.t&&!b.t)dose=a.s||30;else if(!a.t&&b.t)dose=8}return{slot,base:m[0],ex,dose,kind}})}
 const mobFor=d=>listFor(d,'mob'),warmFor=d=>listFor(d,'wu');
 function secsOf(it){const e=E[it.ex];if(!e.t)return 0;return typeof it.rx.reps==='number'?it.rx.reps:(e.s||30)}
@@ -419,11 +419,11 @@ function cardioFor(d){const c=cardioBase(d);return typeof cardioOv==='function'?
 function cardioBase(d){
   const k=tplOf(d);if(!k)return null;const t=T[k],ph=phaseOf(d);
   if(t.k==='long'){const base=[40,45,50,55,55,35][ph.pos]+5*Math.min(ph.c,1);return{mins:Math.min(60,base),m:'Your choice: incline walk, outdoor walk, bike, swim or elliptical',z:'z2',long:1}}
-  if(t.k==='rest')return null;
+  if(t.k==='rest'||(t.cardio&&t.cardio.none))return null;
   if(t.k==='travel')return{mins:readyOf(d)==='r'?20:t.cardio.mins,m:readyOf(d)==='r'?'Easy walk outside or in the hotel':'Low-impact bodyweight circuit',z:readyOf(d)==='r'?'z2':'circ',moves:t.cardio.moves};
   if(readyOf(d)==='r')return{mins:30,m:'Easy walk or bike',z:'z2'};
   const used=(mobSecs(d)+warmSecs(d)+strSecs(d)+coreSecs(d)+(typeof stretchSecs==='function'?stretchSecs(d):0)+(typeof skillSecs==='function'?skillSecs(d):0))/60;
-  const PP=(S.custom&&S.custom.target)?S.custom:(S.prof&&S.prof.plan),tgt=PP?PP.target:84,rgc=PP?PP.cardioRange:[10,20];const mins=Math.max(rgc[0],Math.min(rgc[1],Math.round(tgt-used)));
+  const PP=(S.custom&&S.custom.target)?S.custom:(S.prof&&S.prof.plan),tgt=PP?PP.target:84,rgc=PP?PP.cardioRange:[10,20];const mins=Math.max(rgc[0],Math.min(rgc[1],Math.round(t.cardio.min||tgt-used)));
   const wi=weekInt(d);if(t.cardio.z==='int'&&((wi&&wi.lvl==='ease')||readyOf(d)==='y'))return{mins,m:'Zone 2 instead of intervals (recovery is low)',z:'z2'};
   return{mins,m:t.cardio.m,z:t.cardio.z};
 }
@@ -459,7 +459,7 @@ function hist(){if(HISTCACHE)return HISTCACHE;const h={};Object.keys(S.logs).sor
 function lastPerf(ex,d){const a=(hist()[ex]||[]).filter(x=>x.d<d);return a.length?a[a.length-1]:null}
 function roundTo(x,s){return Math.round(x/s)*s}
 function suggest(it,d){
-  const lp=lastPerf(it.ex,d);if(!lp)return null;
+  const lp=lastPerf(it.ex,d);if(it.rx&&it.rx.co&&typeof coLoad==='function')return coLoad(it,d,lp);if(!lp)return null;
   const ph=phaseOf(d),lph=phaseOf(lp.d),tgt=rangeOf(it.rx.reps)[1];
   const top=Math.max(...lp.sets.map(s=>+s.w)),reps=lp.sets.map(s=>+s.r);
   const lower=['main','sec'].includes(it.role)&&T[tplOf(d)]&&T[tplOf(d)].k==='lower';
@@ -506,6 +506,8 @@ spark:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 book:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>',
 upload:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>',
 link:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+whistle:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="14.5" r="6"/><path d="M9 8.5h12v4.5l-6.2 1.2"/><circle cx="9" cy="14.5" r="1.8"/><path d="M13 5.5V4"/></svg>',
+cam:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg>',
 trophy:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/></svg>',
 pause:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6v12M15 6v12"/></svg>',
 bolt:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
