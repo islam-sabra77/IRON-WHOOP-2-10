@@ -84,12 +84,12 @@ struct Bars: View {
 
 struct Coming: View {
     let s: IronActivity.ContentState, m: Moment, look: Look
-    var narrow = false // beside the camera: "3 of 3" says enough under the name, where the Arabic line would be cut
+    var narrow = false // beside the camera: in Arabic the name gets two lines, and "3 of 3" says enough under it
     private var detail: String { narrow && look.ar ? s.scene.detail.replacingOccurrences(of: "المجموعة ", with: "") : s.scene.detail }
     var body: some View {
         VStack(alignment: .trailing, spacing: 2) {
-            if !s.scene.lead.isEmpty, m.kind != .set { Text(s.scene.lead).font(look.bold(12)).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true).padding(.vertical, look.tight) }
-            Text(s.scene.name).font(look.name(s.scene.name, 16)).foregroundStyle(.white).lineLimit(Look.arabic(s.scene.name) ? 1 : 2).minimumScaleFactor(0.8)
+            if !s.scene.lead.isEmpty, m.kind != .set, !(narrow && look.ar) { Text(s.scene.lead).font(look.bold(12)).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true).padding(.vertical, look.tight) }
+            Text(s.scene.name).font(look.name(s.scene.name, 16)).foregroundStyle(.white).lineLimit(Look.arabic(s.scene.name) ? 1 : 2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
             if !detail.isEmpty { Text(detail).font(look.text(13)).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true).padding(.vertical, look.tight) }
         }
         .multilineTextAlignment(.trailing)
