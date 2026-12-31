@@ -23,6 +23,7 @@
   const tapConnect = async () => { await settings(); $('#set-rec [data-a="hkon"]').click(); };
   try {
     await sleep(3000); closeOnboarding(); UI.fresh = false; closeSheet(); S.wdata = {}; S.tourSeen = 1; S.guide = { off: 1 };
+    { const s = await nCall('healthStatus'); await post({ name: 'note: Health when IRON starts', ok: true, info: JSON.stringify(s) }); await until(async () => !(await nCall('healthStatus')).unsure, 120000); await post({ name: 'note: Health is ready', ok: true, info: JSON.stringify(await nCall('healthStatus')) }); }
     S.moves[t] = Object.keys(T).find((k) => T[k].k === 'upper'); save();
     if (window.IRON_PART === 'no') {
       look(true, false); await show('home'); await pause('home-before');

@@ -227,7 +227,12 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func healthStatus(_ call: CAPPluginCall) {
         guard IronHealth.available else { return call.resolve(["available": false]) }
-        health(call) { ["available": true, "ask": try await IronHealth.mustAsk()] }
+        Task {
+            // just after the phone starts, Health may not answer yet: "unsure" then, never a guess
+            do { call.resolve(["available": true, "ask": try await IronHealth.mustAsk()]) } catch {
+                call.resolve(["available": true, "unsure": true, "why": "\((error as NSError).code) \(error.localizedDescription)"])
+            }
+        }
     }
 
     /// Apple's own page with the switches. Whatever the person picks, IRON only learns that it was closed.

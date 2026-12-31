@@ -97,7 +97,7 @@ async function hkSync(force) {
   finally { HK_BUSY = false; }
 }
 async function hkConnect() {
-  try { const st = await nCall('healthStatus'); if (st.ask) await nCall('healthAsk'); } catch (e) { logError('Apple Health: ' + (e && e.code || 'didn’t open'), 'health'); toast(LA('Apple Health didn’t open. Try again.', 'لم يُفتح تطبيق صحتي. حاول مجددًا.')); return; }
+  try { const st = await nCall('healthStatus'); if (st.ask || st.unsure) await nCall('healthAsk'); } catch (e) { logError('Apple Health: ' + (e && e.code || 'didn’t open'), 'health'); toast(LA('Apple Health didn’t open. Try again.', 'لم يُفتح تطبيق صحتي. حاول مجددًا.')); return; }
   HK = { on: true, from: todayS() }; hkSave(); HK_AT = 0; const p = hkSync(true); hkRedraw(); await p; rerender(); hkRedraw();
 }
 /* IRON forgets everything it read; what is in Apple Health stays there */
