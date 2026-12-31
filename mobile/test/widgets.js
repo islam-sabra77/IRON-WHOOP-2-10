@@ -41,6 +41,8 @@
         await rest(600); await pause('live-skip'); await back(); await ok('Skip in the Dynamic Island ends the rest in IRON', !TM, sec());
       }
       if (part('alarm')) {
+        /* where the sound is chosen */
+        await liveSend(); settingsSheet(); await sleep(400); document.querySelector('[data-a="setpage"][data-v="alerts"]').click(); await sleep(500); await ok('the sound can be chosen', document.querySelectorAll('#set-bell [data-a="bell"]').length === 3); await pause('sound'); closeSheet(); await sleep(400);
         /* the alarm that also rings in Silent mode (iOS 26) */
         await pause('live-alarm-ask'); const al = await nQuiet('alarmAsk'); await ok('the phone allows alarms', al && al.state === 'granted', JSON.stringify(al));
         prefs().bell = 'alarm'; await rest(35); await pause('live-alarm'); await back(); await ok('the alarm ends with the rest', await until(() => !TM)); await sleep(500);
