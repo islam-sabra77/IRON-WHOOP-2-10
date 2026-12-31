@@ -134,7 +134,8 @@ test('a red score with a full session says who chose it, and a check done before
   const mine = await go({ rec: 23, pick: 'g', done: 1 });
   expect(mine.home).toMatch(/Red recovery\s*You chose a full session/); expect(mine.home).not.toContain('Full session today');
   expect(mine.body).toContain('You chose a full session.'); expect(mine.body).not.toContain('switches to recovery only');
-  expect((await go({ rec: 23, pick: 'g', ar: 1 })).home).toContain('اخترت جلسة كاملة');
+  const ar = await go({ rec: 23, pick: 'g', ar: 1 });
+  expect(ar.home).toContain('اخترت جلسة كاملة'); expect(ar.body).toContain('اخترت جلسة كاملة'); expect(ar.body).not.toContain('runs in full');
   expect((await go({ rec: 80, pick: 'g' })).home).toContain('Full session today'); // the same as the score asks for: nothing to explain
   // the check counted 65 while WHOOP was still missing; 23% then arrives
   const good = { sore: 1, energy: 5, score: 80, lvl: 'g' };
