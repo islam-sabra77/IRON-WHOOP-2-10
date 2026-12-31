@@ -711,8 +711,9 @@ test('coach videos: encrypted pieces, only for the two people on the link, withi
   // the monthly ceiling
   process.env.COACH_VIDEO_GB = '0.0000001'; assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 429); delete process.env.COACH_VIDEO_GB;
   // a month of one video per move fits, and no more than 150 at a time
+  process.env.IRON_NO_LIMITS = '1';
   for (let i = 0; i < 149; i++) assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 200);
-  assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 409);
+  assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 409); delete process.env.IRON_NO_LIMITS;
   // ending the link deletes them all
   assert.equal((await link('DELETE', `id=${id}`, client)).status, 200);
   assert.equal((await globalThis.__ironStore('coachvideo').list({ prefix: 'v:' + id })).blobs.length, 0);
