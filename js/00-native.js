@@ -12,8 +12,10 @@ const NATIVE=(()=>{try{const c=window.Capacitor;return!!(c&&c.isNativePlatform&&
 const SITE=NATIVE?'https://trainiron.com':location.origin;
 /* iPhone app only. Apple's rules on required sign-up and unfinished features (see mobile/README.md):
    guests: also offer "Continue without an account". hideSoon: leave out features marked Coming soon.
-   Sabra chose both for the iPhone app on Dec 28, 2026; the website keeps sign-up for everyone. */
-const NAPP={guests:true,hideSoon:true};
+   Sabra chose both for the iPhone app on Dec 28, 2026; the website keeps sign-up for everyone.
+   videos: this version may record client videos. Off until they are released: the app has no microphone text for iOS
+   now, and without it iOS closes an app that starts recording (see tests/client-videos-later.md). */
+const NAPP={guests:true,hideSoon:true,videos:false};
 const nCall=(method,opts)=>window.Capacitor.nativePromise('IronNative',method,opts||{});
 const nQuiet=(method,opts)=>{if(!NATIVE)return Promise.resolve(null);return nCall(method,opts).catch(()=>null)};
 /* what the phone last said about alerts: granted, denied or prompt */

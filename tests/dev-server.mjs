@@ -24,6 +24,7 @@ globalThis.__ironStore = (name) => {
   const m = stores.get(name);
   return { get: async (k, o) => (m.has(k) ? (o && o.type === 'json' ? JSON.parse(m.get(k)) : m.get(k)) : null), setJSON: async (k, v) => { m.set(k, JSON.stringify(v)); }, delete: async (k) => { m.delete(k); }, list: async (o = {}) => ({ blobs: [...m.keys()].filter((k) => k.startsWith(o.prefix || '')).map((key) => ({ key, etag: '' })), directories: [] }) };
 };
+await globalThis.__ironStore('coachvideo').setJSON('cfg', { who: 'free' }); // the tests use client videos; live they start off
 const tmp = path.join(root, 'netlify', '.fn-tmp'); fs.mkdirSync(tmp, { recursive: true }); // inside netlify/ so functions find node_modules and ../lib
 const fns = {};
 for (const f of fs.readdirSync(path.join(root, 'netlify/functions'))) {

@@ -9,7 +9,7 @@
    ===================================================================== */
 const CV_SECS = 60, CV_DAYS = 30, CV_PIECE = 3 * 1024 * 1024, CV_MAX = 150, CV_PICS = 12; // about a month of one video per move
 const cvAlive = (v) => Date.now() - v.at < CV_DAYS * 864e5;
-const cvOn = (x) => !!x && x.video === 'on';
+const cvOn = (x) => !!x && x.video === 'on' && (!NATIVE || NAPP.videos);
 const cvMine = (L) => (L.vids || []).filter(cvAlive);
 /* the still pictures are the heavy part of an update, so only the newest carry one */
 const cvPics = (l, skip) => { l.forEach((v, i) => { if (v.th && (i >= CV_PICS || (skip && i > 2 && skip(v)))) delete v.th; }); return l; };

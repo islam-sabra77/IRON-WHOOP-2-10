@@ -691,6 +691,10 @@ test('coach videos: encrypted pieces, only for the two people on the link, withi
   delete process.env.COACH_VIDEO;
   assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 501, 'off until it is switched on');
   process.env.COACH_VIDEO = 'on';
+  await globalThis.__ironStore('coachvideo').delete('cfg');
+  assert.equal((await (await link('GET', `id=${id}`, client)).json()).video, undefined, 'storage alone shows nobody videos');
+  assert.equal((await vid('POST', `id=${id}`, client, { op: 'start', sizes: [100] })).status, 403);
+  await globalThis.__ironStore('coachvideo').setJSON('cfg', { who: 'free' });
   assert.equal((await (await link('GET', `id=${id}`, client)).json()).video, 'on');
   assert.equal((await vid('POST', `id=${id}`, coach, { op: 'start', sizes: [100] })).status, 403, 'only the client sends');
   assert.equal((await vid('POST', `id=${id}`, 'a'.repeat(48), { op: 'start', sizes: [100] })).status, 403);
