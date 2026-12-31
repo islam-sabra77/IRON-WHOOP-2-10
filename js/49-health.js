@@ -32,7 +32,8 @@ function hkNights(list, dayOf) {
     out[d] = { s: x.s, e: x.e, dur: h(x.dur), light: h(x.light), deep: h(x.deep), rem: h(x.rem), awake: h(x.e - x.s - x.dur) }; });
   return out;
 }
-/* one night against the 30 before it. HRV 50%, heart rate 30%, sleep 20%; with one of the first two missing the other takes its share */
+/* one night against the 30 before it. HRV 50%, heart rate 30%, sleep 20%; with one of the first two missing the other takes its share.
+   Someone whose nights hardly differ isn't called red over what the watch itself can be off by: 12% for a night's HRV, 2 bpm */
 function hkScore(N, d) {
   const x = N[d]; if (!x) return null;
   const v = [], r = []; let seen = x.hrv || x.hr ? 1 : 0;
@@ -40,8 +41,8 @@ function hkScore(N, d) {
   const clip = (z) => Math.max(-3, Math.min(3, z)), sd = (a, least) => { const m = hkMean(a); return Math.max(least, Math.sqrt(hkMean(a.map((q) => (q - m) ** 2)))); }, ok = (a) => a.length >= HK_NEED - 1;
   const out = { rec: null, hrv: x.hrv || null, rhr: x.hr || null, sleep: { dur: x.dur, light: x.light, deep: x.deep, rem: x.rem, awake: x.awake, bed: x.s, wake: x.e }, src: 'apple', hrvD: null, rhrD: null, n: Math.min(HK_NEED, seen) };
   let zv = null, zr = null;
-  if (x.hrv && ok(v)) { const m = hkMean(v); zv = clip((Math.log(x.hrv) - m) / sd(v, 0.08)); out.hrvD = x.hrv / Math.exp(m) - 1; }
-  if (x.hr && ok(r)) { const m = hkMean(r); zr = clip((m - x.hr) / sd(r, 1.5)); out.rhrD = x.hr - m; }
+  if (x.hrv && ok(v)) { const m = hkMean(v); zv = clip((Math.log(x.hrv) - m) / sd(v, 0.12)); out.hrvD = x.hrv / Math.exp(m) - 1; }
+  if (x.hr && ok(r)) { const m = hkMean(r); zr = clip((m - x.hr) / sd(r, 2)); out.rhrD = x.hr - m; }
   if (zv == null && zr == null) { out.learn = seen < HK_NEED || !!(x.hrv || x.hr); if (out.learn) out.n = Math.min(HK_NEED - 1, seen); return out; }
   const body = zv == null ? 0.8 * zr : zr == null ? 0.8 * zv : 0.5 * zv + 0.3 * zr, c = body + 0.2 * Math.max(-3, Math.min(1, x.dur - 7));
   out.rec = Math.max(1, Math.min(99, Math.round(75 + c * (c < 0 ? 30 : 20)))); out.lvl = recBand(out.rec);

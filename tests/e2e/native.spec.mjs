@@ -240,7 +240,8 @@ test('Apple Health sets the day’s session, and what it measured stays on the p
   await page.click('.hg-ready'); await expect(page.locator('#panel')).toContainText('Morning check-in'); await page.click('[data-a="mcsave"]'); await expect(page.locator('.hg-ready')).toContainText('%'); expect(await page.evaluate(() => W(todayS()).src)).toBe('checkin');
   await page.evaluate(() => { delete S.wdata[todayS()]; S.rcheck = {}; });
   // a month of nights, then a worse one
-  await watch(page, 34, [42, 58, 6.25]); const x = await page.evaluate(() => ({ r: HK_D[todayS()], l: S.hlv[todayS()], why: dayWhy(todayS())[0], s: JSON.stringify(S), ai: JSON.stringify([askContext(), airWeek(sunOf(todayS()))]), link: JSON.stringify(coachSnapshot()), board: __board }));
+  await watch(page, 34, [43, 57, 6.5]); const x = await page.evaluate(() => ({ r: HK_D[todayS()], l: S.hlv[todayS()], why: dayWhy(todayS())[0], s: JSON.stringify(S), ai: JSON.stringify([askContext(), airWeek(sunOf(todayS()))]), link: JSON.stringify(coachSnapshot()), board: wdBoard().rec }));
+  expect(x.board.c).toBe('#E8A900');
   expect(x.l).toBe('y'); expect(x.why.why).toMatch(/^IRON recovery \d+%, HRV \d+% below your normal/); await expect(page.locator('.hg-ready')).toContainText('Yellow recovery');
   expect(x.s).not.toMatch(/"src":"apple"|"hrvD"/); expect(x.ai).not.toMatch(/IRON recovery|Lighter session today|"level":"[gyr]"/); expect(x.link).toContain('"rec":[]');
   await page.evaluate(() => { UI.date = todayS(); UI.tab = 'train'; rerender(); }); await expect(page.locator('.rdy .wstats')).toContainText('HR asleep'); await expect(page.locator('.rbtn.on')).toContainText('Lighter');
@@ -259,8 +260,8 @@ test('Apple Health sets the day’s session, and what it measured stays on the p
 });
 test('Apple Health in Arabic', async ({ page }) => {
   await phone(page); await openApp(page); await page.evaluate(() => { S.prefs.lang = 'ar'; applyDisplay(); save(); window.__asked = true; HK = { on: true, from: todayS() }; HK_HAS = true; UI.tab = 'home'; });
-  await watch(page, 34, [42, 58, 6.25]); await expect(page.locator('.hg-ready')).toContainText('تعافٍ أصفر'); await page.click('.hg-ready'); await expect(page.locator('.hg-note').first()).toContainText('تقلب نبض القلب أقل بنسبة');
-  await page.evaluate(() => settingsSheet('recovery')); await expect(page.locator('#set-rec')).toContainText('الليلة الماضية 6 س 15 د');
+  await watch(page, 34, [43, 57, 6.5]); await expect(page.locator('.hg-ready')).toContainText('تعافٍ أصفر'); await page.click('.hg-ready'); await expect(page.locator('.hg-note').first()).toContainText('تقلب نبض القلب أقل بنسبة');
+  await page.evaluate(() => settingsSheet('recovery')); await expect(page.locator('#set-rec')).toContainText('الليلة الماضية 6 س 30 د');
   noErrors(page);
 });
 test('the website shows the session Apple Health led to on the phone, and AI doesn’t hear of it', async ({ page }) => {

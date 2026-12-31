@@ -20,7 +20,7 @@ jobs:
       matrix:
         mac: [macos-26, macos-26-intel]
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 75
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,15 +33,36 @@ jobs:
         run: mobile/test/run-sim.sh build
       - name: Use it on a simulated iPhone
         run: mobile/test/run-sim.sh use
-      - name: Apple Health, refused on an Arabic iPhone
-        if: always()
-        run: mobile/test/run-sim.sh health no
-      - name: Apple Health, allowed
-        if: always()
-        run: mobile/test/run-sim.sh health yes
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: iphone-pictures-${{ matrix.mac }}
-          path: /tmp/pictures*
+          path: /tmp/pictures
+          if-no-files-found: ignore
+  health:
+    # Apple Health as the recovery source: refused on an iPhone in Arabic, and allowed with made-up nights
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-26-intel]
+        answer: ['no', 'yes']
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install
+      - run: npm ci && npm run sync
+        working-directory: mobile
+      - name: Build for the simulator
+        run: mobile/test/run-sim.sh build
+      - name: Use Apple Health on a simulated iPhone
+        run: mobile/test/run-sim.sh health ${{ matrix.answer }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: health-pictures-${{ matrix.answer }}-${{ matrix.mac }}
+          path: /tmp/pictures
           if-no-files-found: ignore

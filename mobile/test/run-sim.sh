@@ -77,7 +77,6 @@ if [ -n "$GITHUB_ACTIONS" ]; then for f in /tmp/pictures/*.png; do
   [ -z "$2" ] || n="$1-$2-$n"
   sips -s format jpeg -s formatOptions 70 -Z 1500 "$f" --out /tmp/p.jpg > /dev/null 2>&1 && base64 -i /tmp/p.jpg | fold -w 4000 | sed "s/^/PIC $n /"
 done || true; fi
-[ "$1" = health ] && cp -R /tmp/pictures "/tmp/pictures-health-$2"
 node -e 'const r=JSON.parse(require("fs").readFileSync("/tmp/report.json"));const bad=r.filter(x=>!x.ok);console.log(r.length+" checks, "+bad.length+" failed");if(bad.length||r.length<+process.env.LEAST){console.log(JSON.stringify(bad,null,1));process.exit(1)}' || exit 1
 [ "$SCRIPT" != sim.js ] || [ "$SAVED" -ge 2 ] || { echo "Photos doesn't hold both pictures"; exit 1; }
 grep -q "TEST EXECUTE SUCCEEDED" /tmp/ui.log || { grep -m1 -A60 "stopped answering" /tmp/ui.log; tail -40 /tmp/ui.log; exit 1; }

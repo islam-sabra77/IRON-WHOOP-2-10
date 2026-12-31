@@ -45,7 +45,7 @@
       openMetric('rec'); await sleep(600); $('#panel .itap').open = true; await sleep(300); await pause('what-it-means'); closeSheet();
       await settings(); await ok('Settings shows last night', /last night 7h/.test(text('#set-rec'))); await pause('settings-connected');
 
-      await nights(34, [42, 58, 6.25]); await ok('a worse night is yellow and trims the workout', S.hlv[t] === 'y' && dayWhy(t).some((x) => x.hk && /HRV \d+% below/.test(x.why)), HK_D[t].rec + ' ' + JSON.stringify(dayWhy(t)[0]));
+      await nights(34, [43, 57, 6.5]); await ok('a worse night is yellow and trims the workout', S.hlv[t] === 'y' && dayWhy(t).some((x) => x.hk && /HRV \d+% below/.test(x.why)), HK_D[t].rec + ' ' + JSON.stringify(dayWhy(t)[0]));
       await show('home'); await pause('home-yellow'); await show('train'); await ok('the workout says why', /IRON recovery/i.test(text('#view'))); await pause('train-yellow');
       const said = JSON.stringify(askContext()) + JSON.stringify(airWeek(sunOf(t)));
       await ok('nothing of it is in what AI gets', !/"level":"[gyr]"|IRON recovery|Lighter session today/.test(said) && askContext().days.length === 0 && airWeek(sunOf(t)).recovery.hrv == null, said.slice(0, 200));
@@ -59,7 +59,7 @@
       await nights(34, null); await show('home'); await ok('no sleep last night: no score, the check-in instead', !HK_D[t] && !readyOf(t) && /No recovery yet/.test(text('.hg-hero')), text('.hg-hero')); await pause('home-no-night'); await settings(); await pause('settings-no-night'); closeSheet();
       $('.hg-ready').click(); await until(() => $('#panel [data-a="mcsave"]')); $('#panel [data-a="mcsave"]').click(); await sleep(600); await ok('the check-in sets the day', S.ready[t] && W(t).src === 'checkin' && /%/.test(text('.hg-hero')), text('.hg-hero'));
 
-      await nights(34, [42, 58, 6.25]); look(true, true); await show('home'); await pause('home-arabic-dark'); await show('train'); await pause('train-arabic-dark'); await show('whoop'); await pause('body-arabic-dark'); await settings(); await pause('settings-arabic-dark'); look(false, false);
+      await nights(34, [43, 57, 6.5]); look(true, true); await show('home'); await pause('home-arabic-dark'); await show('train'); await pause('train-arabic-dark'); await show('whoop'); await pause('body-arabic-dark'); await settings(); await pause('settings-arabic-dark'); look(false, false);
       await settings(); $('#set-rec [data-a="hkoff"]').click(); await ok('disconnecting forgets everything', await until(() => !HK.on && !Object.keys(HK_D).length && !readyOf(t)) && (await nCall('healthKept')).text === '{}', JSON.stringify(HK));
       await nCall('healthKeep', { text: '{"x":1}' }); await nCall('alertsClear'); await ok('signing out or deleting empties the file too', (await nCall('healthKept')).text === '{}');
     }

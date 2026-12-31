@@ -120,7 +120,7 @@ enum IronHealth {
 
     /// Takes back everything the test wrote.
     static func unseed() async throws {
-        let mine = HKQuery.predicateForObjects(from: .default())
+        let mine = HKQuery.predicateForObjects(from: HKSource.default())
         for type in [sleep, hrv, heart] as [HKObjectType] { _ = try? await store.deleteObjects(of: type, predicate: mine) }
     }
     #endif
