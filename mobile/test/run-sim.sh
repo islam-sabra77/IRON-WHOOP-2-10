@@ -20,6 +20,9 @@ export TEST_RUNNER_IRON_API=http://localhost:8790 TEST_RUNNER_IRON_TEST_SCRIPT="
 if [ -n "$2" ]; then { echo "window.IRON_PART='$2';"; cat "$ROOT/mobile/test/$SCRIPT"; } > /tmp/part.js; export TEST_RUNNER_IRON_TEST_SCRIPT=/tmp/part.js; fi
 SIM=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const l=Object.keys(d).filter(k=>/iOS/.test(k)).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).flatMap(k=>d[k]).filter(x=>/^iPhone \d+$/.test(x.name));console.log(l.at(-1).udid)')
 xcrun simctl boot "$SIM" || true; xcrun simctl bootstatus "$SIM" -b
+# A phone that just started is busy with itself. On a slow Mac iOS then gives up drawing widgets and live timers in time
+# ("Watchdog provision violated"), keeps the old view under a spinner and tries again only at the next change, or after ten minutes.
+[ "$1" = widgets ] && sleep 100
 # A slow Mac sometimes can't start Apple's test tool. Only then, start over with a fresh app and server.
 # An app that stops answering is never tried again, and any check that failed before the Mac gave up is still shown.
 # how much memory drawing the widgets and the live timer takes (on an iPhone the limit is 30 MB)
