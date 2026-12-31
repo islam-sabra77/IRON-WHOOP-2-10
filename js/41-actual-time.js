@@ -54,6 +54,7 @@ function cardioTimer(d) {
   const min = (s) => Math.max(1, Math.round(s / 60));
   const ph = cardioPhases(cd); if (ph.length === 1) ph[0].s = Math.round(timeAim(d, 'cardio') * 60);
   startTimer(cd.long ? 'Long cardio' : 'Cardio', ph.map((p) => ({ ...p, c: /Hard/.test(p.l) ? COLORS.cardio : COLORS.long })), (ran) => { timePut(d, 'cardio', min(ran)); cardioTick(d, true); markStart(d); save(); if (!checkComplete(d)) rerender(); });
+  TM.re = ['cardio', d]; // how to start it again (js/48-live.js)
   TM.stop = (ran) => { if (ran < 30 || isChk(d, 'cardio')) return; timePut(d, 'cardio', min(ran)); stopped(d, 'cardio', min(ran)); save(); if (UI.fx) UI.fx.k = null; rerender(); if (!UI.fx) toast(LA(`${min(ran)} min filled in`, `سُجّلت ${min(ran)} د`)); };
 }
 /* timed sets: the timer runs for the time in the box, and the box ends up with the time it ran (each side, for two-sided moves) */
@@ -61,6 +62,7 @@ function setTimer(d, k) {
   const [slot, i] = k.split('|'), f = findItem(d, slot); if (!f) return;
   const it = f.it, e = E[it.ex], own = () => slotLog(d, slot, it.ex, Math.max(it.rx.sets, +i + 1)).sets[+i], r0 = timeParse(own().r, 's'), sec = r0 && (UI.tmStop || {})[d + k] !== r0 ? r0 : secsOf(it), col = slot[0] === 'c' ? COLORS.core : COLORS.upper;
   startTimer(e.n + ', set ' + (+i + 1), e.u ? [{ l: 'Left side', s: sec, c: col }, { l: 'Right side', s: sec, c: col }] : [{ l: 'Hold', s: sec, c: col }], (ran) => { const s = own(); s.r = String(Math.max(1, Math.round(ran / (e.u ? 2 : 1)))); if (!s.d) toggleSet(d, k, true); else { save(); rerender(); } });
+  TM.re = ['set', d, k];
   TM.stop = (ran) => { const s = own(); if (e.u || ran < 3 || s.d) return; s.r = String(ran); stopped(d, k, ran); save(); if (UI.fx) UI.fx.k = null; rerender(); };
 }
 function moveTimer(d, slot) {
@@ -68,6 +70,7 @@ function moveTimer(d, slot) {
   const e = E[m.ex], c = m.kind === 'wu' ? COLORS.warm : m.kind === 'st' ? COLORS.st : COLORS.mob, s = timeAim(d, 'mv|' + slot);
   const keep = (v) => timePut(d, 'mv|' + slot, v === m.dose ? null : v);
   startTimer(e.n, e.u ? [{ l: 'Left side', s, c }, { l: 'Right side', s, c }] : [{ l: e.n, s, c }], (ran) => { keep(Math.max(1, Math.round(ran / (e.u ? 2 : 1)))); setChk(d, slot, 1); markStart(d); save(); if (!checkComplete(d)) rerender(); });
+  TM.re = ['mv', d, slot];
   TM.stop = (ran) => { if (e.u || ran < 3 || isChk(d, slot)) return; keep(ran); stopped(d, 'mv|' + slot, ran); save(); if (UI.fx) UI.fx.k = null; rerender(); };
 }
 

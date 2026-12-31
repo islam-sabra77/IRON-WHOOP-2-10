@@ -41,7 +41,7 @@ function timerWords(tm,i){
 function timerItems(){if(!TM||TM.paused)return[];const out=[];let t=TM.end;for(let i=TM.i;i<TM.phases.length&&out.length<60;i++){if(i>TM.i)t+=TM.phases[i].s*1000;
   out.push(Object.assign({at:t,tag:'iron-rest'},timerWords(TM,i)))}return out}
 let PUSH_Q=Promise.resolve();
-function timerChanged(){const tm=TM;PUSH_Q=PUSH_Q.then(async()=>{
+function timerChanged(){const tm=TM;liveSoon();PUSH_Q=PUSH_Q.then(async()=>{
   /* the iPhone app sets its own alerts: exact to the second, with no server and no connection */
   if(NATIVE){const on=tm&&tm===TM&&!tm.paused&&prefs().alerts&&N_ALERTS==='granted';await nAlertsSet('timer',on?timerItems():[]);if(on)tm.pushOk=true;return}
   if(tm&&tm.pushId){const id=tm.pushId;tm.pushId=null;tm.pushOk=false;fetch('/api/push?step=cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})}).catch(()=>{})}

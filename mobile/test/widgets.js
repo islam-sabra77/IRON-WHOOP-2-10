@@ -1,0 +1,63 @@
+/* Runs inside a test build on a simulated iPhone: the live timer (Dynamic Island, lock screen) and the widgets.
+   This side does what a person does in IRON. IronWidgetTests.swift does the rest: other apps, the island's buttons, the lock screen. */
+(async function () {
+  const K = 'iron-sim-w', post = (o) => nCall('request', { url: window.IRON_API + '/__test/report', method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) });
+  const ok = (name, good, info) => post({ name, ok: !!good, info: info == null ? '' : String(info).slice(0, 400) });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const until = async (f, ms) => { const end = Date.now() + (ms || 15000); for (;;) { let v = null; try { v = await f(); } catch (e) { /* not yet */ } if (v) return v; if (Date.now() > end) return null; await sleep(150); } };
+  const stop = async (o) => JSON.parse((await nCall('request', { url: window.IRON_API + '/__test/stop', ...o })).body);
+  const pause = async (name) => { const { n } = await stop({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) }); for (;;) { const s = await stop({}).catch(() => null); if (s && (s.n !== n || s.state === 'go')) return; await sleep(250); } };
+  const step = +(localStorage.getItem(K) || 0), next = (n) => localStorage.setItem(K, n), t = todayS();
+  const back = () => until(() => !document.hidden && !TM_AWAY);
+  const sec = () => TM && Math.round((TM.paused ? TM.left : (TM.end - Date.now()) / 1000));
+  /* the first open set, done: IRON starts the rest after it */
+  const oneSet = () => { const s = fxSteps(t).find((x) => x.t === 'set' && !x.done); UI.fx.sec = s.sec; UI.fx.k = null; drawFocus(); document.querySelector('#focus [data-a="fxdone"]').click(); return s; };
+  try {
+    if (step === 0) {
+      await sleep(3000); closeOnboarding(); UI.fresh = false; closeSheet();
+      /* an upper body day today, the same a week ago with weights, and two sessions done this week */
+      const up = Object.keys(T).find((k) => T[k].k === 'upper'), was = addD(t, -7); S.moves[t] = up; S.moves[was] = up;
+      blocksFor(was).forEach((b) => b.items.forEach((it) => { const o = slotLog(was, it.slot, it.ex, it.rx.sets); o.sets.forEach((x) => { x.w = E[it.ex].bw ? '' : '60'; x.r = '8'; x.d = 1; }); })); S.done[was] = { t: 1 };
+      for (let d = sunOf(t); d < t; d = addD(d, 1)) if (isTraining(tplOf(d))) S.done[d] = { t: 1 };
+      S.wdata = S.wdata || {}; S.wdata[t] = { rec: 71, src: 'checkin' }; S.ready[t] = 'g'; UI.date = t; UI.tab = 'train'; save(); rerender(); wdSend();
+      await pause('live-allow'); await nAlertsOn(true); await ok('alerts allowed', N_ALERTS === 'granted', N_ALERTS);
+
+      /* the full-screen workout: one set done, its rest runs */
+      focusOpen(); await sleep(500); oneSet(); await until(() => TM); TM.end = Date.now() + 118000; TM.phases[0].s = 120; timerChanged(); await sleep(800);
+      const r = await nCall('liveSet', { timer: JSON.stringify(liveTimer()), scene: JSON.stringify(liveScene()), live: true, alerts: true });
+      await ok('the phone takes the live timer', r.allowed && r.shown === 1, JSON.stringify(r) + ' ' + JSON.stringify(liveScene()));
+      await pause('live-rest'); await back();
+      await ok('+15 in the Dynamic Island counts in IRON', TM && TM.adj === 15, TM && TM.adj); await ok('pause and resume there too', TM && !TM.paused && sec() > 5, sec());
+
+      /* the rest ends while another app is open */
+      TM.end = Date.now() + 25000; timerChanged(); await sleep(600); await pause('live-over'); await back();
+      await ok('a rest that ended outside IRON is over in IRON', await until(() => !TM));
+      await sleep(500); await pause('live-set'); await back();
+
+      /* skipped from the island */
+      oneSet(); await until(() => TM); await sleep(600); await pause('live-skip'); await back(); await ok('Skip in the Dynamic Island ends the rest in IRON', !TM, sec());
+
+      /* intervals: many phases, one bar */
+      startTimer('Cardio', [{ l: 'Warm-up', s: 12, c: COLORS.long }, ...[1, 2, 3, 4].flatMap((n) => [{ l: `Hard ${n}/4`, s: 40, c: COLORS.cardio }, { l: `Easy ${n}/4`, s: 40, c: COLORS.long }])]);
+      await sleep(600); await pause('live-intervals'); await back(); await ok('intervals went on by themselves', TM && TM.i >= 1, TM && TM.i + ', ' + sec()); document.querySelector('#focus [data-a="tstop"]').click();
+
+      /* Arabic */
+      S.prefs.lang = 'ar'; applyDisplay(); save(); rerender(); wdSend(); oneSet(); await until(() => TM); TM.end = Date.now() + 100000; timerChanged(); await sleep(800);
+      await pause('live-arabic'); await back(); if (TM) document.querySelector('#focus [data-a="tstop"]').click(); focusClose();
+      S.prefs.lang = 'en'; applyDisplay(); save(); rerender(); wdSend(); await sleep(1500);
+      await ok('closing the workout ends the live timer', await until(async () => (await nCall('liveSet', { timer: '', scene: JSON.stringify(liveScene()), live: true, alerts: true })).shown === 0));
+
+      /* widgets on the Home Screen; the rest timer is started there */
+      await pause('live-widgets'); await back(); await ok('a rest started from the widget runs in IRON', TM && TM.id[0] === 'w' && TM.title === 'Rest', TM && TM.id + ' ' + sec());
+      if (TM) { document.querySelector('#timer [data-a="tstop"]').click(); await sleep(500); }
+
+      /* IRON is closed while cardio runs, and a button still works */
+      if (!cardioFor(t)) await ok('today has cardio', false); next(1); cardioTimer(t); await sleep(800); await pause('live-closed'); await sleep(90000); await ok('IRON was closed and opened again', false); return;
+    }
+    await until(() => !TM_AWAY); await sleep(500);
+    await ok('a timer survives closing IRON, with the +15 from the island', TM && TM.adj === 15 && !!TM.done && TM.re[0] === 'cardio', TM && JSON.stringify({ adj: TM.adj, re: TM.re, left: sec() }));
+    await ok('a tap on the live timer opens the workout', UI.tab === 'train', UI.tab);
+    await ok('no errors in the app', errList().length === 0, JSON.stringify(errList().map((e) => e.msg)));
+  } catch (e) { await ok('the run finished', false, (e && e.stack) || e); }
+  await pause('done');
+})();

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds IRON for the simulator and uses it on a simulated iPhone, the same way on GitHub and on Codemagic.
-# Usage: run-sim.sh build | use   (needs "npm install" at the root and "npm ci && npm run sync" in mobile first)
+# Usage: run-sim.sh build | use | widgets   (needs "npm install" at the root and "npm ci && npm run sync" in mobile first)
 set -o pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); cd "$ROOT/mobile/ios/App" || exit 1
 if [ "$1" = build ]; then
@@ -12,7 +12,10 @@ if [ "$1" = build ]; then
   grep -q "TEST BUILD SUCCEEDED" /tmp/build.log || { tail -60 /tmp/build.log; exit 1; }
   exit 0
 fi
-export TEST_RUNNER_IRON_API=http://localhost:8790 TEST_RUNNER_IRON_TEST_SCRIPT="$ROOT/mobile/test/sim.js"
+# "use" is IRON itself; "widgets" is the live timer and the widgets, outside IRON
+SCRIPT=sim.js; ONLY=-skip-testing:IronUITests/IronWidgetTests; LEAST=41
+if [ "$1" = widgets ]; then SCRIPT=widgets.js; ONLY=-only-testing:IronUITests/IronWidgetTests; LEAST=12; fi
+export TEST_RUNNER_IRON_API=http://localhost:8790 TEST_RUNNER_IRON_TEST_SCRIPT="$ROOT/mobile/test/$SCRIPT" LEAST
 SIM=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const l=Object.keys(d).filter(k=>/iOS/.test(k)).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).flatMap(k=>d[k]).filter(x=>/^iPhone \d+$/.test(x.name));console.log(l.at(-1).udid)')
 xcrun simctl boot "$SIM" || true; xcrun simctl bootstatus "$SIM" -b
 # A slow Mac sometimes can't start Apple's test tool. Only then, start over with a fresh app and server.
@@ -21,7 +24,7 @@ for try in 1 2 3; do
   node "$ROOT/tests/dev-server.mjs" 8790 > /tmp/server.log 2>&1 & SERVER=$!
   rm -rf /tmp/pictures; node "$ROOT/mobile/test/pictures.mjs" "$SIM" /tmp/pictures > /tmp/pictures.log 2>&1 & PICTURES=$!
   rm -rf /tmp/iphone.xcresult; xcrun simctl uninstall "$SIM" com.trainiron.app || true
-  xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$SIM" -derivedDataPath build \
+  xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$SIM" -derivedDataPath build "$ONLY" \
     -resultBundlePath /tmp/iphone.xcresult 2>&1 | tee /tmp/ui.log | grep -E "error:|Test Case|passed|failed" || true
   grep -qE "failed to initialize for UI testing|Timed out while evaluating" /tmp/ui.log || break
   [ "$try" = 3 ] && break
@@ -35,5 +38,5 @@ if [ -n "$GITHUB_ACTIONS" ]; then for f in /tmp/pictures/*.png; do
   n=$(basename "$f" .png)
   sips -s format jpeg -s formatOptions 55 -Z 1100 "$f" --out /tmp/p.jpg > /dev/null 2>&1 && base64 -i /tmp/p.jpg | fold -w 4000 | sed "s/^/PIC $n /"
 done || true; fi
-node -e 'const r=JSON.parse(require("fs").readFileSync("/tmp/report.json"));const bad=r.filter(x=>!x.ok);console.log(r.length+" checks, "+bad.length+" failed");if(bad.length||r.length<41){console.log(JSON.stringify(bad,null,1));process.exit(1)}' || exit 1
+node -e 'const r=JSON.parse(require("fs").readFileSync("/tmp/report.json"));const bad=r.filter(x=>!x.ok);console.log(r.length+" checks, "+bad.length+" failed");if(bad.length||r.length<+process.env.LEAST){console.log(JSON.stringify(bad,null,1));process.exit(1)}' || exit 1
 grep -q "TEST EXECUTE SUCCEEDED" /tmp/ui.log || { grep -m1 -A60 "stopped answering" /tmp/ui.log; tail -40 /tmp/ui.log; exit 1; }

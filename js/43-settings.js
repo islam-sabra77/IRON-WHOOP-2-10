@@ -57,7 +57,7 @@ const SET_HTML = {
   ${typeof recSourceCard === 'function' ? recSourceCard() : ''}`,
   alerts: () => `<div class="card" id="set-alerts"><h4 class="disp">${LA('Rest timer', 'مؤقت الراحة')}</h4>${tgl(LA('Rest timer alerts', 'تنبيهات الراحة'), prefs().alerts, 'data-a="preftog" data-f="alerts"')}
   <p class="muted u-fs-14 u-m-8-0-0">${pushStatus()}</p><div class="grid2 u-mt-8"><button class="cta ghost u-m-0" data-a="pushon">Turn on alerts</button><button class="cta ghost u-m-0" data-a="pushtest">${LA('Test alert', 'جرّب التنبيه')}</button></div></div>
-  ${remCard()}`,
+  ${NATIVE ? liveCard() : ''}${remCard()}`,
 };
 function setMain() {
   const row = (attrs, ic, c, t, v) => `<button class="mitem" style="--c:${c}" ${attrs}><span class="mic">${ic}</span><span class="mtx"><b>${esc(t)}</b><small>${esc(v || '')}</small></span><span class="lhgo" aria-hidden="true">›</span></button>`;
