@@ -303,8 +303,12 @@ function wAvg(d,key){const vals=[];for(let i=1;i<=30;i++){const x=S.wdata[addD(d
 function LA(en,ar){return typeof isAr==='function'&&isAr()?ar:en}
 /* the day this phone started to keep yellow days as lighter lifting: earlier days stay as they were, so none of them turns into a missed workout */
 if(!S.yl)S.yl=todayS();
+/* Apple Health is this phone's source (js/49): its nights are kept apart from S.wdata, so they never mix with another source's averages */
+const hkLive=()=>typeof hkOn==='function'&&hkOn();
+const recDay=d=>hkLive()?hkDay(d):(S.wdata||{})[d];
 function whoopDay(d){
-  const x=S.wdata&&S.wdata[d];if(!x||x.rec==null)return null;
+  if(hkLive()){const a=hkFull(d);if(a)return a}
+  const x=S.wdata&&S.wdata[d];if(!x||x.rec==null||hkLive()&&x.src!=='checkin')return null;
   const hb=wAvg(d,'hrv'),rb=wAvg(d,'rhr');
   const hrvD=hb&&x.hrv!=null?(x.hrv-hb)/hb:null,rhrD=rb&&x.rhr!=null?x.rhr-rb:null;
   let lvl=x.rec>=67?'g':x.rec>=34?'y':'r';const why=[LA(`Recovery ${Math.round(x.rec)}%`,`التعافي ${Math.round(x.rec)}%`)];
@@ -315,7 +319,7 @@ function whoopDay(d){
   if(drop&&lvl==='g')lvl='y';else if(drop&&lvl==='y'&&S.yl&&d<S.yl)lvl='r';
   return{...x,lvl,hb,rb,hrvD,rhrD,drop,why}
 }
-function readyOf(d){if(S.ready[d])return S.ready[d];if((S.whoop&&S.whoop.connected&&S.whoop.auto)||(S.oura&&S.oura.connected&&S.oura.auto!==false)){const w=whoopDay(d);if(w)return w.lvl}return''}
+function readyOf(d){if(S.ready[d])return S.ready[d];if((S.whoop&&S.whoop.connected&&S.whoop.auto)||(S.oura&&S.oura.connected&&S.oura.auto!==false)){const w=whoopDay(d);if(w)return w.lvl}return(S.hlv||{})[d]||''}
 function lowStreak(d){let n=0;for(let i=0;i<3;i++){const w=whoopDay(addD(d,-i));if(w&&w.lvl!=='g')n++;else break}return n}
 function isoToLocal(iso){return ds(new Date(iso))}
 async function whoopSync(force){
@@ -338,6 +342,7 @@ async function whoopSync(force){
   }catch(e){if(force)toast('Couldn\u2019t reach WHOOP')}
 }
 function whoopCard(d){
+  if(hkLive())return hkCard(d);
   if(!S.whoop.connected)return'';
   const w=whoopDay(d),t=todayS();
   if(!w){return d===t?`<div class="whoop"><div class="wtop"><b>WHOOP</b><button class="mini" data-a="wsync">Sync now</button></div><div class="muted u-fs-14">${LA("Waiting for today's recovery",'في انتظار تعافي اليوم')}</div></div>`:(d<t?'':'')}

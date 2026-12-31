@@ -18,6 +18,7 @@
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
+		6E1A5C0B7D2F4E8390A1B2C3 /* IronHealth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E1A5C0B7D2F4E8390A1B2C4 /* IronHealth.swift */; };
 		5BF18AB2753501BF0574FDFF /* IronScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F793732F0B4CE21F3A4AE3F /* IronScanner.swift */; };
 		7942E27C54E3F34322F56E39 /* IronUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 715D54473F797B2CD3E93B7A /* IronUITests.swift */; };
 		9575E845302683A8004C1ED7 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E844302683A6004C1ED7 /* App.swift */; };
@@ -84,6 +85,7 @@
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		3DE527AE9B0AA7C417E24D16 /* IronPasskey.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IronPasskey.swift; sourceTree = "<group>"; };
 		4970BF7F77924198DD379470 /* App.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		6E1A5C0B7D2F4E8390A1B2C4 /* IronHealth.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IronHealth.swift; sourceTree = "<group>"; };
 		4F793732F0B4CE21F3A4AE3F /* IronScanner.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IronScanner.swift; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -206,6 +208,7 @@
 				738F2503FDD5F499335B5B57 /* IronPlugin.swift */,
 				D36F4CD9A89806C1E7B5252D /* IronAlerts.swift */,
 				3DE527AE9B0AA7C417E24D16 /* IronPasskey.swift */,
+				6E1A5C0B7D2F4E8390A1B2C4 /* IronHealth.swift */,
 				4F793732F0B4CE21F3A4AE3F /* IronScanner.swift */,
 				70C2C6360DB6D590C766AD1B /* PrivacyInfo.xcprivacy */,
 				4DBE0C71AF91E92EB0383A0D /* InfoPlist.strings */,
@@ -424,6 +427,7 @@
 				D536EC399F7CF7DC2263D917 /* IronPlugin.swift in Sources */,
 				B51BD51543E2777D12E2106B /* IronAlerts.swift in Sources */,
 				B28625872C2769A478A371ED /* IronPasskey.swift in Sources */,
+				6E1A5C0B7D2F4E8390A1B2C3 /* IronHealth.swift in Sources */,
 				5BF18AB2753501BF0574FDFF /* IronScanner.swift in Sources */,
 				EA13495A0FCF5A77403F6903 /* IronTimer.swift in Sources */,
 				C41CDF2E4672D1D7FB21A836 /* IronBell.swift in Sources */,

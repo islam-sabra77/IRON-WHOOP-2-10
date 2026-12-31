@@ -12,7 +12,7 @@ import WidgetKit
 public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "IronPlugin"
     public let jsName = "IronNative"
-    public let pluginMethods: [CAPPluginMethod] = [
+    public let pluginMethods: [CAPPluginMethod] = IronPlugin.testMethods + [
         CAPPluginMethod(name: "request", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "alertsStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "alertsAsk", returnType: CAPPluginReturnPromise),
@@ -33,8 +33,20 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "liveSet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "liveTake", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "alarmAsk", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "widgetsSet", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "widgetsSet", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "healthStatus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "healthAsk", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "healthSleep", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "healthHeart", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "healthKeep", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "healthKept", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "healthForget", returnType: CAPPluginReturnPromise)
     ]
+    #if DEBUG
+    private static let testMethods = [CAPPluginMethod(name: "healthSeed", returnType: CAPPluginReturnPromise)]
+    #else
+    private static let testMethods: [CAPPluginMethod] = []
+    #endif
 
     private let alerts = IronAlerts()
     private var session: ASWebAuthenticationSession?
@@ -150,6 +162,7 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func alertsClear(_ call: CAPPluginCall) {
         alerts.clear()
+        IronHealth.forget()
         Task { @MainActor in
             await IronLive.shared.clear() // the same moment empties the widgets and ends the live timer
             call.resolve()
@@ -197,6 +210,80 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
         WidgetCenter.shared.reloadTimelines(ofKind: "IronToday")
         WidgetCenter.shared.reloadTimelines(ofKind: "IronRecovery")
         call.resolve()
+    }
+
+    // MARK: Apple Health (IronHealth.swift)
+
+    private func health(_ call: CAPPluginCall, _ work: @escaping () async throws -> [String: Any]) {
+        guard IronHealth.available else {
+            call.reject("no Apple Health", "UNAVAILABLE")
+            return
+        }
+        Task {
+            do { call.resolve(try await work()) } catch { call.reject("Apple Health", "HEALTH\((error as NSError).code)") }
+        }
+    }
+
+    @objc func healthStatus(_ call: CAPPluginCall) {
+        guard IronHealth.available else { return call.resolve(["available": false]) }
+        health(call) { ["available": true, "ask": try await IronHealth.mustAsk()] }
+    }
+
+    /// Apple's own page with the switches. Whatever the person picks, IRON only learns that it was closed.
+    @objc func healthAsk(_ call: CAPPluginCall) {
+        health(call) {
+            try await IronHealth.ask()
+            return [:]
+        }
+    }
+
+    @objc func healthSleep(_ call: CAPPluginCall) {
+        let days = call.getInt("days") ?? 30
+        health(call) { ["sleep": try await IronHealth.nights(days: days)] }
+    }
+
+    /// HRV readings and the average heart rate of each night asked for, in the same order.
+    @objc func healthHeart(_ call: CAPPluginCall) {
+        let windows = numbers(call.getArray("windows")).filter { $0.count == 2 }
+        health(call) {
+            var out: [[String: Any]] = []
+            for window in windows {
+                let night = try await IronHealth.night(from: Date(timeIntervalSince1970: window[0] / 1000), to: Date(timeIntervalSince1970: window[1] / 1000))
+                out.append(["hrv": night.hrv, "hr": night.heart ?? 0])
+            }
+            return ["nights": out]
+        }
+    }
+
+    @objc func healthKeep(_ call: CAPPluginCall) {
+        do {
+            try IronHealth.keep(call.getString("text") ?? "{}")
+            call.resolve()
+        } catch { call.reject("not kept", "FILE") }
+    }
+
+    @objc func healthKept(_ call: CAPPluginCall) {
+        call.resolve(["text": IronHealth.kept ?? "{}"])
+    }
+
+    @objc func healthForget(_ call: CAPPluginCall) {
+        IronHealth.forget()
+        call.resolve()
+    }
+
+    #if DEBUG
+    @objc func healthSeed(_ call: CAPPluginCall) {
+        let nights = numbers(call.getArray("nights"))
+        health(call) {
+            try await IronHealth.unseed()
+            try await IronHealth.seed(nights)
+            return [:]
+        }
+    }
+    #endif
+
+    private func numbers(_ list: JSArray?) -> [[Double]] {
+        (list ?? []).compactMap { ($0 as? JSArray)?.compactMap { ($0 as? NSNumber)?.doubleValue } }
     }
 
     // MARK: WHOOP and Oura sign-in

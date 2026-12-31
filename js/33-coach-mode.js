@@ -31,6 +31,8 @@ function cmFromAddress(){if(!cmKeep(location.hash))return false;history.replaceS
 cmFromAddress();
 function cmInvite(){try{const v=JSON.parse(localStorage.getItem(CM_INV)||'null');return v&&v.id?v:null}catch(e){return null}}
 const CM_SHARE=[['train',LA('Workouts, sets and lifts','التمارين والمجموعات والأوزان')],['whoop',LA('WHOOP recovery and sleep','استشفاء ونوم WHOOP')],['body',LA('Weight and body composition','الوزن وتكوين الجسم')],['food',LA('Food you log','الأكل الذي تسجله')],['habits',LA('Habits','العادات')]];
+/* Apple Health has a switch of its own, off until the person turns it on */
+const cmShareList=()=>hkOn()?[...CM_SHARE,['health',LA('Apple Health recovery and sleep','التعافي والنوم من تطبيق صحتي')]]:CM_SHARE;
 
 /* =========================== CLIENT SIDE =========================== */
 /* an invite can arrive at any moment: at start, in a page that is already open, from the iPhone app or pasted in */
@@ -52,7 +54,7 @@ function cmJoinSheet(){const v=cmInvite();if(!v)return;if(!UI.chj)UI.chs=null;UI
   const own=cmById(v.id),other=S.coachLink&&!S.coachLink.ended;
   openSheet(`<h4 class="disp">${LA('Your coach invited you','دعاك مدربك')}</h4>${own?`<div class="note">${LA('You made this invite yourself. Your client opens it on their own phone. Join only to try it out.','أنت من أنشأ هذه الدعوة. يفتحها عميلك على هاتفه. انضم فقط للتجربة.')}</div>`:other?`<div class="note">${LA('You already have a coach. Joining this one ends that link.','لديك مدرب بالفعل. الانضمام إلى هذا المدرب ينهي ذلك الرابط.')}</div>`:''}
   <p class="muted u-fs-14 u-m-0-0-8">${LA('Your coach can send you plans and see what you choose below, plus your setup answers (goal, schedule, equipment, injuries and health check). It is encrypted; only you and your coach can read it. If your coach builds the plan with AI, your answers go to Anthropic’s Claude without your name. You can leave at any time.','يمكن لمدربك إرسال خطط لك ورؤية ما تختاره أدناه، وإجابات الإعداد (الهدف والجدول والمعدات والإصابات والفحص الصحي). كل شيء مشفّر ولا يقرؤه إلا أنت ومدربك. إذا بنى مدربك الخطة بالذكاء الاصطناعي، تُرسل إجاباتك إلى Claude من Anthropic دون اسمك. يمكنك المغادرة في أي وقت.')}</p>
-  <label class="fl2">${LA('How far back','إلى أي مدى')}</label>${chPickHTML(UI.chs)}<label class="fl2">${LA('Share with your coach','شارك مع مدربك')}</label>${CM_SHARE.map(([k,l])=>tgl(l,sh[k],`data-a="cmsh" data-v="${k}"`)).join('')}
+  <label class="fl2">${LA('How far back','إلى أي مدى')}</label>${chPickHTML(UI.chs)}<label class="fl2">${LA('Share with your coach','شارك مع مدربك')}</label>${cmShareList().map(([k,l])=>tgl(l,sh[k],`data-a="cmsh" data-v="${k}"`)).join('')}
   <button class="cta u-c-ok" data-a="cmjoin">${LA('Join my coach','انضم إلى مدربي')}</button><button class="cta ghost" data-a="cmnojoin">${LA('Not now','ليس الآن')}</button>`)}
 async function cmJoin(){const v=cmInvite();if(!v)return;const sp=clone(UI.chs)||{k:'w6'},r=chDays(sp);if(r.a&&r.b&&r.a>r.b||sp.k==='dates'&&!r.a&&!r.b){toast(LA('Check the dates','تحقق من التواريخ'));const b=document.querySelector('#panel [data-a="cmjoin"]');if(b)b.disabled=false;return}
   try{const j=await cmApi('POST','',null,{op:'join',id:v.id,inv:v.inv}),old=S.coachLink;
@@ -65,7 +67,7 @@ async function cmJoin(){const v=cmInvite();if(!v)return;const sp=clone(UI.chs)||
 
 /* what the client's phone sends: only what they chose to share, plus setup answers */
 function cmClientData(){const L=S.coachLink,sh=L.share||{},t=todayS(),R=chDays(L.span),days=[];for(let i=13;i>=0;i--)if(chIn(R,addD(t,-i)))days.push(addD(t,-i));/* only days inside the period the client picked */
-  let snap=null;if(sh.train||sh.whoop||sh.body){try{snap=coachSnapshot()}catch(e){snap=null}if(snap){if(!sh.train){snap.sessions=[];snap.lifts=[]}if(!sh.whoop)snap.rec=[];if(!sh.body)snap.wt=[];if(R){const f=l=>l.filter(x=>chIn(R,x[0]));delete snap.adh;snap.sessions=snap.sessions.filter(x=>chIn(R,x.d));snap.rec=f(snap.rec);snap.wt=f(snap.wt);snap.lifts=snap.lifts.map(x=>({n:x.n,pts:f(x.pts)})).filter(x=>x.pts.length)}}}
+  let snap=null;if(sh.train||sh.whoop||sh.body||sh.health){try{snap=coachSnapshot(sh)}catch(e){snap=null}if(snap){if(!sh.train){snap.sessions=[];snap.lifts=[]}if(!sh.body)snap.wt=[];if(R){const f=l=>l.filter(x=>chIn(R,x[0]));delete snap.adh;snap.sessions=snap.sessions.filter(x=>chIn(R,x.d));snap.rec=f(snap.rec);snap.wt=f(snap.wt);snap.lifts=snap.lifts.map(x=>({n:x.n,pts:f(x.pts)})).filter(x=>x.pts.length)}}}
   const planned=days.filter(d=>d<t&&inPlan(d)&&isTraining(tplOf(d))&&T[tplOf(d)]&&T[tplOf(d)].k!=='long'),done=planned.filter(d=>S.done&&S.done[d]);
   const food=sh.food?days.map(d=>{const n=nutTot(d),g=nutMacros(d);return n.list.length?[d,n.kcal,Math.round(n.p),g.kcal,g.prot]:null}).filter(Boolean):null;
   const habs=sh.habits?(S.habits||[]).map(h=>({n:h.n,e:h.e,coach:h.from==='coach',done:days.filter(d=>habDone(h.id,d)).length,of:days.length})).filter(h=>h.of):null;

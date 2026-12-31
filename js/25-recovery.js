@@ -2,10 +2,10 @@
 /* ---------- RECOVERY FOR EVERYONE ----------
    WHOOP, Oura, or no wearable at all: a 20-second morning check-in (sleep, how rested,
    soreness, energy, stress, optional resting heart rate) gives the same recovery score
-   that sets the day's session. Apple Health, Health Connect and Garmin need the store apps. */
+   that sets the day's session. Apple Health works in the iPhone app (js/49); Health Connect and Garmin come later. */
 
-const recLive = () => !!((S.whoop && S.whoop.connected) || (S.oura && S.oura.connected));
-const recName = () => (S.whoop && S.whoop.connected ? 'WHOOP' : S.oura && S.oura.connected ? 'Oura' : 'Check-in');
+const recLive = () => !!((S.whoop && S.whoop.connected) || (S.oura && S.oura.connected) || hkLive());
+const recName = () => (S.whoop && S.whoop.connected ? 'WHOOP' : S.oura && S.oura.connected ? 'Oura' : hkLive() ? LA('Apple Health', 'تطبيق صحتي') : 'Check-in');
 
 /* morning check-in score, 0-100, built like a wearable's recovery */
 function checkinScore(q, d) {
@@ -38,7 +38,7 @@ function checkinSave() {
   S.rcheck = S.rcheck || {}; S.rcheck[q.d] = { sore: q.sore, energy: q.energy, sleep: q.sleep, sq: q.sq, stress: q.stress, rhr: q.rhr || null, score: r.score, lvl: r.lvl, src: 'checkin' };
   S.ready[q.d] = r.lvl;
   // without a wearable the check-in becomes the day's recovery, for Home and the charts
-  if (!recLive()) S.wdata[q.d] = Object.assign({}, S.wdata[q.d] || {}, { rec: r.score, rhr: q.rhr || null, sleep: { dur: q.sleep, perf: q.sq * 20 }, src: 'checkin' });
+  if (!recLive() || hkLive() && !(hkFull(q.d))) S.wdata[q.d] = Object.assign({}, S.wdata[q.d] || {}, { rec: r.score, rhr: q.rhr || null, sleep: { dur: q.sleep, perf: q.sq * 20 }, src: 'checkin' });
   UI.mc = null; save(); closeSheet(); rerender(); toast(`Recovery ${r.score}%: ` + { g: 'full session', y: 'lighter day', r: 'recovery only' }[r.lvl]);
 }
 
@@ -68,6 +68,7 @@ function recSourceCard() {
   <div class="srcrow ${S.whoop && S.whoop.connected ? 'on' : ''}"><span><b>WHOOP</b><small>${S.whoop && S.whoop.connected ? 'Connected' : LA('Not connected', 'غير متصل')}</small></span></div>
   <div class="srcrow ${o.connected ? 'on' : ''}"><span><b>Oura</b><small>${!WH_ON ? 'Works once IRON is online' : o.connected ? 'Connected · last sync ' + (o.last ? new Date(o.last).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : 'never') : o.pending ? 'Waiting for Oura approval' : LA('Not connected', 'غير متصل')}</small></span>
   ${!WH_ON ? '' : o.connected ? `<button class="mini" data-a="osync">Sync</button><button class="mini u-tc-bad" data-a="odisconnect">Disconnect</button>` : `<button class="mini p" data-a="oconnect">${o.pending ? 'Check' : 'Connect'}</button>`}</div>
+  ${hkRow()}
   <div class="srcrow ${!recLive() ? 'on' : ''}"><span><b>Morning check-in</b><small>${LA('No wearable', 'بدون جهاز')}</small></span><button class="mini" data-a="rcopen">Check in</button></div>
   ${NATIVE ? '' : soon('Apple Health, Health Connect, Garmin')}</div>`;
 }

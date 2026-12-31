@@ -5,6 +5,8 @@ on:
   pull_request:
     paths: ['mobile/**', 'js/**', 'css/**', 'index.html', 'tests/dev-server.mjs', '.github/workflows/iphone.yml']
   workflow_dispatch:
+  push:
+    branches: [claude/apple-health] # only until this branch is joined
 permissions:
   contents: read
 concurrency:
@@ -18,7 +20,7 @@ jobs:
       matrix:
         mac: [macos-26, macos-26-intel]
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,9 +33,15 @@ jobs:
         run: mobile/test/run-sim.sh build
       - name: Use it on a simulated iPhone
         run: mobile/test/run-sim.sh use
+      - name: Apple Health, refused on an Arabic iPhone
+        if: always()
+        run: mobile/test/run-sim.sh health no
+      - name: Apple Health, allowed
+        if: always()
+        run: mobile/test/run-sim.sh health yes
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: iphone-pictures-${{ matrix.mac }}
-          path: /tmp/pictures
+          path: /tmp/pictures*
           if-no-files-found: ignore

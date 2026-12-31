@@ -68,7 +68,9 @@ const WC={rec:'#12B76A',hrv:'#00A3FF',rhr:'#FF2D78',sleep:'#7B4DFF',strain:'#2F5
 /* a recovery score is always shown in WHOOP's own color for it: same cut-offs, same shades (WHOOP design guidelines).
    What the day's session should be (readyOf) is IRON's advice and never changes this color. */
 const REC_C={g:'#16EC06',y:'#FFDE00',r:'#FF0026'};
-const recBand=v=>(v=Math.round(v),v>=67?'g':v>=34?'y':'r'),recCol=v=>REC_C[recBand(v)];
+/* IRON's own estimate from Apple Health isn't WHOOP's score, so it has IRON's colors */
+const REC_I={g:'#12B76A',y:'#E8A900',r:'#EF3B55'};
+const recBand=v=>(v=Math.round(v),v>=67?'g':v>=34?'y':'r'),recCol=v=>(hkLive()&&!UI.wdemo?REC_I:REC_C)[recBand(v)];
 let DEMO=null,DEMOB=null;
 function demoData(){if(DEMO)return DEMO;DEMO={};let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};const t=todayS();
   for(let i=119;i>=0;i--){const d=addD(t,-i),wk=dow(d);const base=60+9*Math.sin(i/8)+(wk===5||wk===6?7:0)-(i<20?0:4);const rec=Math.max(9,Math.min(98,Math.round(base+(rnd()-.5)*38)));
@@ -78,16 +80,17 @@ function demoData(){if(DEMO)return DEMO;DEMO={};let seed=11;const rnd=()=>{seed=
       strain:+(5.5+rnd()*12.5).toFixed(1),kcal:Math.round(2100+rnd()*1300),ahr:Math.round(66+rnd()*12),mhr:Math.round(138+rnd()*48),steps:Math.round(3500+rnd()*9500)}}
   return DEMO}
 function demoBody(){if(DEMOB)return DEMOB;DEMOB={};const t=todayS();for(let i=112;i>=0;i-=7){const d=addD(t,-i),k=(112-i)/112;DEMOB[d]={weight:+(84.6-2.8*k+Math.sin(i)*.4).toFixed(1),fat:+(22.5-2.4*k).toFixed(1)}}return DEMOB}
-function W(d){return UI.wdemo?demoData()[d]:(S.wdata||{})[d]}
+function W(d){return UI.wdemo?demoData()[d]:recDay(d)}
+const hkShown=()=>hkLive()&&!UI.wdemo;
 function B(d){return UI.wdemo?demoBody()[d]:(S.body||{})[d]}
 function wbody(){return UI.wdemo?{height:1.80,weight:81.8,maxhr:188}:S.wbody}
 const MET={
-  rec:{l:'Recovery',u:'%',c:WC.rec,g:x=>x.rec,dir:1,f:v=>Math.round(v)+'%',about:'How ready your body is to take on strain today. WHOOP builds it mainly from HRV, resting heart rate, respiratory rate and sleep. Green is 67% or more, yellow 34–66%, red 33% or less.'},
-  hrv:{l:'HRV',u:'ms',c:WC.hrv,g:x=>x.hrv,dir:1,about:'Heart rate variability: how much the time between heartbeats varies during deep sleep. Higher than your own normal usually means you have recovered well. Compare it with your own average, not with other people.'},
-  rhr:{l:'Resting heart rate',u:'bpm',c:WC.rhr,g:x=>x.rhr,dir:-1,about:'Your lowest steady heart rate while asleep. A rise of 5 bpm or more above your normal often follows hard training, late meals, alcohol, heat, stress or the start of an illness.'},
+  rec:{l:'Recovery',u:'%',c:WC.rec,g:x=>x.rec,dir:1,f:v=>Math.round(v)+'%',get about(){return hkShown()?HK_ABOUT():this.wab},wab:'How ready your body is to take on strain today. WHOOP builds it mainly from HRV, resting heart rate, respiratory rate and sleep. Green is 67% or more, yellow 34–66%, red 33% or less.'},
+  hrv:{l:'HRV',u:'ms',c:WC.hrv,g:x=>x.hrv,dir:1,get about(){return hkShown()?LA('How much the time between heartbeats varies while you sleep. Higher than your own normal usually means you have recovered well. Apple Watch and WHOOP measure it differently, so don’t compare the two.','مقدار تغيّر الزمن بين نبضات القلب أثناء النوم. ارتفاعه عن معدلك يعني غالبًا أنك تعافيت جيدًا. تقيسه Apple Watch بطريقة مختلفة عن WHOOP، فلا تقارن بينهما.'):this.wab},wab:'Heart rate variability: how much the time between heartbeats varies during deep sleep. Higher than your own normal usually means you have recovered well. Compare it with your own average, not with other people.'},
+  rhr:{get l(){return hkShown()?LA('Heart rate asleep','نبض القلب أثناء النوم'):'Resting heart rate'},u:'bpm',c:WC.rhr,g:x=>x.rhr,dir:-1,get about(){return hkShown()?LA('Your average heart rate while asleep. A rise above your normal often follows hard training, late meals, alcohol, heat, stress or the start of an illness.','متوسط نبض قلبك أثناء النوم. ارتفاعه عن معدلك يتبع غالبًا تمرينًا شاقًا أو وجبة متأخرة أو الكحول أو الحر أو التوتر أو بداية مرض.'):this.wab},wab:'Your lowest steady heart rate while asleep. A rise of 5 bpm or more above your normal often follows hard training, late meals, alcohol, heat, stress or the start of an illness.'},
   spo2:{l:'Blood oxygen',u:'%',c:WC.spo2,g:x=>x.spo2,dir:1,dec:1,about:'Average blood oxygen saturation during sleep. Most healthy people sit around 95–100%. One low night is common; a steady drop over several nights is worth paying attention to.'},
   skin:{l:'Skin temperature',u:'°C',c:WC.skin,g:x=>x.skin,dir:0,dec:1,about:'Skin temperature during sleep. The absolute number matters less than the change from your normal; a clear jump can show up before you feel ill.'},
-  sleep:{l:'Sleep',u:'h',c:WC.sleep,g:x=>x.sleep&&x.sleep.dur,dir:1,f:v=>hm(v),about:'Time actually asleep: time in bed minus time awake. WHOOP sets a sleep need each night from your baseline, sleep debt and the previous day\u2019s strain.'},
+  sleep:{l:'Sleep',u:'h',c:WC.sleep,g:x=>x.sleep&&x.sleep.dur,dir:1,f:v=>hm(v),get about(){return hkShown()?LA('Time actually asleep, from your Apple Watch. Most adults need 7 hours or more.','وقت النوم الفعلي من Apple Watch. يحتاج معظم البالغين إلى 7 ساعات أو أكثر.'):this.wab},wab:'Time actually asleep: time in bed minus time awake. WHOOP sets a sleep need each night from your baseline, sleep debt and the previous day\u2019s strain.'},
   sleepPerf:{l:'Sleep performance',u:'%',c:WC.sleep,g:x=>x.sleep&&x.sleep.perf,dir:1,f:v=>Math.round(v)+'%',about:'Sleep you got as a share of the sleep WHOOP said you needed. 85% or more is optimal, 70–85% sufficient, under 70% poor.'},
   strain:{l:'Strain',u:'',c:WC.strain,g:x=>x.strain,dir:0,dec:1,about:'Total cardiovascular load for the day on a 0–21 scale. Under 10 is light, 10–14 moderate, 14–18 strenuous and 18+ all out. Match it to your recovery.'},
   steps:{l:'Steps',u:'',c:WC.steps,g:x=>x.steps,dir:1,f:v=>Math.round(v).toLocaleString(),about:'Steps WHOOP counted across the day. Your daily goal can be changed on the Steps card.'},
@@ -279,44 +282,44 @@ function stepsCard(d){
   <div class="sbars"><div class="gline" style="top:${gy.toFixed(0)}px"></div>${bars}</div></div></div>`;
 }
 function renderWhoop(){
-  const v=document.getElementById('view'),t=todayS();
-  if(!S.whoop.connected&&!UI.wdemo){
+  const v=document.getElementById('view'),t=todayS(),A=hkShown();
+  if(!S.whoop.connected&&!UI.wdemo&&!A){
     v.innerHTML=`<h2 class="pagetitle disp">Body</h2>
-    <div class="whero" style="--c:#191A4A;grid-template-columns:1fr"><div style="position:relative;z-index:1"><h3 class="disp">${LA('Connect WHOOP','اربط WHOOP')}</h3><p>${LA('Recovery, sleep, strain and steps show up here.','يظهر هنا التعافي والنوم والإجهاد والخطوات.')}</p>
-    <div class="hero-actions">${WH_ON?'<button class="hbtn solid u-c-191a4a" data-a="wconnect">'+LA('Connect','اربط')+'</button>':'<button class="hbtn solid u-c-191a4a" data-a="settings">Open Settings</button>'}<button class="hbtn" data-a="wdemo">${LA('See a sample','شاهد مثالًا')}</button></div></div></div>${bodyCard()}${ibCard()}`;return}
+    <div class="whero" style="--c:#191A4A;grid-template-columns:1fr"><div style="position:relative;z-index:1"><h3 class="disp">${NATIVE?LA('Connect your recovery','اربط تعافيك'):LA('Connect WHOOP','اربط WHOOP')}</h3><p>${LA('Recovery, sleep, strain and steps show up here.','يظهر هنا التعافي والنوم والإجهاد والخطوات.')}</p>
+    <div class="hero-actions">${NATIVE?`<button class="hbtn solid u-c-191a4a" data-a="recsrc">${LA('Connect','اربط')}</button>`:WH_ON?'<button class="hbtn solid u-c-191a4a" data-a="wconnect">'+LA('Connect','اربط')+'</button>':'<button class="hbtn solid u-c-191a4a" data-a="settings">Open Settings</button>'}<button class="hbtn" data-a="wdemo">${LA('See a sample','شاهد مثالًا')}</button></div></div></div>${bodyCard()}${ibCard()}`;return}
   const d=UI.wday&&W(UI.wday)?UI.wday:latestDay();UI.wday=d;const x=W(d)||{};
-  let h=`<div class="phead"><h2 class="pagetitle disp">Body</h2>${UI.wdemo?'':`<button class="addbtn u-c-ink u-tc-bg" data-a="wsync">↻ Sync</button>`}</div>`;
+  let h=`<div class="phead"><h2 class="pagetitle disp">Body</h2>${UI.wdemo?'':`<button class="addbtn u-c-ink u-tc-bg" data-a="${A?'hksync':'wsync'}">↻ ${A?LA('Sync','مزامنة'):'Sync'}</button>`}</div>`;
   if(UI.wdemo)h+=`<div class="demo-banner"><span>${LA('Sample data','بيانات تجريبية')}</span><button class="mini" data-a="wdemo">Exit</button></div>`;
   const rc=x.rec!=null?recCol(x.rec):'#8E97BF',R=60,C=2*Math.PI*R,L=C*.75,val=x.rec!=null?L*x.rec/100:0;
   const lvl=x.rec==null?null:(UI.wdemo?recBand(x.rec):(whoopDay(d)||{}).lvl);
-  const head={g:'Primed to push',y:'Steady. Train smart.',r:'Recover today'}[lvl]||'Waiting for data';
+  const head={g:'Primed to push',y:'Steady. Train smart.',r:'Recover today'}[lvl]||(A&&hkLearn(d)?hkLearn(d).join(' · '):'Waiting for data');
   const k=tplOf(d);const plan=k?T[k]:null;
   const impact=!plan?'':plan.blocks?({g:`${plan.n} runs in full.`,y:`${plan.n} becomes a lighter day.`,r:`${plan.n} switches to recovery only.`}[lvl]||''):`${plan.n} today.`;
   h+=`<section class="whero whrec" style="--c:#191A4A"><button class="wring" data-a="metric" data-v="rec" aria-label="Recovery details"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="${R}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="13" stroke-linecap="round" stroke-dasharray="${L} ${C}" transform="rotate(135 75 75)"/><circle class="arc" cx="75" cy="75" r="${R}" fill="none" stroke="${rc}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${val} ${C}" transform="rotate(135 75 75)"/></svg><div class="v"><b class="disp num">${x.rec!=null?Math.round(x.rec)+'%':'–'}</b><span>Recovery</span></div></button>
     <div style="position:relative;z-index:1"><div class="wd">${d===t?'Today':nice(d)}</div><h3 class="disp">${head}</h3><p>${impact}${x.cal?' WHOOP is still calibrating.':''}</p>${plan&&plan.blocks?`<button class="hbtn solid" data-a="openday" data-d="${d}">Open workout</button>`:''}</div></section>`;
   let bars='',lab='';for(let i=13;i>=0;i--){const dd=addD(t,-i),xx=W(dd),r=xx&&xx.rec!=null?xx.rec:null;bars+=`<button class="wbar ${dd===d?'on':''} ${r==null?'none':''}" style="--c:${r!=null?recCol(r):'transparent'};height:${r!=null?Math.max(8,r*.7):8}px" data-a="wday" data-d="${dd}" aria-label="${nice(dd)}${r!=null?', recovery '+Math.round(r)+'%':''}"></button>`;lab+=`<span>${i%2?'':DS[dow(dd)][0]+pd(dd).getDate()}</span>`}
   h+=`<div class="wbars">${bars}</div><div class="wdays">${lab}</div>`;
-  h+=`<div class="vgrid">${vital('hrv',d)}${vital('rhr',d)}${vital('spo2',d)}${vital('skin',d)}</div>`;
-  h+=stepsCard(d);
+  h+=`<div class="vgrid">${vital('hrv',d)}${vital('rhr',d)}${A?'':vital('spo2',d)+vital('skin',d)}</div>`;
+  if(!A)h+=stepsCard(d);
   const sl=x.sleep;
   if(sl){const tot=(sl.light||0)+(sl.deep||0)+(sl.rem||0)+(sl.awake||0)||1;const pctNeed=sl.need?Math.min(100,sl.dur/sl.need*100):null;
     h+=`<div class="card" style="--c:${WC.sleep}"><button class="linkhead wide" data-a="metric" data-v="sleep"><div><h4 class="disp u-m-0">Sleep ›</h4><div class="muted u-fs-13">${sl.bed?new Date(sl.bed).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' to '+new Date(sl.wake).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''}</div></div><div class="u-ta-right"><b class="disp num" style="font-size:38px;color:${WC.sleep}">${hm(sl.dur)}</b><div class="muted u-fs-13">${sl.need?'needed '+hm(sl.need):''}</div></div></button>
     ${pctNeed!=null?`<div class="bar2 u-mt-8"><span style="width:${pctNeed}%;background:${WC.sleep}"></span></div>`:''}
     <div class="sbar">${[['awake','#C8CDEA'],['light','#9DB8FF'],['deep','#2F5BFF'],['rem','#7B4DFF']].map(([kk,cc])=>`<i style="width:${(sl[kk]||0)/tot*100}%;background:${cc}"></i>`).join('')}</div>
     <div class="slegend">${[['Awake','awake','#C8CDEA'],['Light','light','#9DB8FF'],['Deep','deep','#2F5BFF'],['REM','rem','#7B4DFF']].map(([n,kk,cc])=>`<span style="--c:${cc}">${n}<em>${hm(sl[kk])}</em></span>`).join('')}</div>
-    <div class="kv"><button data-a="metric" data-v="sleepPerf"><b class="disp num">${sl.perf!=null?Math.round(sl.perf)+'%':'–'}</b><span>${LA('Score','الجودة')}</span></button><div><b class="disp num">${sl.eff!=null?sl.eff+'%':'–'}</b><span>Efficiency</span></div><div><b class="disp num">${sl.cons!=null?Math.round(sl.cons)+'%':'–'}</b><span>Consistency</span></div><div><b class="disp num">${sl.rr!=null?sl.rr:'–'}</b><span>Resp. rate</span></div></div></div>`}
+    ${A?'</div>':`<div class="kv"><button data-a="metric" data-v="sleepPerf"><b class="disp num">${sl.perf!=null?Math.round(sl.perf)+'%':'–'}</b><span>${LA('Score','الجودة')}</span></button><div><b class="disp num">${sl.eff!=null?sl.eff+'%':'–'}</b><span>Efficiency</span></div><div><b class="disp num">${sl.cons!=null?Math.round(sl.cons)+'%':'–'}</b><span>Consistency</span></div><div><b class="disp num">${sl.rr!=null?sl.rr:'–'}</b><span>Resp. rate</span></div></div></div>`}`}
   const sv=x.strain!=null?x.strain:null;const band=lvl==='g'?[14,18]:lvl==='y'?[10,14]:[0,10];
-  {const R2=62,arc=(a0,a1)=>{const p=a=>[80+R2*Math.cos(Math.PI*(1-a/21)),82-R2*Math.sin(Math.PI*(1-a/21))];const[x0,y0]=p(a0),[x1,y1]=p(a1);return`M${x0.toFixed(1)} ${y0.toFixed(1)} A${R2} ${R2} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`};
+  if(!A){const R2=62,arc=(a0,a1)=>{const p=a=>[80+R2*Math.cos(Math.PI*(1-a/21)),82-R2*Math.sin(Math.PI*(1-a/21))];const[x0,y0]=p(a0),[x1,y1]=p(a1);return`M${x0.toFixed(1)} ${y0.toFixed(1)} A${R2} ${R2} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`};
     const sw=sv!=null?sv:0;const nd=(()=>{const a=Math.PI*(1-Math.min(21,sw)/21);return[80+R2*Math.cos(a),82-R2*Math.sin(a)]})();
     h+=`<div class="card" style="--c:${WC.strain}"><button class="linkhead wide" data-a="metric" data-v="strain" style="justify-content:flex-start;gap:12px"><svg viewBox="0 0 160 92" style="width:150px;flex:0 0 150px"><path d="${arc(0,21)}" fill="none" stroke="var(--sf2)" stroke-width="14" stroke-linecap="round"/>${lvl?`<path d="${arc(band[0]+.01,band[1])}" fill="none" stroke="${WC.strain}" stroke-opacity=".3" stroke-width="14"/>`:''}${sv!=null?`<path class="arc" d="${arc(0,Math.max(.2,Math.min(21,sw)))}" fill="none" stroke="${WC.strain}" stroke-width="14" stroke-linecap="round"/><circle cx="${nd[0].toFixed(1)}" cy="${nd[1].toFixed(1)}" r="6" fill="#fff" stroke="${WC.strain}" stroke-width="3"/>`:''}<text x="80" y="78" text-anchor="middle" font-size="30" font-weight="850" fill="var(--ink)" style="font-stretch:68%">${sv!=null?sv.toFixed(1):'–'}</text></svg>
     <div><h4 class="disp u-m-0">Strain ›</h4><div class="u-fs-14">${lvl?`${LA('Target:','الهدف:')} <b>${band[0]}–${band[1]}</b>.`:''} ${sv!=null&&lvl?(sv>band[1]?'You went over, so prioritize sleep tonight.':sv>=band[0]?'Right in the zone.':d===t?'Room to build as the day goes on.':'Lighter than the target.'):''}</div></div></button>
     <div class="kv" style="grid-template-columns:repeat(3,1fr)"><button data-a="metric" data-v="kcal"><b class="disp num">${x.kcal!=null?x.kcal.toLocaleString():'–'}</b><span>Calories</span></button><button data-a="metric" data-v="ahr"><b class="disp num">${x.ahr||'–'}</b><span>Avg HR</span></button><div><b class="disp num">${x.mhr||'–'}</b><span>Max HR</span></div></div></div>`}
   {const wi=UI.wdemo?null:weekInt(t);if(wi)h+=`<div class="card" style="--c:${wi.lvl==='push'?'var(--ok)':wi.lvl==='ease'?'var(--bad)':'var(--upper)'}"><h4 class="disp u-m-0-0-4">Training intensity this week: ${wi.lvl==='push'?'push':wi.lvl==='ease'?'ease off':'normal'}</h4><p class="u-fs-14 u-m-0">${esc(wi.why)}</p></div>`}
-  h+=wkCard();
+  if(!A)h+=wkCard();
   h+=bodyCard();
   h+=ibCard();
-  const mk=UI.wmet||'rec',rg=UI.wrange||30,M=MET[mk];
-  h+=`<div class="card" style="--c:${M.c}"><h4 class="disp u-m-0">Trends</h4><div class="chipsrow">${['rec','hrv','rhr','sleep','strain','steps','weight','fat','lean',...(Object.keys(S.inbody||{}).length?['smm','bfm','visceral','ibscore']:[])].map(kk=>`<button class="mchip ${kk===mk?'on':''}" style="--c:${MET[kk].c}" data-a="wmet" data-v="${kk}">${MET[kk].l}</button>`).join('')}</div>
+  const mk=A&&(UI.wmet==='strain'||UI.wmet==='steps')?'rec':UI.wmet||'rec',rg=UI.wrange||30,M=MET[mk];
+  h+=`<div class="card" style="--c:${M.c}"><h4 class="disp u-m-0">Trends</h4><div class="chipsrow">${['rec','hrv','rhr','sleep',...(A?[]:['strain','steps']),'weight','fat','lean',...(Object.keys(S.inbody||{}).length?['smm','bfm','visceral','ibscore']:[])].map(kk=>`<button class="mchip ${kk===mk?'on':''}" style="--c:${MET[kk].c}" data-a="wmet" data-v="${kk}">${MET[kk].l}</button>`).join('')}</div>
   <div class="chipsrow">${[7,30,90].map(n=>`<button class="mchip ${n===rg?'on':''} u-c-ink" data-a="wrange" data-v="${n}">${n} days</button>`).join('')}</div>
   <div class="wchart" id="wwrap"><div class="wtip" id="wtip"></div><svg id="wchart" viewBox="0 0 340 170"></svg></div><div class="kv" id="wsum" style="grid-template-columns:repeat(4,1fr)"></div></div>`;
   const ins=insights();

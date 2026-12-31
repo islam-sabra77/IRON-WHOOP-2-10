@@ -70,6 +70,66 @@ final class IronUITests: IronPhoneTest {
     }
 }
 
+/// Apple Health as the recovery source. mobile/test/health.js does IRON's side; here a finger answers Apple's own page.
+final class IronHealthTest: IronPhoneTest {
+    func testAppleHealth() throws {
+        continueAfterFailure = true
+        let env = ProcessInfo.processInfo.environment
+        api = env["IRON_API"] ?? api
+        let app = XCUIApplication()
+        app.launchEnvironment["IRON_API"] = api
+        app.launchEnvironment["IRON_TEST_SCRIPT"] = env["IRON_TEST_SCRIPT"] ?? ""
+        app.launch()
+
+        var last = 0, since = Date()
+        while Date().timeIntervalSince(since) < 300 {
+            Thread.sleep(forTimeInterval: 0.3)
+            guard let data = get("/__test/stop").data(using: .utf8),
+                  let stop = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+                  let number = stop["n"] as? Int, let name = stop["name"] as? String else { continue }
+            if number != last { last = number; since = Date() }
+            guard stop["state"] as? String == "finger" else { continue }
+            if name == "done" { return }
+            _ = get("/__test/stop?n=\(number)&state=go")
+            if name.hasPrefix("health-") {
+                if name == "health-no" {
+                    XCTAssertNotNil(find(app, ["UIA.Health.AuthSheet.AllCategoryButton"], []), "Apple's page opens")
+                    picture("health-page")
+                    press(app, ["UIA.Health.DontAllow.Button", "UIA.Health.Cancel.Button"], ["Don’t Allow", "Don't Allow", "عدم السماح"])
+                } else {
+                    press(app, ["UIA.Health.AuthSheet.AllCategoryButton"], ["Turn On All"], gone: false)
+                    picture(name + "-page")
+                    press(app, ["UIA.Health.Allow.Button"], ["Allow"])
+                }
+            }
+            since = Date()
+        }
+        XCTFail("the app stopped answering after \(last) stops")
+    }
+
+    /// Apple shows its page from another process on some versions of iOS and inside the app on others.
+    private func find(_ app: XCUIApplication, _ ids: [String], _ labels: [String]) -> XCUIElement? {
+        let hosts = [XCUIApplication(bundleIdentifier: "com.apple.HealthPrivacyService"), app]
+        let wanted = NSPredicate(format: "identifier IN %@ OR label IN %@", ids, labels)
+        let end = Date().addingTimeInterval(120)
+        while Date() < end {
+            for host in hosts where host.state != .notRunning && host.state != .unknown {
+                let it = host.descendants(matching: .any).matching(wanted).firstMatch
+                if it.waitForExistence(timeout: 3) { return it }
+            }
+        }
+        print("Apple Health page:", hosts.filter { $0.state != .notRunning && $0.state != .unknown }.map(\.debugDescription).joined(separator: "\n").prefix(6000))
+        return nil
+    }
+
+    private func press(_ app: XCUIApplication, _ ids: [String], _ labels: [String], gone: Bool = true) {
+        guard let it = find(app, ids, labels) else { return XCTFail("\(labels.first ?? ids[0]) is on Apple's page") }
+        it.tap()
+        if !gone { return Thread.sleep(forTimeInterval: 1.5) }
+        for _ in 0..<5 where !it.waitForNonExistence(timeout: 6) { it.tap() }
+    }
+}
+
 /// What the tests share: the test server, pictures, and Apple's own dialogs.
 class IronPhoneTest: XCTestCase {
     var api = "http://localhost:8790"

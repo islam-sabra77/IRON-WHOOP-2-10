@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds IRON for the simulator and uses it on a simulated iPhone, the same way on GitHub and on Codemagic.
-# Usage: run-sim.sh build | use | widgets [PART]   (needs "npm install" at the root and "npm ci && npm run sync" in mobile first)
+# Usage: run-sim.sh build | use | widgets [PART] | health no|yes   (needs "npm install" at the root and "npm ci && npm run sync" in mobile first)
 set -o pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); cd "$ROOT/mobile/ios/App" || exit 1
 if [ "$1" = build ]; then
@@ -12,13 +12,24 @@ if [ "$1" = build ]; then
   grep -q "TEST BUILD SUCCEEDED" /tmp/build.log || { tail -60 /tmp/build.log; exit 1; }
   exit 0
 fi
-# "use" is IRON itself; "widgets" is the live timer and the widgets, outside IRON
-SCRIPT=sim.js; ONLY=-skip-testing:IronUITests/IronWidgetTests; LEAST=47
+# "use" is IRON itself; "widgets" is the live timer and the widgets, outside IRON; "health" is Apple Health, refused or allowed
+SCRIPT=sim.js; ONLY="-only-testing:IronUITests/IronUITests"; LEAST=47
 if [ "$1" = widgets ]; then SCRIPT=widgets.js; ONLY=-only-testing:IronUITests/IronWidgetTests; LEAST=3; fi
+if [ "$1" = health ]; then SCRIPT=health.js; ONLY=-only-testing:IronUITests/IronHealthTest; LEAST=5; [ "$2" = no ] || LEAST=19; fi
 export TEST_RUNNER_IRON_API=http://localhost:8790 TEST_RUNNER_IRON_TEST_SCRIPT="$ROOT/mobile/test/$SCRIPT" LEAST
 # "widgets timer", "widgets more" or "widgets widgets" is one part of it, so that several Macs can share the work
 if [ -n "$2" ]; then { echo "window.IRON_PART='$2';"; cat "$ROOT/mobile/test/$SCRIPT"; } > /tmp/part.js; export TEST_RUNNER_IRON_TEST_SCRIPT=/tmp/part.js; fi
 SIM=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const l=Object.keys(d).filter(k=>/iOS/.test(k)).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).flatMap(k=>d[k]).filter(x=>/^iPhone \d+$/.test(x.name));console.log(l.at(-1).udid)')
+# iOS asks about Health once per phone, so each health run gets a new simulated iPhone, thrown away at the end. The refusal is in Arabic
+if [ "$1" = health ]; then
+  read -r KIND SYSTEM < <(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;for(const k in d)for(const x of d[k])if(x.udid===process.argv[1])console.log(x.deviceTypeIdentifier,k)' "$SIM")
+  SIM=$(xcrun simctl create "IRON health" "$KIND" "$SYSTEM"); trap 'xcrun simctl delete "$SIM" || true' EXIT
+  xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b > /dev/null
+  if [ "$2" = no ]; then
+    xcrun simctl spawn "$SIM" defaults write "Apple Global Domain" AppleLanguages -array ar; xcrun simctl spawn "$SIM" defaults write "Apple Global Domain" AppleLocale ar_SA
+    xcrun simctl shutdown "$SIM"
+  fi
+fi
 xcrun simctl boot "$SIM" || true; xcrun simctl bootstatus "$SIM" -b
 # A phone that just started is busy with itself. On a slow Mac iOS then gives up drawing widgets and live timers in time
 # ("Watchdog provision violated"), keeps the old view under a spinner and tries again only at the next change, or after ten minutes.
@@ -63,8 +74,10 @@ kill "$PICTURES" "$SERVER" || true; cat /tmp/pictures.log
 # small copies of the pictures go in the log too
 if [ -n "$GITHUB_ACTIONS" ]; then for f in /tmp/pictures/*.png; do
   n=$(basename "$f" .png)
+  [ -z "$2" ] || n="$1-$2-$n"
   sips -s format jpeg -s formatOptions 70 -Z 1500 "$f" --out /tmp/p.jpg > /dev/null 2>&1 && base64 -i /tmp/p.jpg | fold -w 4000 | sed "s/^/PIC $n /"
 done || true; fi
+[ "$1" = health ] && cp -R /tmp/pictures "/tmp/pictures-health-$2"
 node -e 'const r=JSON.parse(require("fs").readFileSync("/tmp/report.json"));const bad=r.filter(x=>!x.ok);console.log(r.length+" checks, "+bad.length+" failed");if(bad.length||r.length<+process.env.LEAST){console.log(JSON.stringify(bad,null,1));process.exit(1)}' || exit 1
 [ "$SCRIPT" != sim.js ] || [ "$SAVED" -ge 2 ] || { echo "Photos doesn't hold both pictures"; exit 1; }
 grep -q "TEST EXECUTE SUCCEEDED" /tmp/ui.log || { grep -m1 -A60 "stopped answering" /tmp/ui.log; tail -40 /tmp/ui.log; exit 1; }

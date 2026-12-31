@@ -56,8 +56,8 @@ workflows:
         submit_to_testflight: false
         submit_to_app_store: false
   widget-profiles:
-    # Once, after the app group and the widgets' app ID exist in Apple's portal (mobile/README.md). Changes nothing else.
-    name: "4. One-time: signing for the widgets"
+    # After a change at developer.apple.com to what IRON or its widgets may do (mobile/README.md). Makes new profiles and changes nothing else.
+    name: "4. One-time: signing for IRON and its widgets"
     <<: *iphone
     scripts:
       - name: Make App Store profiles for IRON and its widgets
@@ -78,6 +78,7 @@ workflows:
             INSIDE=$(security cms -D -i "$FILE")
             [[ "$INSIDE" == *group.com.trainiron.app* ]] || { echo "The app group isn't assigned to both IDs yet. Assign it at Apple, then run this again."; exit 1; }
             [[ "$INSIDE" == *com.trainiron.app.widgets* || "$INSIDE" == *time-sensitive* ]] || { echo "com.trainiron.app: turn on Time Sensitive Notifications, then run this again."; exit 1; }
+            [[ "$INSIDE" == *com.trainiron.app.widgets* || "$INSIDE" == *developer.healthkit* ]] || { echo "com.trainiron.app: turn on HealthKit, then run this again."; exit 1; }
           done
           echo "Ready. Fetch the two profiles that end in $STAMP under Code signing identities."
   full-test:

@@ -25,18 +25,18 @@ function renderHome(){
   const anim=!UI.hAnimDone;UI.hAnimDone=true;
   const name=(S.prof&&S.prof.ans&&S.prof.ans.name)||'',hr=new Date().getHours();
   const HLIVE=(typeof recLive==='function'?recLive():S.whoop.connected)||!!((S.wdata||{})[t]&&S.wdata[t].src==='checkin');
-  const ld=latestDay(),x=(HLIVE?W(ld):null)||{},wd=HLIVE?whoopDay(ld):null,lvl=readyOf(t)||(wd&&wd.lvl)||'';
-  const L=H_LVL[lvl];
+  const ld=hkLive()?t:latestDay(),x=(HLIVE?W(ld):null)||{},wd=HLIVE?whoopDay(ld):null,lvl=readyOf(t)||(wd&&wd.lvl)||'';
+  const L=H_LVL[lvl],hl=hkLive()?hkLearn(t):null,setBy=S.ready[t]?LA('Set by you','حددته بنفسك'):LA('From Apple Health on your iPhone','من تطبيق صحتي على iPhone');
   // header
   let h=`<section class="hg-hero ${homeOn('recovery')?'':'slim'}" aria-label="Readiness"><p class="hg-date">${nice(t)}</p><h2 class="hg-hi disp">${hr<12?'Good morning':hr<18?'Good afternoon':'Good evening'}${name?', '+esc(name):''}</h2>`;
   if(!homeOn('recovery')){/* switched off in Settings, Home page */}
   else if(HLIVE&&x.rec!=null){
     h+=`<button class="hg-ready" data-a="hwhy" aria-expanded="${!!UI.hwhy}">${hGauge(x.rec,recCol(x.rec),anim)}<span class="hg-rtx"><b>${H_REC[recBand(x.rec)]}</b><span>${L?L[1]:''}</span></span><span class="chev ${UI.hwhy?'up':''}" aria-hidden="true">${CHEV}</span></button>`;
     if(UI.hwhy){const sl=x.sleep,hrvT=wd&&wd.hrvD!=null?(wd.hrvD>=0?'+':'')+Math.round(wd.hrvD*100)+'% vs avg':'30-day avg pending',rhrT=wd&&wd.rhrD!=null?(wd.rhrD>0?'+':'')+Math.round(wd.rhrD)+' vs avg':'';
-      h+=`<div class="hg-why"><div><b>${sl?hm(sl.dur):'–'}</b><span>Sleep${sl&&sl.perf!=null?', '+Math.round(sl.perf)+'% of need':''}</span></div><div><b>${x.hrv!=null?Math.round(x.hrv)+' ms':'–'}</b><span>HRV, ${hrvT}</span></div><div><b>${x.rhr!=null?Math.round(x.rhr)+' bpm':'–'}</b><span>Resting HR${rhrT?', '+rhrT:''}</span></div></div>
+      h+=`<div class="hg-why"><div><b>${sl?hm(sl.dur):'–'}</b><span>Sleep${sl&&sl.perf!=null?', '+Math.round(sl.perf)+'% of need':''}</span></div><div><b>${x.hrv!=null?Math.round(x.hrv)+' ms':'–'}</b><span>HRV, ${hrvT}</span></div><div><b>${x.rhr!=null?Math.round(x.rhr)+' bpm':'–'}</b><span>${hkLive()?LA('HR asleep','نبض النوم'):'Resting HR'}${rhrT?', '+rhrT:''}</span></div></div>
       ${wd&&wd.why?`<p class="hg-note">${esc(wd.why.join(' · '))}${ld!==t?' · from '+short(ld):''}</p>`:''}${(()=>{const cn=hCoachNote(t);return cn&&!(L&&cn===L[1])?`<p class="hg-coach">${IC.bolt||''}<span>${esc(cn)}</span></p>`:''})()}<button class="hg-link" data-a="hgo" data-v="whoop">Open Body ›</button>`}
-  }else if(HLIVE){h+=`<button class="hg-ready" data-a="rcopen">${hGauge(null,'#8E97BF',false)}<span class="hg-rtx"><b>${L?L[1]:'No recovery yet'}</b><span>${L?LA('Set by you','حددته بنفسك'):LA('Do a quick check instead','أجرِ فحصًا سريعًا بدلًا منه')}</span></span><span class="lhgo">›</span></button>`}
-  else h+=`<div class="hg-cta2"><button class="hg-ready" data-a="rcopen"><span class="hg-rtx"><b>${L?L[1]:'How do you feel today?'}</b><span>${L?LA('Set by you','حددته بنفسك'):LA('20-second check-in','تسجيل صباحي في 20 ثانية')}</span></span><span class="lhgo">›</span></button><button class="hg-link" data-a="recsrc">${LA('Connect WHOOP or Oura','اربط WHOOP أو Oura')} ›</button></div>`;
+  }else if(HLIVE){h+=`<button class="hg-ready" data-a="rcopen">${hGauge(null,'#8E97BF',false)}<span class="hg-rtx"><b>${L?L[1]:hl?hl[0]:'No recovery yet'}</b><span>${L?setBy:hl?hl[1]:LA('Do a quick check instead','أجرِ فحصًا سريعًا بدلًا منه')}</span></span><span class="lhgo">›</span></button>`}
+  else h+=`<div class="hg-cta2"><button class="hg-ready" data-a="rcopen"><span class="hg-rtx"><b>${L?L[1]:'How do you feel today?'}</b><span>${L?setBy:LA('20-second check-in','تسجيل صباحي في 20 ثانية')}</span></span><span class="lhgo">›</span></button><button class="hg-link" data-a="recsrc">${NATIVE?LA('Connect Apple Health, WHOOP or Oura','اربط تطبيق صحتي أو WHOOP أو Oura'):LA('Connect WHOOP or Oura','اربط WHOOP أو Oura')} ›</button></div>`;
   h+=`</section>`;
   if(typeof missedCard==='function')h+=missedCard();
   if(typeof cmCard==='function')h+=cmCard();

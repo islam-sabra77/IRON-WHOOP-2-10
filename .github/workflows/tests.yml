@@ -2,7 +2,7 @@ name: Tests
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, claude/apple-health] # the last one only until this branch is joined
 jobs:
   test:
     runs-on: ubuntu-latest

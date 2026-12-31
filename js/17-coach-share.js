@@ -1,12 +1,13 @@
 "use strict";
 /* ---------- COACH LINK: a read-only, encrypted summary you can send to a coach ---------- */
-function coachSnapshot(){
+/* sh: what a coach in the app may see. The link has no switches, so it never carries anything from Apple Health */
+function coachSnapshot(sh){sh=sh||{whoop:1};
   HISTCACHE=null;const t=todayS(),from=addD(t,-41),H=hist(),sessions=[];
   Object.keys(S.logs).filter(d=>d>=from&&d<=t).sort().reverse().forEach(d=>{const l=S.logs[d],k=tplOf(d),ex=[];
     Object.keys(l).forEach(s=>{if(s[0]==='_'||!l[s]||!l[s].ex||!E[l[s].ex])return;const sets=(l[s].sets||[]).filter(q=>q.d).map(q=>[q.w===''?null:+q.w,q.r===''?null:+q.r,q.e||null]);if(sets.length)ex.push({n:E[l[s].ex].n,sets,t:!!E[l[s].ex].t})});
-    if(ex.length)sessions.push({d,title:k&&T[k]?T[k].n:'Workout',rdy:readyOf(d)||'',ex})});
+    if(ex.length)sessions.push({d,title:k&&T[k]?T[k].n:'Workout',rdy:hkLed(d)&&!sh.health?'':readyOf(d)||'',ex})});
   const lifts=Object.keys(H).filter(x=>E[x]&&!E[x].bw&&!E[x].t).sort((a,b)=>H[b].length-H[a].length).slice(0,8).map(x=>({n:E[x].n,pts:H[x].slice(-16).map(q=>[q.d,Math.round(Math.max(...q.sets.map(s=>e1rm(+s.w,+s.r))))])}));
-  const rec=[],wt=[];for(let i=27;i>=0;i--){const d=addD(t,-i),w=W(d);if(w&&w.rec!=null)rec.push([d,Math.round(w.rec),w.hrv!=null?Math.round(w.hrv):null,w.sleep!=null?+(+w.sleep).toFixed(1):null])}
+  const rec=[],wt=[];for(let i=27;i>=0;i--){const d=addD(t,-i),w=recShared(d,sh);if(w&&w.rec!=null)rec.push([d,Math.round(w.rec),w.hrv!=null?Math.round(w.hrv):null,w.sleep!=null?+(+w.sleep).toFixed(1):null])}
   for(let i=89;i>=0;i--){const d=addD(t,-i),v=mval('weight',d);if(v!=null)wt.push([d,+(+v).toFixed(1)])}
   const A=analyze(),inj=[...injOn(t)].map(j=>({j:INJ[j],note:(injList().find(x=>x.j===j&&!x.to)||{}).note||''}));
   return{v:1,name:(S.prof&&S.prof.ans&&S.prof.ans.name)||'',made:Date.now(),plan:{start:S.start,end:S.end,week:inPlan(t)?weekNo(t):null,weeks:totalWeeks(),phase:inPlan(t)?phaseOf(t).name||'':''},adh:A.adh,sessions,lifts,rec,wt,inj,units:imperial()?'lb':'kg'}}

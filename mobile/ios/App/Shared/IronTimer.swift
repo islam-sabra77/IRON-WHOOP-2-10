@@ -180,9 +180,25 @@ enum IronStore {
         set { write("scene", newValue) }
     }
 
+    /// The widgets' own copy can hold a recovery from Apple Health, so it is a file that no iPhone or iCloud backup copies.
     static var board: IronBoard? {
-        get { read("board", IronBoard.self) }
-        set { write("board", newValue) }
+        get { boardFile.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(IronBoard.self, from: $0) } }
+        set {
+            box.removeObject(forKey: "board") // where it was kept before
+            guard var file = boardFile else { return }
+            guard let newValue, let data = try? JSONEncoder().encode(newValue) else {
+                try? FileManager.default.removeItem(at: file)
+                return
+            }
+            try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? file.setResourceValues(values)
+        }
+    }
+
+    private static var boardFile: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?.appendingPathComponent("board.json")
     }
 
     /// Counts the buttons pressed outside IRON's screens. IRON sends back the number it last saw, see IronLive.set.
@@ -215,6 +231,7 @@ enum IronStore {
     }
 
     static func clear() {
-        for key in ["timer", "scene", "board", "stopped", "live", "alerts", "bell"] { box.removeObject(forKey: key) }
+        board = nil
+        for key in ["timer", "scene", "stopped", "live", "alerts", "bell"] { box.removeObject(forKey: key) }
     }
 }

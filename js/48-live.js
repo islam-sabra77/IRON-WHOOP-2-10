@@ -96,7 +96,7 @@ function wdDay(d, t0) {
   return out;
 }
 function wdRecovery(t) {
-  const live = (typeof recLive === 'function' ? recLive() : S.whoop.connected) || !!((S.wdata || {})[t] && S.wdata[t].src === 'checkin'), x = live && (S.wdata || {})[t];
+  const live = (typeof recLive === 'function' ? recLive() : S.whoop.connected) || !!((S.wdata || {})[t] && S.wdata[t].src === 'checkin'), x = live && recDay(t);
   if (!x || x.rec == null) return null;
   const l = { g: LA('Full session', 'جلسة كاملة'), y: LA('Lighter session', 'جلسة أخف'), r: LA('Recovery only', 'تعافٍ فقط') }[readyOf(t) || recBand(x.rec)];
   return { d: t, v: Math.round(x.rec), c: recCol(x.rec), l };

@@ -3,7 +3,7 @@
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 const [sim, dir, api = 'http://localhost:8790'] = process.argv.slice(2);
-const FINGER = ['ask-alerts', 'alert-arrives', 'sign-in-sheet', 'share', 'photos-no', 'photos-yes', 'coach-link', 'coach-link-closed', 'done'];
+const FINGER = ['ask-alerts', 'alert-arrives', 'sign-in-sheet', 'share', 'photos-no', 'photos-yes', 'coach-link', 'coach-link-closed', 'health-no', 'health-allow', 'health-seed', 'done'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const get = async (path) => { const r = await fetch(api + path); return r.text(); };
 // a picture that can't be taken is only missed, it never stops the run

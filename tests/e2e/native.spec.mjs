@@ -14,6 +14,10 @@ async function phone(page) {
       liveSet: async (o) => { window.__live = { ...o, timer: o.timer ? JSON.parse(o.timer) : null, scene: JSON.parse(o.scene) }; return { shown: 1, allowed: true, alarm: true }; }, liveTake: async () => { const r = window.__take || {}; window.__take = null; return r; },
       alarmAsk: async () => ({ state: window.__alarm || 'denied' }),
       widgetsSet: async (o) => { window.__board = JSON.parse(o.board); return {}; },
+      // Apple Health: window.__nights is what the watch recorded, [start, end, HRV, heart rate] for each night
+      healthStatus: async () => ({ available: true, ask: !window.__asked }), healthAsk: async () => { window.__asked = true; return {}; },
+      healthSleep: async () => ({ sleep: (window.__nights || []).map((n) => [n[0], n[1], 1]) }), healthHeart: async (o) => ({ nights: o.windows.map((w) => { const n = window.__nights.find((x) => x[0] === w[0]); return { hrv: n[2] ? [n[2]] : [], hr: n[3] || 0 }; }) }),
+      healthKeep: async (o) => { window.__kept = o.text; return {}; }, healthKept: async () => ({ text: window.__kept || '{}' }), healthForget: async () => { window.__kept = null; return {}; },
     };
     window.__groups = groups; window.__web = window.fetch.bind(window); window.IRON_API = location.origin;
     window.Capacitor = { isNativePlatform: () => true, nativePromise: (p, m, o) => { calls.push([m, o]); return answers[m] ? answers[m](o) : Promise.resolve({}); } };
@@ -216,5 +220,52 @@ test('every alert says something worth reading, in English and Arabic', async ({
   }
   for (const k of ['work', 'bed', 'supp', 'Rest']) expect(new Set(all.en.filter((x) => x[0] === k).map((x) => x[1])).size, k).toBeGreaterThanOrEqual(4);
   console.log(JSON.stringify([...new Map(all.en.concat(all.ar).map((x) => [x[1] + x[2].slice(0, 12), x])).values()].slice(0, 90)));
+  noErrors(page);
+});
+
+// Apple Health as the recovery source. The scoring has its own unit tests; the real thing runs in mobile/test/health.js.
+const watch = (page, n, last) => page.evaluate(async ([n, last]) => { const wake = pd(todayS()).getTime() + 6 * 36e5, H = [50, 55, 46, 53, 44, 52, 49], R = [55, 54, 56, 53, 57, 55, 56];
+  window.__nights = Array.from({ length: n }, (_, i) => [wake - (n - i) * 864e5 - 27e6, wake - (n - i) * 864e5, H[i % 7], R[i % 7]]); if (last) __nights.push([wake - last[2] * 36e5, wake, last[0], last[1]]);
+  HK_N = {}; HK_D = {}; S.hlv = {}; delete S.ready[todayS()]; await hkSync(true); }, [n, last]);
+test('Apple Health sets the day’s session, and what it measured stays on the phone', async ({ page }) => {
+  await phone(page); await openApp(page); const d = await liftingDay(page);
+  await page.evaluate((d) => { S.moves[todayS()] = tplOf(d); UI.tab = 'home'; save(); rerender(); }, d);
+  await expect(page.locator('.hg-link')).toContainText('Connect Apple Health, WHOOP or Oura'); await page.click('.hg-link');
+  await expect(page.locator('#set-rec')).toContainText('Apple Health'); expect(await page.evaluate(() => __calls.some(([m]) => m === 'healthAsk'))).toBe(false); // only a tap on Connect asks
+  await page.click('[data-a="hkon"]');
+  await expect(page.locator('#set-rec')).toContainText('Nothing found yet'); await expect(page.locator('#set-rec')).toContainText('If access is off'); await expect(page.locator('#set-rec')).toContainText('not Apple’s or WHOOP’s score');
+  await page.evaluate(() => closeSheet());
+  // three nights: learning. Tapping it opens the check-in
+  await watch(page, 2, [50, 55, 7.5]); await expect(page.locator('.hg-ready')).toContainText('3 of 7 nights'); expect(await page.evaluate(() => readyOf(todayS()))).toBe('');
+  await page.click('.hg-ready'); await expect(page.locator('#panel')).toContainText('Morning check-in'); await page.click('[data-a="mcsave"]'); await expect(page.locator('.hg-ready')).toContainText('%'); expect(await page.evaluate(() => W(todayS()).src)).toBe('checkin');
+  await page.evaluate(() => { delete S.wdata[todayS()]; S.rcheck = {}; });
+  // a month of nights, then a worse one
+  await watch(page, 34, [42, 58, 6.25]); const x = await page.evaluate(() => ({ r: HK_D[todayS()], l: S.hlv[todayS()], why: dayWhy(todayS())[0], s: JSON.stringify(S), ai: JSON.stringify([askContext(), airWeek(sunOf(todayS()))]), link: JSON.stringify(coachSnapshot()), board: __board }));
+  expect(x.l).toBe('y'); expect(x.why.why).toMatch(/^IRON recovery \d+%, HRV \d+% below your normal/); await expect(page.locator('.hg-ready')).toContainText('Yellow recovery');
+  expect(x.s).not.toMatch(/"src":"apple"|"hrvD"/); expect(x.ai).not.toMatch(/IRON recovery|Lighter session today|"level":"[gyr]"/); expect(x.link).toContain('"rec":[]');
+  await page.evaluate(() => { UI.date = todayS(); UI.tab = 'train'; rerender(); }); await expect(page.locator('.rdy .wstats')).toContainText('HR asleep'); await expect(page.locator('.rbtn.on')).toContainText('Lighter');
+  await page.click('.rbtn[data-v="g"]'); await expect(page.locator('.rdy .wwhy')).toContainText('You chose a full session.'); await page.click('[data-a="useWhoop"]'); await expect(page.locator('.rbtn.on')).toContainText('Lighter');
+  await page.evaluate(() => { UI.tab = 'whoop'; rerender(); }); await expect(page.locator('#view')).toContainText('Heart rate asleep'); await expect(page.locator('#view')).not.toContainText('WHOOP'); await expect(page.locator('#view')).not.toContainText('Strain');
+  // a started workout keeps its level, whatever arrives later
+  expect(await page.evaluate(() => { const t = todayS(); S.logs[t] = { _t0: 1 }; HK_N[t].hrv = 20; hkBuild(); hkLetters(); const r = [HK_D[t].lvl, S.hlv[t]].join(); delete S.logs[t]; return r; })).toBe('r,y');
+  // a coach sees it only with its own switch
+  const sent = await page.evaluate(() => { S.coachLink = { id: 'x', key: 'y', share: { train: 1, whoop: 1 }, span: { k: 'all' }, tok: 't' }; const n = () => [cmClientData().snap.rec.length, chBuild(S.coachLink).rec.length].join(); const off = n(); S.coachLink.share.health = 1; return [off, n(), cmShareList().length - CM_SHARE.length]; });
+  expect(sent[0]).toBe('0,0'); expect(sent[1]).not.toMatch(/^0|,0/); expect(sent[2]).toBe(1); await page.evaluate(() => { delete S.coachLink; save(); });
+  // WHOOP comes first
+  expect(await page.evaluate(() => { S.whoop.connected = true; const r = [hkOn(), recName()].join(); settingsSheet('recovery'); return r; })).toBe('false,WHOOP'); await expect(page.locator('#set-rec')).toContainText('WHOOP comes first');
+  await page.evaluate(() => { S.whoop.connected = false; settingsSheet('recovery'); }); await page.click('[data-a="hkoff"]'); await expect(page.locator('#set-rec')).toContainText('Not connected');
+  expect(await page.evaluate(() => [window.__kept, Object.keys(HK_D).length, readyOf(todayS()), localStorage.getItem('iron-health')].join('|'))).toBe('|0||{}');
+  noErrors(page);
+});
+test('Apple Health in Arabic', async ({ page }) => {
+  await phone(page); await openApp(page); await page.evaluate(() => { S.prefs.lang = 'ar'; applyDisplay(); save(); window.__asked = true; HK = { on: true, from: todayS() }; HK_HAS = true; UI.tab = 'home'; });
+  await watch(page, 34, [42, 58, 6.25]); await expect(page.locator('.hg-ready')).toContainText('تعافٍ أصفر'); await page.click('.hg-ready'); await expect(page.locator('.hg-note').first()).toContainText('تقلب نبض القلب أقل بنسبة');
+  await page.evaluate(() => settingsSheet('recovery')); await expect(page.locator('#set-rec')).toContainText('الليلة الماضية 6 س 15 د');
+  noErrors(page);
+});
+test('the website shows the session Apple Health led to on the phone, and AI doesn’t hear of it', async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => { S.hlv = { [todayS()]: 'y' }; UI.tab = 'home'; save(); rerender(); }); await expect(page.locator('.hg-ready')).toContainText('From Apple Health on your iPhone');
+  expect(await page.evaluate(() => [readyOf(todayS()), askContext().today.level, recName()].join())).toBe('y,,Check-in');
   noErrors(page);
 });
