@@ -180,8 +180,11 @@ final class IronWidgetTests: IronPhoneTest {
     /// Taps in the middle of a button once the phone shows it.
     private func tap(_ label: String, _ seconds: TimeInterval) -> Bool {
         let end = Date().addingTimeInterval(seconds)
+        var before = CGRect.null
         repeat {
-            if let button = try? springboard.buttons[label].firstMatch.snapshot(), button.frame.width > 1 {
+            let button = try? springboard.buttons[label].firstMatch.snapshot()
+            defer { before = button?.frame ?? .null }
+            if let button, button.frame.width > 1, button.frame == before { // it stands still
                 springboard.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: button.frame.midX, dy: button.frame.midY)).tap()
                 return true
             }

@@ -38,7 +38,7 @@
         await sleep(500); await pause('live-set'); await back();
 
         /* skipped from the island */
-        await rest(600); await pause('live-skip'); await back(); await ok('Skip in the Dynamic Island ends the rest in IRON', !TM, sec());
+        await rest(600); await pause('live-skip'); await back(); await ok('Skip in the Dynamic Island ends the rest in IRON', await until(() => !TM), sec());
       }
       if (part('more')) {
         /* where the sound is chosen */

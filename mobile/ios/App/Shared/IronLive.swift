@@ -122,15 +122,21 @@ final class IronLive {
             let running = Activity<IronActivity>.activities.filter { $0.activityState == .active || $0.activityState == .stale }
             for extra in running.dropFirst() { await extra.end(nil, dismissalPolicy: .immediate) }
             if let activity = running.first {
-                await activity.update(content)
+                // iOS draws every update anew, so the same view is not sent twice
+                if activity.content.state != state || activity.content.staleDate != stale { await activity.update(content) }
             } else {
                 _ = try? Activity.request(attributes: IronActivity(), content: content)
             }
         } else {
             await endAll()
         }
-        WidgetCenter.shared.reloadTimelines(ofKind: "IronTimer")
+        let now = OnWidget(timer: IronStore.timer, scene: scene)
+        if now != onWidget { onWidget = now; WidgetCenter.shared.reloadTimelines(ofKind: "IronTimer") }
     }
+
+    /// What the timer widget last got.
+    private struct OnWidget: Equatable { var timer: IronTimer?, scene: IronScene }
+    private var onWidget: OnWidget?
 
     private func endAll() async {
         for activity in Activity<IronActivity>.activities { await activity.end(nil, dismissalPolicy: .immediate) }
