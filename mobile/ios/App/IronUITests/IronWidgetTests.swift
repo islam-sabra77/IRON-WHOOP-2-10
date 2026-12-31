@@ -121,9 +121,9 @@ final class IronWidgetTests: IronPhoneTest {
     // MARK: Widgets, added as a person adds them
 
     private func widgets() {
-        home()
+        desk()
         for (page, name) in [(5, "recovery"), (3, "today-small"), (2, "timer"), (4, "today")] { add(page, name) }
-        _ = tap("Done", 4); home(); picture("home-widgets")
+        _ = tap("Done", 4); desk(); picture("home-widgets")
         icons("Dark"); picture("home-widgets-dark"); icons("Default")
         press("1:30"); Thread.sleep(forTimeInterval: 2); picture("home-widgets-running")
     }
@@ -144,8 +144,11 @@ final class IronWidgetTests: IronPhoneTest {
             Thread.sleep(forTimeInterval: 1.5); picture("customize-\(look)")
             springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap(); Thread.sleep(forTimeInterval: 1)
         } else { note("no Customize: " + labels()); picture("no-customize") }
-        home(); home()
+        desk()
     }
+
+    /// The Home Screen's second page: room for widgets.
+    private func desk() { home(); home(); springboard.swipeLeft(velocity: .fast); Thread.sleep(forTimeInterval: 1.5) }
 
     private func add(_ page: Int, _ name: String) {
         edit()
@@ -158,10 +161,9 @@ final class IronWidgetTests: IronPhoneTest {
         guard row.exists else { note("no IRON in the list: " + labels()); picture("no-iron-in-list"); home(); return }
         row.tap(); Thread.sleep(forTimeInterval: 3)
         // one page per widget and size
-        let dots = springboard.pageIndicators.firstMatch
         for _ in 0..<12 {
-            let at = (dots.value as? String).flatMap { $0.split(separator: " ").compactMap { Int($0) }.first } ?? 0
-            if at == 0 { note("no page number: \(String(describing: dots.value))"); break }
+            let dots = springboard.pageIndicators.allElementsBoundByIndex.compactMap { try? $0.snapshot().value as? String } // the Home Screen behind it has its own
+            guard let at = dots.first(where: { $0.hasSuffix(" 5") }).flatMap({ $0.split(separator: " ").compactMap { Int($0) }.first }) else { note("page dots: \(dots)"); break }
             if at == page { break }
             if at < page { springboard.swipeLeft(velocity: .fast) } else { springboard.swipeRight(velocity: .fast) }
             Thread.sleep(forTimeInterval: 1.2)
