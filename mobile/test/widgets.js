@@ -12,7 +12,8 @@
   const back = () => until(() => !document.hidden && !TM_AWAY);
   const sec = () => TM && Math.round((TM.paused ? TM.left : (TM.end - Date.now()) / 1000));
   /* the alarm set while IRON was away. Apple's service can be slow on a borrowed Mac, so it may answer after IRON is back */
-  const isSet = () => until(async () => { const r = await nQuiet('alarmAsk'); return Math.abs(r.due - TM.end) < 1500 && !r.waiting && r; }, 40000).then((r) => r || nQuiet('alarmAsk'));
+  const alarmNow = () => Promise.race([nQuiet('alarmAsk'), sleep(15000).then(() => ({ due: 0, story: 'no answer in 15 s' }))]);
+  const isSet = () => until(async () => { const r = await alarmNow(); return Math.abs(r.due - TM.end) < 1500 && !r.waiting && r; }, 40000).then((r) => r || alarmNow());
   /* the first open set, done: IRON starts the rest after it */
   const oneSet = () => { const s = fxSteps(t).find((x) => x.t === 'set' && !x.done); UI.fx.sec = s.sec; UI.fx.k = null; drawFocus(); document.querySelector('#focus [data-a="fxdone"]').click(); return s; };
   try {

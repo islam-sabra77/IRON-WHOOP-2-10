@@ -38,7 +38,7 @@ enum IronBell: String {
         let allowed = AlarmManager.shared.authorizationState
         await MainActor.run { story += " allowed \(allowed)" }
         guard allowed == .authorized, date.timeIntervalSinceNow > 0.5 else { return false }
-        quiet(id: id)
+        await atDesk { try? $0.stop(id: id); try? $0.cancel(id: id) }
         let ar = IronStore.scene.ar
         let stop = AlarmButton(text: LocalizedStringResource(stringLiteral: ar ? "تم" : "Stop"), textColor: .white, systemImageName: "checkmark")
         let look = AlarmPresentation(alert: .init(title: LocalizedStringResource(stringLiteral: title), stopButton: stop))
@@ -63,16 +63,23 @@ enum IronBell: String {
     /// Takes the alarm back, also while it rings.
     static func quiet(id: UUID = rest) {
         guard #available(iOS 26.0, *) else { return }
-        try? AlarmManager.shared.stop(id: id)
-        try? AlarmManager.shared.cancel(id: id)
+        desk.async { try? AlarmManager.shared.stop(id: id); try? AlarmManager.shared.cancel(id: id) }
     }
 
-    /// Whether an alarm can be set at all. Without it Apple's alarm service, which keeps the screen waiting, is never asked.
+    /// Apple's alarm service can keep whoever asks it waiting, so IRON's screens never ask it themselves. One thing at a time, in order.
+    private static let desk = DispatchQueue(label: "com.trainiron.app.alarm")
+    @available(iOS 26.0, *)
+    @discardableResult
+    private static func atDesk<T: Sendable>(_ ask: @escaping @Sendable (AlarmManager) -> T) async -> T {
+        await withCheckedContinuation { done in desk.async { done.resume(returning: ask(AlarmManager.shared)) } }
+    }
+
+    /// Whether an alarm can be set at all. Without it Apple's alarm service is never asked.
     @MainActor static var mayWait: Bool { IronStore.bell == .alarm || due != nil }
 
-    static var waiting: Int {
+    static func waiting() async -> Int {
         guard #available(iOS 26.0, *) else { return 0 }
-        return (try? AlarmManager.shared.alarms.count) ?? 0
+        return await atDesk { (try? $0.alarms.count) ?? 0 }
     }
 }
 
