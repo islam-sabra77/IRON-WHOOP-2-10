@@ -4,8 +4,6 @@ on:
   pull_request:
     paths: ['mobile/**', 'js/48-live.js', '.github/workflows/widgets.yml']
   workflow_dispatch:
-  push:
-    branches: ['claude/iphone-round-3']
 permissions:
   contents: read
 concurrency:
