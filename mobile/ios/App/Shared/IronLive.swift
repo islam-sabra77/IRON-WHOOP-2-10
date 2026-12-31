@@ -166,10 +166,7 @@ final class IronLive {
         center.removeDeliveredNotifications(withIdentifiers: ids)
         if IronBell.mayWait { IronBell.quiet() }
         guard IronStore.alerts, let timer = IronStore.timer, !timer.paused, let last = timer.ends.last else { IronBell.story += " nothing to set"; return }
-        // one sound for the end: the alarm, or else the alert
-        var rings = IronStore.bell == .alarm && !onScreen ? await IronBell.ring(at: Date(timeIntervalSince1970: last), timer.phases.last?.t ?? "IRON") : false
-        if rings, onScreen { IronBell.quiet(); rings = false } // IRON came back meanwhile
-        for (n, at) in timer.ends.prefix(36).enumerated() where !(rings && at == last) {
+        for (n, at) in timer.ends.prefix(36).enumerated() {
             let phase = timer.phases[timer.i + n], content = UNMutableNotificationContent()
             content.title = phase.t
             content.body = phase.b
@@ -178,6 +175,12 @@ final class IronLive {
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(0.2, at - Date().timeIntervalSince1970), repeats: false)
             try? await center.add(UNNotificationRequest(identifier: ids[n], content: content, trigger: trigger))
         }
+        // one sound for the end. The alarm takes the place of the alert only once it is set: Apple's service can take
+        // many seconds on a busy phone, and until then the alert stays
+        guard IronStore.bell == .alarm, !onScreen, let title = timer.phases.last?.t else { return }
+        guard await IronBell.ring(at: Date(timeIntervalSince1970: last), title) else { return }
+        if onScreen { return IronBell.quiet() } // IRON came back meanwhile
+        if timer.ends.count <= ids.count { center.removePendingNotificationRequests(withIdentifiers: [ids[timer.ends.count - 1]]) }
     }
 }
 

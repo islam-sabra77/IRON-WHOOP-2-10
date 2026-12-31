@@ -11,6 +11,8 @@
   const step = +(localStorage.getItem(K) || 0), next = (n) => localStorage.setItem(K, n), t = todayS();
   const back = () => until(() => !document.hidden && !TM_AWAY);
   const sec = () => TM && Math.round((TM.paused ? TM.left : (TM.end - Date.now()) / 1000));
+  /* the alarm set while IRON was away. Apple's service can be slow on a borrowed Mac, so it may answer after IRON is back */
+  const isSet = () => until(async () => { const r = await nQuiet('alarmAsk'); return Math.abs(r.due - TM.end) < 1500 && !r.waiting && r; }, 40000).then((r) => r || nQuiet('alarmAsk'));
   /* the first open set, done: IRON starts the rest after it */
   const oneSet = () => { const s = fxSteps(t).find((x) => x.t === 'set' && !x.done); UI.fx.sec = s.sec; UI.fx.k = null; drawFocus(); document.querySelector('#focus [data-a="fxdone"]').click(); return s; };
   try {
@@ -50,7 +52,7 @@
         /* the alarm, many times over: Apple's service must take it each time */
         await pause('live-alarm-ask'); await nQuiet('alarmAsk'); prefs().bell = 'alarm';
         for (let n = 1; n <= 8; n++) {
-          await rest(600); await pause('live-alarm'); await back(); await sleep(800); const set = await nQuiet('alarmAsk');
+          await rest(600); await pause('live-alarm'); await back(); await sleep(800); const set = await isSet();
           await ok('the alarm is set, time ' + n, set && Math.abs(set.due - TM.end) < 1500, set && set.story); await ok('and off again, time ' + n, set && set.waiting === 0);
         }
         delete prefs().bell; await liveSend();
@@ -60,7 +62,7 @@
         await liveSend(); settingsSheet(); await sleep(400); document.querySelector('[data-a="setpage"][data-v="alerts"]').click(); await sleep(500); await ok('the sound can be chosen', document.querySelectorAll('#set-bell [data-a="bell"]').length === 3); await pause('sound'); closeSheet(); await sleep(400);
         /* the alarm that also rings in Silent mode (iOS 26). A simulated iPhone can set one, but its own screen stops the moment one rings: Apple's fault, only there */
         await pause('live-alarm-ask'); const al = await nQuiet('alarmAsk'); await ok('the phone allows alarms', al && al.state === 'granted', JSON.stringify(al));
-        prefs().bell = 'alarm'; await rest(600); await pause('live-alarm'); await back(); await sleep(800); const set = await nQuiet('alarmAsk');
+        prefs().bell = 'alarm'; await rest(600); await pause('live-alarm'); await back(); await sleep(800); const set = await isSet();
         await ok('outside IRON the phone sets the alarm for the end of the rest', set && Math.abs(set.due - TM.end) < 1500, JSON.stringify(set) + ' ' + TM.end); await ok('back in IRON the alarm is off', set && set.waiting === 0);
         delete prefs().bell; await liveSend();
 
