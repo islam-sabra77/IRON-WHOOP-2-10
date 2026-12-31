@@ -166,7 +166,7 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
         let live = call.getBool("live") ?? true, on = call.getBool("alerts") ?? false
         let bell = IronBell(rawValue: call.getString("bell") ?? "") ?? .iron
         Task { @MainActor in
-            await IronLive.shared.set(timer: timer, scene: scene, live: live, alerts: on, bell: bell)
+            await IronLive.shared.set(timer: timer, scene: scene, live: live, alerts: on, bell: bell, seen: call.getInt("seen"))
             call.resolve(["shown": IronLive.shared.shown, "end": IronLive.shared.end * 1000, "allowed": ActivityAuthorizationInfo().areActivitiesEnabled, "alarm": IronBell.canRing])
         }
     }
@@ -182,7 +182,7 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func liveTake(_ call: CAPPluginCall) {
         Task { @MainActor in
             let now = IronLive.shared.take()
-            var out: JSObject = [:]
+            var out: JSObject = ["presses": now.presses]
             if let data = now.timer.flatMap({ try? JSONEncoder().encode($0) }) { out["timer"] = String(decoding: data, as: UTF8.self) }
             if let data = now.stopped.flatMap({ try? JSONEncoder().encode($0) }) { out["stopped"] = String(decoding: data, as: UTF8.self) }
             call.resolve(out)

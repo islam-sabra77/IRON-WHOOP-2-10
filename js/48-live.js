@@ -5,7 +5,7 @@
    happened meanwhile. The widgets show what this file writes; nothing here goes online.
    The other side: mobile/ios/App/Shared (timer) and mobile/ios/App/IronWidgets (what it looks like). */
 const livePref = (k) => !(S.prefs && S.prefs[k] === false); // live: the live timer. wrec: recovery on widgets. Both on unless switched off
-let LV_T = null, LV_OFF = false, LV_ALARM = false;
+let LV_T = null, LV_OFF = false, LV_ALARM = false, LV_SEEN; // LV_SEEN: how many buttons were pressed outside IRON, as far as it knows
 
 /* the step that comes after a set (or the one that is open), for "Next: Barbell bench press, set 3 of 4" */
 function liveNext(d, k) {
@@ -40,7 +40,7 @@ function liveSoon() { if (!NATIVE) return; clearTimeout(LV_T); LV_T = setTimeout
 function liveSend() {
   LV_T = null; if (!NATIVE || TM_AWAY || PHONE_OFF) return Promise.resolve();
   const scene = liveScene(), timer = liveTimer();
-  return nQuiet('liveSet', { timer: timer ? JSON.stringify(timer) : '', scene: JSON.stringify(scene), live: livePref('live'), alerts: !!prefs().alerts && (N_ALERTS === 'granted' || bellOf() === 'alarm'), bell: bellOf() }).then((r) => { if (r) { LV_OFF = r.allowed === false; LV_ALARM = !!r.alarm; } });
+  return nQuiet('liveSet', { timer: timer ? JSON.stringify(timer) : '', scene: JSON.stringify(scene), live: livePref('live'), alerts: !!prefs().alerts && (N_ALERTS === 'granted' || bellOf() === 'alarm'), bell: bellOf(), seen: LV_SEEN }).then((r) => { if (r) { LV_OFF = r.allowed === false; LV_ALARM = !!r.alarm; } });
 }
 /* the sound at the end of a rest, outside IRON: iron (an alert with IRON's own sound), alarm (rings in Silent mode too, iOS 26), off */
 const bellOf = () => (['alarm', 'off'].includes(prefs().bell) ? prefs().bell : 'iron');
@@ -63,6 +63,7 @@ function liveRestore(t) {
 }
 async function liveTake() {
   const r = await nQuiet('liveTake'), read = (x) => { try { return JSON.parse(x); } catch (e) { return null; } };
+  if (r) LV_SEEN = r.presses;
   const stop = r && read(r.stopped), t = r && read(r.timer), long = 12 * 3600;
   if (stop) {
     if (!TM && stop.raw) liveRestore({ id: stop.id, raw: stop.raw, phases: [] });

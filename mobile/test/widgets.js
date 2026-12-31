@@ -59,6 +59,10 @@
         const quick = await Promise.all([...Array(14)].map((_, i) => { TM.end = Date.now() + (300 + i * 20) * 1000; return nCall('liveSet', { timer: JSON.stringify(liveTimer()), scene: JSON.stringify(liveScene()), live: true, alerts: true, bell: 'iron' }); }));
         await ok('after many quick changes the phone shows the last timer', Math.abs(quick.at(-1).end - TM.end) < 1500, quick.map((q) => Math.round((q.end - TM.end) / 1000)).join(' '));
 
+        /* IRON sends an older timer because it hasn't heard of a button yet: the button counts */
+        const late = await nCall('liveSet', { timer: JSON.stringify({ ...liveTimer(), end: Date.now() / 1000 + 50 }), scene: JSON.stringify(liveScene()), live: true, alerts: true, bell: 'iron', seen: -1 });
+        await ok('a button pressed in the same moment is not overwritten', Math.abs(late.end - TM.end) < 1500, Math.round((late.end - TM.end) / 1000));
+
         /* intervals: many phases, one bar */
         startTimer('Cardio', [{ l: 'Warm-up', s: 30, c: COLORS.long }, ...[1, 2, 3, 4].flatMap((n) => [{ l: `Hard ${n}/4`, s: 60, c: COLORS.cardio }, { l: `Easy ${n}/4`, s: 90, c: COLORS.long }])]);
         await sleep(600); await pause('live-intervals'); await back(); await ok('intervals went on by themselves', TM && TM.i >= 1, TM && TM.i + ', ' + sec()); TM = null; timerChanged(); await sleep(400);
@@ -81,7 +85,7 @@
       }
       await pause('done'); return;
     }
-    await until(() => !TM_AWAY); await sleep(500);
+    await until(() => !TM_AWAY); await until(() => TM && TM.adj === 15, 45000);
     await ok('a timer survives closing IRON, with the +15 from the island', TM && TM.adj === 15 && !!TM.done && TM.re[0] === 'cardio', TM && JSON.stringify({ adj: TM.adj, re: TM.re, left: sec() }));
     await ok('a tap on the live timer opens the workout', UI.tab === 'train', UI.tab);
     await ok('no errors in the app', errList().length === 0, JSON.stringify(errList().map((e) => e.msg)));

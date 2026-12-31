@@ -53,6 +53,8 @@ kill "$MEMORY" || true; echo "memory of the widgets' process:"; tail -60 /tmp/me
 echo "what iOS says about drawing them:"
 xcrun simctl spawn "$SIM" log show --last 40m --style compact --predicate '(process == "chronod" OR process == "liveactivitiesd") AND (eventMessage CONTAINS[c] "fail" OR eventMessage CONTAINS[c] "error" OR eventMessage CONTAINS[c] "budget" OR eventMessage CONTAINS[c] "timed out") AND eventMessage CONTAINS "trainiron"' 2>/dev/null | tail -60 | cut -c1-500 || true
 xcrun simctl spawn "$SIM" log show --last 40m --style compact --predicate 'process == "IronWidgets" AND (messageType == error OR messageType == fault)' 2>/dev/null | tail -40 | cut -c1-400 || true
+echo "IRON's own steps after a button:"
+xcrun simctl spawn "$SIM" log show --info --last 40m --style compact --predicate 'subsystem == "com.trainiron.app"' 2>/dev/null | tail -40 | cut -c1-160 || true
 xcrun simctl spawn "$SIM" log show --last 20m --style compact --predicate 'process == "SpringBoard" AND eventMessage CONTAINS "unrecognized selector"' 2>/dev/null | tail -3 | cut -c1-600 || true
 curl -s http://localhost:8790/__test/report > /tmp/report.json
 kill "$PICTURES" "$SERVER" || true; cat /tmp/pictures.log

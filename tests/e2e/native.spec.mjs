@@ -49,9 +49,10 @@ test('the live timer says what comes next, and IRON takes over what its buttons 
   expect(live.timer.rest).toBe(true); expect(live.scene.detail).toMatch(/^Set \d of \d · /); expect(live.scene.lead).toBe('Next'); expect(live.timer.phases[0].t).toBeTruthy(); expect(live.live).toBe(true);
   // +15 and pause were tapped in the Dynamic Island while another app was open
   await away(page, true);
-  await page.evaluate(() => { const t = structuredClone(__live.timer); t.adj = 15; t.paused = true; t.left = 42; window.__take = { timer: JSON.stringify(t) }; });
+  await page.evaluate(() => { const t = structuredClone(__live.timer); t.adj = 15; t.paused = true; t.left = 42; window.__take = { timer: JSON.stringify(t), presses: 3 }; });
   await away(page, false);
   await expect.poll(() => page.evaluate(() => TM && [TM.paused, TM.left, TM.adj].join())).toBe('true,42,15');
+  await expect.poll(() => page.evaluate(() => __live.seen)).toBe(3); // so the phone knows that IRON has heard of those buttons
   // Skip was tapped there
   await away(page, true);
   await page.evaluate(() => { window.__take = { stopped: JSON.stringify({ id: TM.id, ran: 20, raw: '' }) }; });

@@ -1,6 +1,7 @@
 import ActivityKit
 import AppIntents
 import UserNotifications
+import OSLog
 import WidgetKit
 
 /// Keeps the timer outside IRON's screens: the Live Activity (Dynamic Island and lock screen), the rest alerts
@@ -16,7 +17,9 @@ final class IronLive {
 
     // MARK: From IRON's screens
 
-    func set(timer: IronTimer?, scene: IronScene, live: Bool, alerts: Bool, bell: IronBell) async {
+    /// `seen`: the last button IRON knows of. If one was pressed since, that one counts, and IRON is told to look again.
+    func set(timer: IronTimer?, scene: IronScene, live: Bool, alerts: Bool, bell: IronBell, seen: Int?) async {
+        if let seen, seen != IronStore.presses { return tell() }
         IronStore.timer = timer
         IronStore.scene = scene
         IronStore.live = live
@@ -26,11 +29,11 @@ final class IronLive {
     }
 
     /// What IRON's screens take over when they are back: the timer as it is now, or how it was stopped.
-    func take() -> (timer: IronTimer?, stopped: IronStore.Stopped?) {
+    func take() -> (timer: IronTimer?, stopped: IronStore.Stopped?, presses: Int) {
         var timer = IronStore.timer
         timer?.advance()
         defer { IronStore.stopped = nil }
-        return (timer, IronStore.stopped)
+        return (timer, IronStore.stopped, IronStore.presses)
     }
 
     /// IRON leaves the screen: from here an alarm may take the place of the last alert. On screen IRON beeps itself.
@@ -71,10 +74,22 @@ final class IronLive {
             IronStore.timer = nil
         }
         if action != .stop { IronStore.timer = timer }
-        await show() // first what the eye waits for
-        await setAlerts()
-        NotificationCenter.default.post(name: Self.changed, object: nil)
+        await pressed()
     }
+
+    /// The timer is changed: IRON hears it at once, then what the eye waits for, then the alerts.
+    private func pressed() async {
+        IronStore.presses += 1
+        Self.log.info("button")
+        tell()
+        await show()
+        Self.log.info("view sent")
+        await setAlerts()
+        Self.log.info("alerts set")
+    }
+
+    private func tell() { NotificationCenter.default.post(name: Self.changed, object: nil) }
+    private static let log = Logger(subsystem: "com.trainiron.app", category: "live") // times only, nothing about the person
 
     /// A rest started from the widget, with IRON closed or in the background.
     func rest(_ seconds: Double) async {
@@ -84,9 +99,7 @@ final class IronLive {
         IronStore.stopped = nil
         IronStore.timer = IronTimer(id: "w" + UUID().uuidString, rest: true, phases: [phase], end: Date().timeIntervalSince1970 + seconds)
         IronStore.scene = IronScene(ar: ar)
-        await show() // first what the eye waits for
-        await setAlerts()
-        NotificationCenter.default.post(name: Self.changed, object: nil)
+        await pressed()
     }
 
     // MARK: What the phone shows

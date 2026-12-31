@@ -185,6 +185,12 @@ enum IronStore {
         set { write("board", newValue) }
     }
 
+    /// Counts the buttons pressed outside IRON's screens. IRON sends back the number it last saw, see IronLive.set.
+    static var presses: Int {
+        get { box.integer(forKey: "presses") }
+        set { box.set(newValue, forKey: "presses") }
+    }
+
     /// A timer stopped outside IRON, until IRON's screens have taken note of it.
     static var stopped: Stopped? {
         get { read("stopped", Stopped.self) }
