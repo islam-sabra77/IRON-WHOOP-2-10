@@ -12,7 +12,7 @@ async function whoop(page) {
     return r.fulfill({ json: { connected: true, workoutAccess: true, partial: false, body: q.get('body') === '0' ? null : { height: 1.8, weight: 80, maxhr: 190 }, workouts: [],
       records: at.map((t, i) => ({ cycle_id: i, sleep_id: 's' + i, created_at: t, state: 'SCORED', rec: 70, hrv: 60, rhr: 50 })),
       sleeps: at.map((t, i) => ({ id: 's' + i, start: t, end: t, perf: 90, inBed: 288e5, awake: 0 })).filter((x, i) => some(i)),
-      cycles: at.map((t, i) => ({ id: i, start: t, end: t, strain: 12, kj: 9000 })).filter((x, i) => some(i)) } });
+      cycles: at.map((t, i) => ({ id: i, start: t, end: t, strain: 12, kj: 9000, ahr: 70, mhr: 160 })).filter((x, i) => some(i)) } });
   });
   await page.evaluate(() => { S.whoop.key = 'k'.repeat(64); S.whoop.connected = false; S.whoop.pending = Date.now(); S.whoop.last = 0; save(); });
   return w;
@@ -54,6 +54,7 @@ test('WHOOP busy: IRON waits, tries again by itself and says nothing, unless Syn
   await openApp(page); const w = await whoop(page);
   await page.evaluate(() => { Math.random = () => 0; return whoopSync(false); });
   const busy = (sec) => ({ status: 429, json: { connected: true, error: 'busy', retryAfter: sec } });
+  await expect(page.locator('#toast')).toContainText('WHOOP connected'); // said once, at the first sync
   await page.evaluate(() => { window.said = []; const t = toast; window.toast = (m) => { said.push(m); t(m); }; });
   w.next = busy(5); await later(page);
   const n = w.asked.length; await later(page); expect(w.asked).toHaveLength(n); // opening IRON again doesn't ask in between
