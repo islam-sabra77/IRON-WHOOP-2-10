@@ -28,7 +28,7 @@ for try in 1 2 3; do
   rm -rf /tmp/iphone.xcresult; xcrun simctl uninstall "$SIM" com.trainiron.app || true
   xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$SIM" -derivedDataPath build "$ONLY" \
     -resultBundlePath /tmp/iphone.xcresult 2>&1 | tee /tmp/ui.log | grep -E "error:|Test Case|passed|failed" || true
-  grep -qE "failed to initialize for UI testing|Timed out while evaluating" /tmp/ui.log || break
+  grep -qE "failed to initialize for UI testing|Timed out while evaluating|Timed out while requesting screenshot" /tmp/ui.log || break
   [ "$try" = 3 ] && break
   echo "The Mac's test tool gave up (try $try)"; grep -v '^ok' /tmp/server.log || true; kill "$SERVER" "$PICTURES" || true; sleep 2
 done
