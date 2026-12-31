@@ -12,41 +12,42 @@ import WidgetKit
 public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "IronPlugin"
     public let jsName = "IronNative"
-    public let pluginMethods: [CAPPluginMethod] = IronPlugin.testMethods + [
-        CAPPluginMethod(name: "request", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "alertsStatus", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "alertsAsk", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "alertsSet", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "alertsClear", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "signIn", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "passkeyCreate", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "passkeyGet", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "awake", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "theme", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "share", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "photoSave", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "phoneSettings", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "scan", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "takeLink", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "liveSet", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "liveTake", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "alarmAsk", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "widgetsSet", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "healthStatus", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "healthAsk", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "healthSleep", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "healthHeart", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "healthKeep", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "healthKept", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "healthForget", returnType: CAPPluginReturnPromise)
-    ]
-    #if DEBUG
-    private static let testMethods = [CAPPluginMethod(name: "healthSeed", returnType: CAPPluginReturnPromise)]
-    #else
-    private static let testMethods: [CAPPluginMethod] = []
-    #endif
+    public let pluginMethods: [CAPPluginMethod] = {
+        var methods: [CAPPluginMethod] = [
+            CAPPluginMethod(name: "request", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "alertsStatus", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "alertsAsk", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "alertsSet", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "alertsClear", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "signIn", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "passkeyCreate", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "passkeyGet", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "awake", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "theme", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "share", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "photoSave", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "phoneSettings", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "scan", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "takeLink", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "liveSet", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "liveTake", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "alarmAsk", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "widgetsSet", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "healthStatus", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "healthAsk", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "healthSleep", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "healthHeart", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "healthKeep", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "healthKept", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "healthForget", returnType: CAPPluginReturnPromise)
+        ]
+        #if DEBUG
+        methods.append(CAPPluginMethod(name: "healthSeed", returnType: CAPPluginReturnPromise))
+        #endif
+        return methods
+    }()
 
     private let alerts = IronAlerts()
     private var session: ASWebAuthenticationSession?
