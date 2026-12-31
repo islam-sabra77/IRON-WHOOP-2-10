@@ -51,12 +51,18 @@ function ccMealItem(x, i) {
     ${op.length < 12 ? `<button class="cta ${op.length ? 'ghost' : ''}" data-a="ccfadd">${IC.plus}<span data-raw>${esc(LA('Add foods', 'أضف أطعمة'))}</span></button>` : ''}
     ${ccNoteIn('m.note', x.note, 160)}${ccTools(k)}`, !x.n || AR[x.n] == null);
 }
+/* grams for one meal: the protein foods and the rest are sized apart, so calories and protein both come close */
+function ccFitMeal(op, kcal, prot) {
+  const isP = ([n]) => ['protein', 'dairy'].includes(ccFd(n).grp), A = ccSum(op.filter(isP)), B = ccSum(op.filter((x) => !isP(x))), lim = (v) => Math.max(0.4, Math.min(2.6, v)), det = A.kcal * B.p - A.p * B.kcal; let x = kcal / (A.kcal + B.kcal || 1), y = x;
+  if (A.kcal && B.kcal && Math.abs(det) > 1) { x = lim((kcal * B.p - prot * B.kcal) / det); y = lim((kcal - x * A.kcal) / B.kcal); x = lim((kcal - y * B.kcal) / A.kcal); }
+  return op.map((f) => [f[0], Math.max(5, Math.round(f[1] * lim(isP(f) ? x : y) / 5) * 5)]);
+}
 /* IRON's own day for this person, sized to the targets: a start to edit */
 function ccFill(p) {
   const a = ccA(), t = p.nplan, T0 = t.train.kcal, R0 = t.rest.kcal, more = T0 - R0 > 80, noMeat = (a.diet || []).some((x) => ['veg', 'pesc'].includes(x)), no = srNorm(a.avoid || '').split(/[^\p{L}]+/u).filter((w) => w.length > 2).map((w) => w.replace(/s$/, ''));
   const want = more ? { b: R0 * 0.28, l: R0 * 0.38, d: R0 * 0.34, s: T0 - R0 } : { b: T0 * 0.25, l: T0 * 0.33, d: T0 * 0.3, s: T0 * 0.12 };
-  t.menu = ['b', 'l', 's', 'd'].map((m) => { const all = PLAN_T[m].map((op) => op.map(([n, g]) => [noMeat && PLAN_VEG[n] ? PLAN_VEG[n] : n, g])), ok = all.filter((op) => !op.some(([n]) => no.some((w) => srNorm(n).includes(w))));
-    return { m, n: '', t: CC_T0[m], on: m === 's' && more ? 'train' : '', note: '', o: (ok.length ? ok : all).slice(0, 2).map((op) => { const f = Math.max(0.4, Math.min(2.4, want[m] / (ccSum(op).kcal || 1))); return op.map(([n, g]) => [n, Math.max(5, Math.round(g * f / 5) * 5)]); }) }; });
+  t.menu = ['b', 'l', 's', 'd'].map((m) => { const on2 = !more, all = PLAN_T[m].map((op) => op.map(([n, g]) => [noMeat && PLAN_VEG[n] ? PLAN_VEG[n] : n, g])), ok = all.filter((op) => !op.some(([n]) => no.some((w) => srNorm(n).includes(w))));
+    return { m, n: '', t: CC_T0[m], on: m === 's' && more ? 'train' : '', note: '', o: (ok.length ? ok : all).slice(0, 2).map((op) => { return ccFitMeal(op, want[m], (on2 ? t.train.p : t.rest.p) * want[m] / (on2 ? T0 : R0)); }) }; });
 }
 /* ---------- picking foods ---------- */
 function ccFoodRows() {

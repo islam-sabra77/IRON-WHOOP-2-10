@@ -85,6 +85,7 @@ const CC_REC = {
   stretch: { n: ['Stretching', 'إطالة'], g: 'body', min: [5, 45, 15, 5], i: '<circle cx="17" cy="5" r="2"/><path d="M4 20l6-4 3-5 5 1 2 4M13 11L8 9 5 12M10 16l5 4"/>' },
   walk: { n: ['Easy walk', 'مشي خفيف'], g: 'easy', min: [10, 60, 25, 5], i: '<circle cx="13" cy="4.5" r="2"/><path d="M9 21l2.5-6-2-3 1-4.5L14 9l3 2M11.5 15l3 2 .5 4M10.5 7.5L7 10v3"/>' },
   swim: { n: ['Easy swim', 'سباحة خفيفة'], g: 'easy', min: [10, 45, 20, 5], i: '<path d="M2 19c1.7 0 1.7-1.2 3.3-1.2S7 19 8.7 19s1.7-1.2 3.3-1.2S13.7 19 15.3 19s1.7-1.2 3.4-1.2S20.3 19 22 19M6 14l5-4-3-3 5-2 5 8"/><circle cx="19" cy="9" r="1.8"/>' },
+  yoga: { n: ['Yoga', 'يوغا'], g: 'easy', min: [10, 60, 20, 5], i: '<circle cx="12" cy="5" r="2"/><path d="M12 9v5M12 10c-2 1-4 3-6 5M12 10c2 1 4 3 6 5M4 20c3 0 5-1 8-4 3 3 5 4 8 4M8 20h8"/>' },
   breath: { n: ['Breathing', 'تمارين تنفس'], g: 'easy', min: [3, 20, 5, 1], i: '<path d="M3 9h10a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2.5 2.5 0 1 1-2.5 2.5"/>' },
   nap: { n: ['Nap', 'قيلولة'], g: 'easy', min: [10, 30, 20, 5], i: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5zM15 4h5l-5 5h5"/>' },
 };
@@ -94,7 +95,7 @@ const ccRecN = (k) => LA(...ccRec(k).n), ccRecCol = (k) => CC_GRP[ccRec(k).g][2]
 const ccRisky = (k) => ['heat', 'cold', 'both'].includes(ccRec(k).g);
 const CC_WHEN = [['', ['Any time', 'أي وقت']], ['am', ['Morning', 'الصباح']], ['after', ['After training', 'بعد التمرين']], ['pm', ['Evening', 'المساء']]];
 const ccMin = (n) => LA(`${n} min`, `${n} د`);
-function ccRecTxt(x) { const k = ccRec(x.k); return [k.r ? LA(`${x.r} × ${x.min} min hot, 1 min cold`, `${x.r} × ${x.min} د ساخن، 1 د بارد`) : ccMin(x.min), k.c && x.c ? `${x.c} °C` : '', x.w ? LA(...CC_WHEN.find((q) => q[0] === x.w)[1]) : ''].filter(Boolean).join(' · '); }
+function ccRecTxt(x) { const k = ccRec(x.k); return [k.r ? LA(`${x.r} × ${x.min} min hot, 1 min cold`, `${x.r} × ${x.min} د ساخن، 1 د بارد`) : ccMin(x.min), k.c && x.c ? `${x.c} ${LA('°C', '°م')}` : '', x.w ? LA(...CC_WHEN.find((q) => q[0] === x.w)[1]) : ''].filter(Boolean).join(' · '); }
 const ccSafe = (k) => ({ heat: LA('Drink water, no alcohol. Leave if you feel unwell.', 'اشرب الماء وتجنب الكحول. اخرج إن شعرت بتوعك.'), cold: LA('Never alone. Get out if you feel dizzy or numb.', 'لا تكن وحدك. اخرج إن شعرت بدوخة أو خدر.'), both: LA('Never alone, no alcohol. Stop if you feel unwell.', 'لا تكن وحدك وتجنب الكحول. توقف إن شعرت بتوعك.') })[ccRec(k).g] || '';
 function ccRecIssue(x, a) {
   const k = ccRec(x.k), H = a.health || []; if (!k) return { lv: 2, t: LA('Unknown session', 'جلسة غير معروفة') };
@@ -160,7 +161,7 @@ function ccPreview(q) {
   let h = '';
   if (menu.length) h += `<h5 class="srh" data-raw>${esc(LA('Meals', 'الوجبات'))}</h5>${menu.map((x) => `<details class="cxsess" style="--c:#12B76A"><summary><i aria-hidden="true"></i><span data-raw><b>${esc(ccMealN(x))}</b><small class="num">${esc([ccTime(x.t), `${ccSum(x.o[0]).kcal} ${LA('kcal', 'سعرة')}`, x.on ? ccOnTxt(x.on) : '', x.o.length > 1 ? LA(`${x.o.length} options`, `${x.o.length} خيارات`) : ''].filter(Boolean).join(' · '))}</small></span><span class="chev">${CHEV}</span></summary><ul>${x.o[0].map((f) => `<li><span>${esc(f[0])}</span><b class="num" data-raw>${esc(ccQty(f))}</b></li>`).join('')}</ul></details>`).join('')}`;
   if (q.supps.length) h += `<h5 class="srh" data-raw>${esc(LA('Supplements', 'المكمّلات'))}</h5>${q.supps.map((x, i) => row('s', i, p.s[i], esc(ccSup(x.k).n), ccSuppTxt(x), ccSuppIssue(x, a, 1))).join('')}`;
-  if (q.recov.length) h += `<h5 class="srh" data-raw>${esc(LA('Recovery', 'التعافي'))}</h5>${q.recov.map((x, i) => row('r', i, p.r[i], `<span data-raw>${esc(ccRecN(x.k))}</span>`, `${days(x)} · ${ccRecTxt(x)}`, ccRecIssue(x, a))).join('')}`;
+  if (q.recov.length) h += `<h5 class="srh" data-raw>${esc(LA('Recovery', 'التعافي'))}</h5>${q.recov.map((x, i) => row('r', i, p.r[i], `<bdi data-raw>${esc(ccRecN(x.k))}</bdi>`, `${days(x)} · ${ccRecTxt(x)}`, ccRecIssue(x, a))).join('')}`;
   if (h && (q.supps.length || q.recov.length)) { h += `<p class="muted u-fs-13 u-m-8-0-0" data-raw>${esc(LA('From your coach, not medical advice. Ask a doctor first if you take medicine or have a health condition.', 'من مدربك وليست نصيحة طبية. اسأل طبيبًا أولًا إذا كنت تتناول أدوية أو لديك حالة صحية.'))}</p>`; if (L && L.share && (L.share.supps == null || L.share.recov == null)) h += tgl(esc(LA('Show my coach what I take and do', 'أظهر لمدربي ما آخذه وما أفعله')), p.sh, 'data-a="ccpick" data-f="sh"'); }
   return h;
 }
