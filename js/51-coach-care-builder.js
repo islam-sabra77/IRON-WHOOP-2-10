@@ -51,11 +51,12 @@ function ccMealItem(x, i) {
     ${op.length < 12 ? `<button class="cta ${op.length ? 'ghost' : ''}" data-a="ccfadd">${IC.plus}<span data-raw>${esc(LA('Add foods', 'أضف أطعمة'))}</span></button>` : ''}
     ${ccNoteIn('m.note', x.note, 160)}${ccTools(k)}`, !x.n || AR[x.n] == null);
 }
-/* grams for one meal: the protein foods and the rest are sized apart, so calories and protein both come close */
+/* grams for one meal: the protein foods and the rest are sized apart, so calories and protein both come close, and vegetables stay near a normal plate */
 function ccFitMeal(op, kcal, prot) {
-  const isP = ([n]) => ['protein', 'dairy'].includes(ccFd(n).grp), A = ccSum(op.filter(isP)), B = ccSum(op.filter((x) => !isP(x))), lim = (v) => Math.max(0.4, Math.min(2.6, v)), det = A.kcal * B.p - A.p * B.kcal; let x = kcal / (A.kcal + B.kcal || 1), y = x;
-  if (A.kcal && B.kcal && Math.abs(det) > 1) { x = lim((kcal * B.p - prot * B.kcal) / det); y = lim((kcal - x * A.kcal) / B.kcal); x = lim((kcal - y * B.kcal) / A.kcal); }
-  return op.map((f) => [f[0], Math.max(5, Math.round(f[1] * lim(isP(f) ? x : y) / 5) * 5)]);
+  const g = ([n]) => ccFd(n).grp, isV = (x) => g(x) === 'veg', isP = (x) => ['protein', 'dairy'].includes(g(x)), lim = (v, hi) => Math.max(0.4, Math.min(hi, v)), all = kcal / (ccSum(op).kcal || 1), v = Math.max(0.8, Math.min(1.3, all)), V = ccSum(op.filter(isV)), A = ccSum(op.filter(isP)), B = ccSum(op.filter((x) => !isP(x) && !isV(x)));
+  const K = Math.max(50, kcal - V.kcal * v), P = Math.max(0, prot - V.p * v), det = A.kcal * B.p - A.p * B.kcal; let x = K / (A.kcal + B.kcal || 1), y = x;
+  if (A.kcal && B.kcal && Math.abs(det) > 1) { x = lim((K * B.p - P * B.kcal) / det, 2.6); y = lim((K - x * A.kcal) / B.kcal, 2); x = lim((K - y * B.kcal) / A.kcal, 2.6); }
+  return op.map((f) => [f[0], Math.max(5, Math.round(f[1] * lim(isV(f) ? v : isP(f) ? x : y, 2.6) / 5) * 5)]);
 }
 /* IRON's own day for this person, sized to the targets: a start to edit */
 function ccFill(p) {

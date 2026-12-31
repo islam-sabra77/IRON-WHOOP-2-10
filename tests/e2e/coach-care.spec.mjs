@@ -85,6 +85,8 @@ test('a coach writes meals, supplements and recovery; the client chooses, uses t
   await expect(coach.locator('#view')).toContainText(/Week [23] of/);
   await client.evaluate(async () => { await cmPull(); cmPlanSheet(); }); await expect(client.locator('#panel')).toContainText('Your workouts stay as they are'); await client.evaluate(() => closeSheet()); await accept(client);
   expect(await client.evaluate(() => [Object.keys(S.prof.plan.tpls), S.nplan.menu.length, S.supps.length])).toEqual([keys, 4, 1]);
+  // one session can be taken out by the client
+  await client.evaluate(() => { UI.tab = 'train'; UI.date = todayS(); rerender(); }); const r0 = await client.locator('.ccrec').count(); await client.locator('[data-a="ccend"]').first().click(); await expect(client.locator('.ccrec')).toHaveCount(r0 - 1); await expect(client.locator('#toast')).toContainText('taken out');
   // and back to the plan before it
   await client.evaluate(() => cpOpen('me')); await Promise.all([client.waitForEvent('load'), client.click('[data-a="cmundo"]')]); expect(await client.evaluate(() => S.nplan.menu.length)).toBe(5);
   // the saved plan carries all of it to the next client

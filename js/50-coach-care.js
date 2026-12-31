@@ -193,7 +193,7 @@ function ccRecCards(d) {
   return `<div class="sec"><div class="sechead" style="--c:#00B39A"><span class="sq">${ccSvg('<path d="M12 21s-8-4.7-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.3-8 11-8 11z"/>')}</span><h3 class="disp" data-raw>${esc(LA('Recovery', 'التعافي'))}</h3><span class="cnt num">${l.filter((x) => ccRecDone(x.id, d)).length}/${l.length}</span></div></div>${l.map((x) => { const on = ccRecDone(x.id, d), s = ccSafe(x.k);
     return `<div class="actcard ccrec ${on ? 'done' : ''}" style="--c:${ccRecCol(x.k)}"><div class="acthead"><i class="ccic" aria-hidden="true">${ccRecIc(x.k)}</i><div data-raw><b>${esc(ccRecN(x.k))}</b><span class="muted num">${esc(ccRecTxt(x))}</span></div>${ok ? `<button class="tick ${on ? 'on' : ''}" data-a="ccrec" data-k="${x.id}" data-d="${d}" aria-label="${esc(LA('Mark done: ', 'تم: ') + ccRecN(x.k))}">${IC.check}</button>` : ''}</div>
     ${x.note ? `<div class="cocue" data-raw><b>${esc(LA('Coach', 'المدرب'))}</b><span>${esc(x.note)}</span></div>` : ''}${s && !on ? `<p class="ccsafe" data-raw>${esc(s)}</p>` : ''}
-    ${ok && !on ? `<button class="mini play ccgo" data-a="cctimer" data-k="${x.id}" data-d="${d}" data-raw>${IC.play}<span>${esc(LA('Start timer', 'ابدأ المؤقت'))}</span></button>` : ''}</div>`; }).join('')}`;
+    ${ok && !on ? `<div class="ccgos" data-raw><button class="mini play ccgo" data-a="cctimer" data-k="${x.id}" data-d="${d}">${IC.play}<span>${esc(LA('Start timer', 'ابدأ المؤقت'))}</span></button><button class="mini" data-a="ccend" data-k="${x.id}" aria-label="${esc(LA('Take out of my plan: ', 'أزل من خطتي: ') + ccRecN(x.k))}">✕</button></div>` : ''}</div>`; }).join('')}`;
 }
 function ccTimer(id, d) {
   const x = (S.recov || []).find((q) => q.id === id); if (!x) return; const c = ccRecCol(x.k), ph = []; if (ccRec(x.k).r) for (let i = 0; i < x.r; i++) ph.push({ l: LA('Hot', 'ساخن'), s: x.min * 60, c: CC_GRP.heat[2] }, { l: LA('Cold', 'بارد'), s: 60, c: CC_GRP.cold[2] }); else ph.push({ l: ccMin(x.min), s: x.min * 60, c });
@@ -242,6 +242,7 @@ document.addEventListener('click', (ev) => {
   if (a === 'ccpick' && UI.ccp) { const p = UI.ccp, f = el.dataset.f, pn = document.getElementById('panel'), y = pn.scrollTop; if (f === 'sh') p.sh = p.sh ? 0 : 1; else p[f][+v] = p[f][+v] ? 0 : 1; const open = [...pn.querySelectorAll('details')].map((q) => q.open); cmPlanSheet(); pn.querySelectorAll('details').forEach((q, i) => { q.open = !!open[i]; }); pn.scrollTop = y; }
   else if (a === 'ccrec') { ccRecTick(k, d); save(); rerender(); }
   else if (a === 'cctimer') ccTimer(k, d);
+  else if (a === 'ccend') { const x = (S.recov || []).find((q) => q.id === k); if (!x) return; const was = clone(S.recov); x.to = addD(todayS(), -1); S.recov = S.recov.filter((q) => !q.to || q.to >= q.since); save(); rerender(); toast(LA(`${ccRecN(x.k)} taken out of your plan`, `أُزيلت من خطتك: ${ccRecN(x.k)}`), () => { S.recov = was; }); }
   else if (a === 'ccopt') { const x = (ccMyMenu() || [])[+k]; if (x) { x.pick = +v; save(); rerender(); } }
   else if (a === 'ccmeal') { const i = +v, was = clone((S.food || {})[d] || []); ccLogMeal(d, i); rerender(); toast(LA('Logged', 'سُجلت'), () => { S.food[d] = was; }); }
 });

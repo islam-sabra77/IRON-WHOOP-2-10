@@ -132,7 +132,7 @@ function cmUse(pkg,take){const t=todayS(),P=pkg.plan,co=P.co||{},old=S.prof||{};
   if(P.co)S.prof.plan.co=Object.assign({},co,{from});S.prof.plan.sig=ccSig(P);
   S.map=map;if(S.custom)S.custom=Object.assign({},S.custom,{maps:[],target:0});/* a week set in the Plan builder gives way to this one */
   const end=addD(sunOf(from),weeks*7-1);if(weeks&&S.end<end)S.end=end}
-function cmUndo(){const b=S.coachPrev;if(!b)return;S.prof=b.prof;S.map=b.map;S.nplan=b.nplan;S.habits=b.habits;if('custom'in b)S.custom=b.custom;['end','start','moves','swaps','supps','recov'].forEach(k=>{if(b[k])S[k]=b[k]});delete S.coachPrev;save();location.reload()}
+function cmUndo(){const b=S.coachPrev;if(!b)return;if(b.supps)b.supps=b.supps.concat((S.supps||[]).filter(s=>s.from!=='coach'&&!b.supps.some(q=>q.id===s.id)));/* one the client added since stays */S.prof=b.prof;S.map=b.map;S.nplan=b.nplan;S.habits=b.habits;if('custom'in b)S.custom=b.custom;['end','start','moves','swaps','supps','recov'].forEach(k=>{if(b[k])S[k]=b[k]});delete S.coachPrev;save();location.reload()}
 function cmPlanSheet(){const L=S.coachLink;if(!L||!L.pending)return;const p=L.pending,q=cmCheckPlan(p),same=q&&ccSameTraining(q.plan);
   openSheet(`<h4 class="disp">${LA('Plan from your coach','خطة من مدربك')}</h4>${p.note?`<div class="note">${esc(String(p.note).slice(0,600))}</div>`:''}<div class="cxprev">${cxPlanPreview(p)}${q?ccPreview(q):''}</div>
   <p class="muted u-fs-13">${same?LA('Your workouts stay as they are. You can go back in Coaching.','تبقى تمارينك كما هي. يمكنك العودة من التدريب.'):LA('It replaces your sessions from today. Your logs stay, and you can go back in Coaching.','تحل محل جلساتك من اليوم. تبقى سجلاتك ويمكنك العودة من التدريب.')}</p>
