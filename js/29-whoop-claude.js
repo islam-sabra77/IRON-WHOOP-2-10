@@ -2,6 +2,21 @@
 /* ---------- WHOOP IN CLAUDE CHATS: the address to add IRON's WHOOP connector in Claude ----------
    The connector (/api/whoop-mcp) only reads WHOOP through the login this phone already saved.
    Its address holds this phone's private WHOOP key, so it is shown only here and never sent anywhere. */
+/* Disconnecting: the server forgets this phone's login and withdraws IRON's access at WHOOP. A phone that can't reach the
+   server keeps the login's key aside (not in the backup) and tells it the next time IRON is open and online. */
+const WBYE='iron-wbye';
+function whoopByes(){try{return JSON.parse(localStorage.getItem(WBYE)||'[]')}catch(e){return[]}}
+async function whoopTell(x){
+  try{const r=await fetch('/api/whoop-logout',{method:'POST',headers:{'x-iron-key':x.k,'x-iron-ago':String(Math.max(0,Math.round((Date.now()-x.t)/1000)))},signal:AbortSignal.timeout(20000)});return r.ok}catch(e){return false}
+}
+async function whoopLeave(k){
+  if(!k)return true;const x={k,t:Date.now()};
+  try{localStorage.setItem(WBYE,JSON.stringify([...whoopByes(),x]))}catch(e){/* storage full: this try has to do */}
+  return whoopLeft(x,await whoopTell(x))
+}
+function whoopLeft(x,ok){if(ok){const l=whoopByes().filter(y=>y.k!==x.k);try{if(l.length)localStorage.setItem(WBYE,JSON.stringify(l));else localStorage.removeItem(WBYE)}catch(e){}}return ok}
+async function whoopLeaveRest(){if(navigator.onLine)for(const x of whoopByes())whoopLeft(x,await whoopTell(x))}
+window.addEventListener('online',whoopLeaveRest);setTimeout(whoopLeaveRest,3000);
 function whClaudeUrl(){return SITE+'/api/whoop-mcp?k='+encodeURIComponent(S.whoop.key||'')}
 function whClaudeOpen(){
   if(!S.whoop||!S.whoop.connected||!S.whoop.key){toast('Connect WHOOP first');return}
