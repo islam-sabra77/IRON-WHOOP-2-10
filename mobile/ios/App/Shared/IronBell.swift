@@ -19,6 +19,9 @@ enum IronBell: String {
         content.interruptionLevel = .timeSensitive
     }
 
+    /// When the last alarm was set for, for the tests: Apple's alarm can't ring on a simulated iPhone.
+    @MainActor private(set) static var due: Date?
+
     static var canRing: Bool { if #available(iOS 26.0, *) { true } else { false } }
 
     /// Asks once; iOS remembers the answer.
@@ -35,7 +38,11 @@ enum IronBell: String {
         let stop = AlarmButton(text: LocalizedStringResource(stringLiteral: ar ? "تم" : "Stop"), textColor: .white, systemImageName: "checkmark")
         let look = AlarmPresentation(alert: .init(title: LocalizedStringResource(stringLiteral: title), stopButton: stop))
         let attributes = AlarmAttributes<IronAlarm>(presentation: look, metadata: IronAlarm(), tintColor: .orange)
-        return (try? await AlarmManager.shared.schedule(id: id, configuration: .alarm(schedule: .fixed(date), attributes: attributes, sound: .named(file)))) != nil
+        var sound = AlertConfiguration.AlertSound.default // iOS 26.0 can't play an app's own
+        if #available(iOS 26.1, *) { sound = .named(file) }
+        let set = (try? await AlarmManager.shared.schedule(id: id, configuration: .alarm(schedule: .fixed(date), attributes: attributes, sound: sound))) != nil
+        await MainActor.run { due = set ? date : nil }
+        return set
     }
 
     /// Takes the alarm back, also while it rings.
@@ -43,6 +50,11 @@ enum IronBell: String {
         guard #available(iOS 26.0, *) else { return }
         try? AlarmManager.shared.stop(id: id)
         try? AlarmManager.shared.cancel(id: id)
+    }
+
+    static var waiting: Int {
+        guard #available(iOS 26.0, *) else { return 0 }
+        return (try? AlarmManager.shared.alarms.count) ?? 0
     }
 }
 

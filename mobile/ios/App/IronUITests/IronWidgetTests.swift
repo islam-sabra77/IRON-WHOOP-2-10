@@ -64,9 +64,7 @@ final class IronWidgetTests: IronPhoneTest {
             _ = get("/__test/stop?n=\(number)&state=go")
             answer("Allow", picture: "alarm-allow", "the phone asks about alarms")
         case "live-alarm":
-            home(); rings("alarm")
-        case "live-alarm-lock":
-            home(); lock(); rings("alarm-lock"); unlock()
+            home(); Thread.sleep(forTimeInterval: 3)
         case "live-intervals":
             home(); expand(); picture("intervals-first"); home(); Thread.sleep(forTimeInterval: 30)
             expand(); picture("intervals"); home(); lock(); picture("intervals-lock"); unlock()
@@ -186,15 +184,6 @@ final class IronWidgetTests: IronPhoneTest {
             Thread.sleep(forTimeInterval: 0.4)
         } while Date() < end
         return false
-    }
-
-    /// Apple's alarm: a picture every few seconds until it shows, then Stop.
-    private func rings(_ name: String) {
-        for n in 1...12 {
-            Thread.sleep(forTimeInterval: 4); picture("\(name)-\(n)")
-            if (try? springboard.buttons["Stop"].firstMatch.snapshot()) != nil { picture(name); note("\(name) shows: " + labels()); _ = tap("Stop", 3); Thread.sleep(forTimeInterval: 2); picture("\(name)-stopped"); return }
-        }
-        note("\(name) never showed: " + labels())
     }
 
     private func labels() -> String {
