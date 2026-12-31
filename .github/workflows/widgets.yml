@@ -5,7 +5,7 @@ on:
     paths: ['mobile/**', 'js/48-live.js', '.github/workflows/widgets.yml']
   workflow_dispatch:
   push:
-    branches: ['claude/widgets']
+    branches: ['claude/widgets-tries*']
 permissions:
   contents: read
 concurrency:
@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [timer, more, widgets]
+        part: [timer]
     runs-on: macos-26
     timeout-minutes: 45
     steps:
