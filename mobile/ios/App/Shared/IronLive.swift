@@ -56,10 +56,10 @@ final class IronLive {
     func act(_ action: Action) async {
         if action == .close {
             IronStore.scene.workout = false
-            await endAll()
+            await inTurn { await self.endAll() }
             return
         }
-        guard var timer = IronStore.timer else { return await endAll() }
+        guard var timer = IronStore.timer else { return await inTurn { await self.endAll() } }
         timer.advance()
         if timer.over() { return await show() } // the last seconds passed while the finger was on its way
         switch action {
@@ -94,7 +94,23 @@ final class IronLive {
     /// How many live timers are up: 0 or 1.
     var shown: Int { Activity<IronActivity>.activities.filter { $0.activityState == .active || $0.activityState == .stale }.count }
 
-    private func show() async {
+    /// The end that the live timer on the phone counts to.
+    var end: Double { Activity<IronActivity>.activities.first { $0.activityState == .active || $0.activityState == .stale }?.content.state.parts.last?.b ?? 0 }
+
+    private func show() async { await inTurn { await self.draw() } }
+    private func setAlerts() async { await inTurn { await self.planAlerts() } }
+
+    /// One after the other. Each reads the timer when its turn comes, so the last one always leaves the newest timer:
+    /// two changes at once could otherwise reach iOS in the wrong order.
+    private var turn: Task<Void, Never>?
+    private func inTurn(_ work: @escaping @MainActor () async -> Void) async {
+        let before = turn
+        let mine = Task { @MainActor in await before?.value; await work() }
+        turn = mine
+        await mine.value
+    }
+
+    private func draw() async {
         var timer = IronStore.timer
         timer?.advance()
         let scene = IronStore.scene, over = timer?.over() ?? true
@@ -121,7 +137,7 @@ final class IronLive {
     }
 
     /// The same alerts IronAlerts.swift sets for IRON's screens, moved along with a button.
-    private func setAlerts() async {
+    private func planAlerts() async {
         let center = UNUserNotificationCenter.current(), ids = (0..<36).map { "timer.\($0)" }
         center.removePendingNotificationRequests(withIdentifiers: ids)
         center.removeDeliveredNotifications(withIdentifiers: ids)

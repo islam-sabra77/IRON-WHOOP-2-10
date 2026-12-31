@@ -49,6 +49,10 @@
         await ok('outside IRON the phone sets the alarm for the end of the rest', set && Math.abs(set.due - TM.end) < 1500, JSON.stringify(set) + ' ' + TM.end); await ok('back in IRON the alarm is off', set && set.waiting === 0);
         delete prefs().bell; await liveSend();
 
+        /* many quick changes: the phone ends on the last one */
+        const quick = await Promise.all([...Array(14)].map((_, i) => { TM.end = Date.now() + (300 + i * 20) * 1000; return nCall('liveSet', { timer: JSON.stringify(liveTimer()), scene: JSON.stringify(liveScene()), live: true, alerts: true, bell: 'iron' }); }));
+        await ok('after many quick changes the phone shows the last timer', Math.abs(quick.at(-1).end - TM.end) < 1500, quick.map((q) => Math.round((q.end - TM.end) / 1000)).join(' '));
+
         /* intervals: many phases, one bar */
         startTimer('Cardio', [{ l: 'Warm-up', s: 30, c: COLORS.long }, ...[1, 2, 3, 4].flatMap((n) => [{ l: `Hard ${n}/4`, s: 60, c: COLORS.cardio }, { l: `Easy ${n}/4`, s: 90, c: COLORS.long }])]);
         await sleep(600); await pause('live-intervals'); await back(); await ok('intervals went on by themselves', TM && TM.i >= 1, TM && TM.i + ', ' + sec()); TM = null; timerChanged(); await sleep(400);

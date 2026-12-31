@@ -167,7 +167,7 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
         let bell = IronBell(rawValue: call.getString("bell") ?? "") ?? .iron
         Task { @MainActor in
             await IronLive.shared.set(timer: timer, scene: scene, live: live, alerts: on, bell: bell)
-            call.resolve(["shown": IronLive.shared.shown, "allowed": ActivityAuthorizationInfo().areActivitiesEnabled, "alarm": IronBell.canRing])
+            call.resolve(["shown": IronLive.shared.shown, "end": IronLive.shared.end * 1000, "allowed": ActivityAuthorizationInfo().areActivitiesEnabled, "alarm": IronBell.canRing])
         }
     }
 
