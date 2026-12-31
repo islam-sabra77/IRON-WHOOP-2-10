@@ -123,7 +123,8 @@ final class IronLive {
             for extra in running.dropFirst() { await extra.end(nil, dismissalPolicy: .immediate) }
             if let activity = running.first {
                 // iOS draws every update anew, so the same view is not sent twice
-                if activity.content.state != state || activity.content.staleDate != stale { await activity.update(content) }
+                let was = activity.content, moved = abs((was.staleDate ?? .distantPast).timeIntervalSince(stale ?? .distantPast)) > 0.5
+                if was.state != state || moved { await activity.update(content) }
             } else {
                 _ = try? Activity.request(attributes: IronActivity(), content: content)
             }
