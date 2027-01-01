@@ -360,6 +360,7 @@ wristEcc|db|إنزال بطيء لباسطات الرسغ|tennis elbow
 flexbar|handles|لف القضيب المرن العكسي|tennis elbow tyler twist
 `;
 LIB_OLD.trim().split('\n').forEach((l) => { const [id, kit, ar, also] = l.split('|'); MV_KIT[id] = kit; if (also) MV_ALSO[id] = also; if (E[id] && !AR[E[id].n]) AR[E[id].n] = ar; });
+AR['A newer exercise'] = 'تمرين أحدث'; AR['Update IRON to see this exercise.'] = 'حدّث IRON لرؤية هذا التمرين.';
 EXDB_COUNT = new Set(Object.keys(E).filter((id) => id !== 'rampUp').map((id) => E[id].n + MV_KIT[id])).size; // two warm-ups are also exercises, counted once
 const libN = (n) => n.toLocaleString('en-US');
 /* skill moves have no movement of their own in META, so automatic plans never pick them */
@@ -428,7 +429,7 @@ const LIB_KO = ['bb', 'db', 'mach', 'cable', 'smith', 'kb', 'bw', 'bench', 'box'
 /* the moves for these words, part of the body and equipment, best first. opts.first puts some on top */
 function libFind(q, part, kit, opts = {}) {
   const s = libNorm(q), words = s.split(' ').filter(Boolean).map(libOne), g = LIB_EQG.find((x) => x[0] === (kit || '')), ks = g && g[3] ? g[3].split(' ') : null, sc = {};
-  const l = Object.keys(E).filter((id) => { if (id === 'rampUp' || !libIn(id, part) || (ks && !ks.includes(MV_KIT[id])) || (opts.ok && !opts.ok(id))) return false; sc[id] = words.length ? libScore(id, s, words) : 9; return sc[id] !== null; });
+  const l = Object.keys(E).filter((id) => { if (id === 'rampUp' || E[id].gone || !libIn(id, part) || (ks && !ks.includes(MV_KIT[id])) || (opts.ok && !opts.ok(id))) return false; sc[id] = words.length ? libScore(id, s, words) : 9; return sc[id] !== null; });
   const nm = {}, name = (id) => nm[id] || (nm[id] = trText(E[id].n)), f = opts.first || (() => 0);
   const seen = new Set();
   return l.sort((a, b) => (sc[a] === 0 ? 0 : 1) - (sc[b] === 0 ? 0 : 1) || f(b) - f(a) || sc[a] - sc[b] || libRank(a) - libRank(b) || libKo(a) - libKo(b) || name(a).localeCompare(name(b))).filter((id) => { const k = E[id].n + MV_KIT[id]; if (seen.has(k)) return false; seen.add(k); return true; });

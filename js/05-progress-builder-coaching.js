@@ -138,7 +138,13 @@ function mobListFrom(p,d,kind){
 function mobListAt(d,kind){const p=mobPlanAt(d);return p?mobListFrom(p,d,kind):null}
 
 /* ---------- load saved builder templates ---------- */
-function applyCustom(){const C=S.custom;if(!C)return;Object.assign(T,C.tpls||{});Object.assign(MOB,C.mob||{});Object.assign(WU,C.wu||{});Object.keys(C.rot||{}).forEach(k=>{ROT[k]=C.rot[k]});
+/* A move this copy of IRON doesn't have yet (picked on a newer one, like the website) keeps its place and its sets under a plain name. Without one, Train and Plan couldn't open */
+function newerMoves(){const C=S.custom||{},vals=o=>Object.values(o||{}),arr=l=>Array.isArray(l)?l:[],first=x=>add(Array.isArray(x)?x[0]:x);
+  const add=id=>{if(typeof id==='string'&&/^[A-Za-z]\w{1,40}$/.test(id)&&!E[id])E[id]={n:'A newer exercise',c:'Update IRON to see this exercise.',a:[],gone:1}};
+  [C.tpls,S.prof&&S.prof.plan&&S.prof.plan.tpls].forEach(o=>vals(o).forEach(t=>{arr(t&&t.blocks).forEach(b=>arr(b&&b.i).forEach(first));arr(t&&t.core).forEach(first)}));
+  [C.mob,C.wu].forEach(o=>vals(o).forEach(l=>arr(l).forEach(first)));[C.rot,S.swapsAll].forEach(o=>vals(o).forEach(first));
+  vals(S.swaps).forEach(o=>vals(o).forEach(add));vals(S.logs).forEach(o=>vals(o).forEach(x=>x&&add(x.ex)))}
+function applyCustom(){newerMoves();const C=S.custom;if(!C)return;Object.assign(T,C.tpls||{});Object.assign(MOB,C.mob||{});Object.assign(WU,C.wu||{});Object.keys(C.rot||{}).forEach(k=>{ROT[k]=C.rot[k]});
   const keys=[...new Set(Object.values(activeMap()))].filter(k=>T[k]&&!TPL_KEYS.includes(k));const i=TPL_KEYS.indexOf('long');TPL_KEYS.splice(i<0?TPL_KEYS.length:i,0,...keys)}
 
 /* ---------- generate sessions for a draft week ---------- */
