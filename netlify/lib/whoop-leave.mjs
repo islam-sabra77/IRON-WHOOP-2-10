@@ -10,7 +10,7 @@
 //
 // Storage (Netlify Blobs store "whoop"):
 //   bye:<login>   { rt, at, exp, t, q, u? }   t: when they disconnected, q: when the server heard, u: scrambled member id
-import { API, WhoopAuthError, ensureFresh } from './whoop-token.mjs';
+import { API, WhoopAuthError, ensureFresh, readLatest } from './whoop-token.mjs';
 import { loginOf, keysOf, getAll, askOwner, endMember, lastUse } from './whoop-members.mjs';
 
 const KEEP = 7 * 864e5;
@@ -18,7 +18,7 @@ const login = (id) => id.replace(/^bye:/, 'tok:');
 
 /** Takes the login away from the phone. ago: seconds since the member disconnected, when the phone was offline then. */
 export async function startLeave(whoop, usage, tokId, ago = 0, now = Date.now()) {
-  const tok = await whoop.get(tokId, { type: 'json' });
+  const tok = await readLatest(whoop, tokId); // it may have been renewed a moment ago
   if (!tok) return null;
   const id = tokId.replace(/^tok:/, 'bye:'), note = await usage.get('lu:' + loginOf(tokId), { type: 'json' }).catch(() => null);
   await whoop.setJSON(id, { rt: tok.rt, at: tok.at, exp: tok.exp, t: now - ago * 1000, q: now, ...(note && note.u ? { u: note.u } : {}) });

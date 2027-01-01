@@ -42,7 +42,7 @@ test('reports page explains a wrong key', async ({ page }) => {
 const now = Date.now(), dayAgo = (n) => new Date(now - n * 864e5).toISOString().slice(0, 10);
 const usage = (o = {}) => ({ at: now, since: dayAgo(20),
   devices: { total: 12, today: 3, yesterday: 4, d7: 7, prev7: 5, new7: 2, newPrev7: 1, d30: 11, prev30: null, daily: Array.from({ length: 21 }, (_, i) => ({ day: dayAgo(20 - i), n: i % 4, fresh: i % 4 === 3 ? 1 : 0 })) },
-  whoop: { total: 9, today: 2, yesterday: 3, d7: 5, prev7: 5, new7: 0, newPrev7: 0, d30: 6, prev30: null, daily: [], limit: 10, connected: { members: 5, week: 4, idle: 1, logins: 8, ended: 1, unknown: 2, unknownWeek: 0, unknownLast: now - 40 * 864e5 } }, ...o });
+  whoop: { total: 9, today: 2, yesterday: 3, d7: 5, prev7: 5, new7: 0, newPrev7: 0, d30: 6, prev30: null, daily: [], limit: 10, connected: { members: 5, week: 4, idle: 1, logins: 8, ended: 1, unknown: 0, unknownWeek: 0, unknownLast: null } }, ...o });
 
 test('reports page counts WHOOP members once each, compares with the week before, and shows no names up front', async ({ page }) => {
   let usageKey = null; const posts = [];
@@ -65,12 +65,18 @@ test('reports page counts WHOOP members once each, compares with the week before
   expect(usageKey).toBe('secret-key-123');
   await page.click('[data-tab="people"]');
   await expect(page.locator('#whoop .val')).toHaveText(['5of 10', '4', '1']);
-  await expect(page.locator('#whoop')).toContainText('Other logins, owner not known');
   await expect(page.locator('#accts table')).toBeHidden(); // usernames stay closed until asked for
   await page.click('#whoop summary'); await page.fill('#wlimit [name="limit"]', '100'); await page.click('#wlimit button');
   await expect(page.locator('#whoop .val').first()).toHaveText('5of 100');
   expect(posts).toEqual([{ whoopLimit: 100 }]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  // logins without a known owner: the count says so and promises no more places than there can be
+  const u = usage(); Object.assign(u.whoop.connected, { members: 3, unknown: 2, unknownLast: now - 9 * 864e5 }); u.devices.once = 90;
+  await page.unroute('**/api/usage*'); await page.route('**/api/usage*', (r) => r.fulfill({ json: u })); await page.click('#reload');
+  await expect(page.locator('#whoop .val').first()).toHaveText('3+of 10');
+  await expect(page.locator('#whoop')).toContainText('Other logins, owner not known'); await expect(page.locator('#phones')).toContainText('Opened once, not counted90');
+  await page.click('[data-tab="over"]'); await expect(page.locator('#tiles')).toContainText('At most 7 places left');
+  await expect(page.locator('#week')).toContainText('at least 3 members. 2 logins have no known owner yet');
 });
 
 test('reports page still opens when some numbers are missing', async ({ page }) => {
@@ -91,9 +97,12 @@ test('reports page still opens when some numbers are missing', async ({ page }) 
 });
 
 test('an app left open since yesterday is counted again when it comes back', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false })); // test browsers aren't counted
   await openApp(page);
   let pings = 0; await page.context().route('**/api/usage', (r) => { pings++; return r.fulfill({ json: { ok: true } }); });
   await page.evaluate(() => { localStorage.setItem('iron-seen', '2026-01-01'); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(5500); expect(pings, 'nothing is counted before IRON is set up').toBe(0);
+  await page.evaluate(() => { S.done['2026-01-01'] = { t: 1 }; document.dispatchEvent(new Event('visibilitychange')); });
   await expect.poll(() => pings, { timeout: 9000 }).toBeGreaterThan(0);
   const today = await page.evaluate(() => new Date().toISOString().slice(0, 10));
   await expect.poll(() => page.evaluate(() => localStorage.getItem('iron-seen'))).toBe(today);
