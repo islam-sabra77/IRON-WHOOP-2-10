@@ -10,7 +10,7 @@ const SK_NEW = {
   platePinch: ['Plate pinch hold', 'Pinch two plates together, smooth sides out, arms by your sides. Hold tall.', 20, 0, 'gym', 'wr', 'jFTV3DQf3HE'],
   towelHang: ['Towel hang', 'Loop two towels over a pull-up bar, grip one in each hand and hang with active shoulders.', 20, 0, 'bw', 'sh,el,wr', 'tTeAcQdG73s'],
   wristRoller: ['Wrist roller', 'Arms straight in front, roll the weight all the way up, then lower it slowly.', 0, 0, 'gym', 'wr,el', 'gUYXMoBpT8o'],
-  gripper: ['Hand gripper squeezes', 'Close the gripper fully, pause a second, open slowly. Use one you can close 10-15 times.', 0, 1, 'band', 'wr', '14BjGShRiMs'],
+  gripper: ['Hand gripper squeezes', 'Close the gripper fully, pause a second, open slowly. Use one you can close 10-15 times.', 0, 1, 'band', 'wr', 'KQUHFGc8yAo'],
   dbHold: ['Heavy dumbbell hold', 'The heaviest dumbbells you can hold with straight arms. Shoulders down, stand tall.', 30, 0, 'db', '', 'RJf3s7r6GPU'],
   wristCurl: ['Dumbbell wrist curl', 'Forearms on your thighs, palms up. Curl the wrist up, lower slowly.', 0, 1, 'db', 'wr', 'JtZ_iT8rn70'],
   revWrist: ['Reverse wrist curl', 'Palms down, lift the back of the hand, lower over 3 seconds.', 0, 1, 'db', 'wr', 'krZ6pWGZ8xo'],

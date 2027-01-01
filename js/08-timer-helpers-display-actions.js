@@ -216,9 +216,11 @@ document.addEventListener('click',ev=>{
   case'bdmob':UI.bd.mob.auto=el.dataset.v==='auto';if(!UI.bd.mob.auto&&!UI.bd.mob.areas.length)UI.bd.mob.areas=autoAreas(todayS(),'full').slice(0,3);UI.bd.dirty=true;rerender();break;
   case'bdarea':{const a2=UI.bd.mob.areas,i=a2.indexOf(el.dataset.v);if(i<0)a2.push(el.dataset.v);else a2.splice(i,1);UI.bd.dirty=true;rerender();break}
   case'bdedit':UI.bde=+k;drawBdEdit();break;
-  case'bdrep':UI.pk={mode:'rep',kind:k,j:+el.dataset.v,q:'',g:'all'};{const{tpl}=bdTpl(UI.bde);const x=k==='c'?tpl.core[+el.dataset.v]:flatOf(tpl).flat[+el.dataset.v];const m=x&&META[x[0]];if(m){const gr=PICK_GROUPS.find(q=>q[2]&&q[2].includes(m.pat));if(gr)UI.pk.g=gr[0]}}drawPicker();break;
+  case'bdrep':UI.pk={mode:'rep',kind:k,j:+el.dataset.v,q:'',g:'all'};{const{tpl}=bdTpl(UI.bde);const x=k==='c'?tpl.core[+el.dataset.v]:flatOf(tpl).flat[+el.dataset.v];const m=x&&META[x[0]];if(m){UI.pk.g=libPart(x[0])[0]}}drawPicker();break;
   case'bdadd':UI.pk={mode:'add',kind:k,q:'',g:k==='c'?'core':'all'};drawPicker();break;
-  case'pkg':UI.pk.g=el.dataset.v;drawPicker();break;
+  case'pkg':UI.pk.g=el.dataset.v;UI.pk.lim=0;libKeep(drawPicker);break;
+  case'pkeq':UI.pk.eq=el.dataset.v;UI.pk.lim=0;libKeep(drawPicker);break;
+  case'pkmore':UI.pk.lim=(UI.pk.lim||LIB_PAGE)+LIB_PAGE;document.getElementById('pklist').innerHTML=pickList();break;
   case'pkback':UI.pk=null;drawBdEdit();break;
   case'bdpick':{const id=el.dataset.e,pk=UI.pk;UI.pk=null;bdMut(t=>{
       if(pk.kind==='c'){const nx=[id,E[id].t?'coreT':'coreR'];t.core=t.core||[];if(pk.mode==='rep')t.core[pk.j]=nx;else t.core.push(nx);return}
@@ -344,7 +346,7 @@ document.addEventListener('click',ev=>{
 document.addEventListener('input',ev=>{const el=ev.target;if(!el.dataset)return;
   if(el.dataset.in==='ob'&&UI.ob){UI.ob.a[el.dataset.f]=el.value}
   if(el.dataset.in==='sname')suppNameInput(el);
-  if(el.dataset.in==='pkq'&&UI.pk){UI.pk.q=el.value;const L2=document.getElementById('pklist');if(L2)L2.innerHTML=pickList()}
+  if(el.dataset.in==='pkq'&&UI.pk){UI.pk.q=el.value;UI.pk.lim=0;const L2=document.getElementById('pklist');if(L2)L2.innerHTML=pickList()}
   if(el.dataset.in==='gq'){const q=el.value,pos=el.selectionStart;guideSheet(q);const n=document.getElementById('gq');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}
 });
 document.addEventListener('change',ev=>{

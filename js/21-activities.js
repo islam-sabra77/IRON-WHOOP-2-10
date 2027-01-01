@@ -135,33 +135,32 @@ document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if
 });
 
 /* ---------- ADD MOVES: any exercise, to any day or every session of that kind ---------- */
-const MV_GROUPS=[['chest','Chest',['hpush','fly']],['back','Back',['hpull','vpull','rear','shrug']],['shoulders','Shoulders',['vpush','lat','cuff']],['arms','Arms',['tri','bi']],['legs','Legs',['squat','lunge','quad','hinge','ham','glute','calf','tib','abd','add']],['core','Core and carries',['coreAE','coreFlex','coreAR','coreLat','carry']],['cardio','Cardio and power',['cardio','power']],['mob','Mobility and stretches',[]]];
-function mvGroup(id){const m=META[id];if(!m)return'mob';const g=MV_GROUPS.find(x=>x[2].includes(m.pat));return g?g[0]:'mob'}
 function addSet(){return S.addMoves||(S.addMoves={day:{},all:{},skip:{}})}
 function addedMoves(d){const a=S.addMoves;if(!a)return[];const k=tplOf(d),sk=(a.skip||{})[d]||[];
   return[...new Set([...((a.all||{})[k]||[]),...((a.day||{})[d]||[])])].filter(id=>E[id]&&!sk.includes(id))}
 function addMoveSheet(){
-  const d=UI.date,k=tplOf(d);if(!k)return;UI.mvd=UI.mvd&&UI.mvd.d===d?UI.mvd:{d,q:'',g:'',pick:'',scope:'day'};const q=UI.mvd,set=injOn(d),have=new Set(blocksFor(d).flatMap(b=>b.items.map(it=>it.ex)));
-  const words=q.q.toLowerCase().split(/\s+/).filter(Boolean);
-  let ids=Object.keys(E).filter(id=>id!=='rampUp'&&(!q.g||mvGroup(id)===q.g)&&words.every(w=>(E[id].n+' '+mvGroup(id)).toLowerCase().includes(w)));
-  ids.sort((a,b)=>(YT[b]?1:0)-(YT[a]?1:0)||E[a].n.localeCompare(E[b].n));const more=ids.length>60;ids=ids.slice(0,60);
+  const d=UI.date,k=tplOf(d);if(!k)return;UI.mvd=UI.mvd&&UI.mvd.d===d?UI.mvd:{d,q:'',g:'all',eq:'',pick:'',scope:'day'};const q=UI.mvd;
   openSheet(`<h4 class="disp">Add a move</h4>
   <input type="search" id="mvq" data-in="mvq" placeholder="${LA('Search exercises','ابحث في التمارين')}" value="${esc(q.q)}" autocomplete="off" aria-label="Search exercises">
-  <div class="actgrid">${[['','All']].concat(MV_GROUPS.map(g=>[g[0],g[1]])).map(([g,l])=>`<button class="actchip ${q.g===g?'on':''}" data-a="mvgrp" data-v="${g}">${l}</button>`).join('')}</div>
-  <div class="mvlist">${ids.map(id=>{const j=injHit(id,set),m=typeof musclesOf==='function'&&musclesOf(id);return`<button class="mvrow ${q.pick===id?'on':''}" data-a="mvpick" data-v="${id}" aria-pressed="${q.pick===id}"><span><b>${esc(E[id].n)}</b><small>${m?m.p.map(x=>MUSC_NAME[x]).join(', '):esc(MV_GROUPS.find(g=>g[0]===mvGroup(id))[1])}${have.has(id)?' · already in this day':''}${j?' · loads your '+INJ_SHORT[j]:''}</small></span><i>${q.pick===id?IC.check:'+'}</i></button>`}).join('')||'<p class="muted">No match. Try a shorter word.</p>'}${more?'<p class="muted u-fs-13">Showing 60. Search to narrow down.</p>':''}</div>
+  ${libFilters(q.g,q.eq,'mvgrp','mveq')}
+  <div class="mvlist" id="mvlist">${addMoveRows()}</div>
   <label class="fl2">Add to</label><div class="obrow"><button class="obopt ${q.scope==='day'?'on':''}" data-a="mvscope" data-v="day"><b>This day only</b></button><button class="obopt ${q.scope==='all'?'on':''}" data-a="mvscope" data-v="all"><b>Every ${esc(T[k].n)}</b></button></div>
   <button class="cta u-c-upper" data-a="mvadd" ${q.pick?'':'disabled'}>${q.pick?'Add '+esc(E[q.pick].n):'Pick a move'}</button><button class="cta ghost" data-a="close">Cancel</button>`)}
+function addMoveRows(){
+  const q=UI.mvd,lim=q.lim||LIB_PAGE,set=injOn(q.d),have=new Set(blocksFor(q.d).flatMap(b=>b.items.map(it=>it.ex))),l=libFind(q.q,q.g,q.eq);
+  return l.slice(0,lim).map(id=>{const j=libHit(id,set);return`<button class="mvrow ${q.pick===id?'on':''}" data-a="mvpick" data-v="${id}" aria-pressed="${q.pick===id}"><span><b>${esc(E[id].n)}</b><small data-raw>${esc([libKitL(id),libMusL(id)].filter(Boolean).join(' · '))}${have.has(id)?esc(LA(' · already in this day',' · موجود في هذا اليوم')):''}${j?esc(LA(' · loads your '+INJ_SHORT[j],' · يحمّل '+INJ_SHORT_AR[j])):''}</small></span><i>${q.pick===id?IC.check:'+'}</i></button>`}).join('')+libMore(l.length,lim,'mvmore')||'<p class="muted">No match. Try a shorter word.</p>'}
 function moveRemove(d,id){const a=addSet(),k=tplOf(d),inDay=((a.day[d]||[]).includes(id)),inAll=((a.all[k]||[]).includes(id));
   if(inDay&&!inAll){a.day[d]=a.day[d].filter(x=>x!==id);save();rerender();toast('Removed '+E[id].n);return}
   openSheet(`<h4 class="disp">Remove ${esc(E[id].n)}?</h4><p class="muted u-fs-14">You added it to every ${esc(T[k].n)}.</p><div class="btnrow even"><button class="cta ghost" data-a="mvdel1" data-v="${id}">${LA('Today only','اليوم فقط')}</button><button class="cta u-c-bad" data-a="mvdelall" data-v="${id}">${LA('Every session','كل الجلسات')}</button></div><button class="cta ghost" data-a="close">Keep it</button>`)}
 /* the bar at the top of every day: add a move, change or add cardio, add an activity */
 function dayTools(d){const has=!!cardioFor(d);return`<div class="daytools" role="group" aria-label="Customize this day"><div><button class="dtbtn" data-a="mvopen">${IC.plus} Add a move</button><button class="dtbtn" data-a="cdopen">${has?IC.swap+' Change cardio':IC.plus+' Add cardio'}</button><button class="dtbtn" data-a="actnew">${IC.plus} Add activity</button><button class="dtbtn" data-a="rvnew" data-raw>${IC.plus} ${esc(LA('Add recovery','أضف تعافيًا'))}</button></div></div>`}
-document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset&&el.dataset.in==='mvq'&&UI.mvd){UI.mvd.q=el.value;const pos=el.selectionStart;addMoveSheet();const i=document.getElementById('mvq');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(e){}}}});
+document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset&&el.dataset.in==='mvq'&&UI.mvd){UI.mvd.q=el.value;UI.mvd.lim=0;const L=document.getElementById('mvlist');if(L){L.innerHTML=addMoveRows();L.scrollTop=0}}});
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,d=UI.date;
   if(a==='mvopen'){UI.mvd=null;addMoveSheet()}
-  if(a==='mvgrp'&&UI.mvd){UI.mvd.g=el.dataset.v;addMoveSheet()}
-  if(a==='mvpick'&&UI.mvd){UI.mvd.pick=UI.mvd.pick===el.dataset.v?'':el.dataset.v;addMoveSheet()}
-  if(a==='mvscope'&&UI.mvd){UI.mvd.scope=el.dataset.v;addMoveSheet()}
+  if((a==='mvgrp'||a==='mveq')&&UI.mvd){UI.mvd[a==='mvgrp'?'g':'eq']=el.dataset.v;UI.mvd.lim=0;libKeep(addMoveSheet)}
+  if(a==='mvmore'&&UI.mvd){UI.mvd.lim=(UI.mvd.lim||LIB_PAGE)+LIB_PAGE;document.getElementById('mvlist').innerHTML=addMoveRows()}
+  if(a==='mvpick'&&UI.mvd){UI.mvd.pick=UI.mvd.pick===el.dataset.v?'':el.dataset.v;const y=document.getElementById('mvlist').scrollTop;libKeep(addMoveSheet);document.getElementById('mvlist').scrollTop=y}
+  if(a==='mvscope'&&UI.mvd){UI.mvd.scope=el.dataset.v;const y=document.getElementById('mvlist').scrollTop;libKeep(addMoveSheet);document.getElementById('mvlist').scrollTop=y}
   if(a==='mvadd'&&UI.mvd&&UI.mvd.pick){const q=UI.mvd,s=addSet(),k=tplOf(q.d),id=q.pick;
     if(q.scope==='all'){(s.all[k]=s.all[k]||[]).includes(id)||s.all[k].push(id)}else{(s.day[q.d]=s.day[q.d]||[]).includes(id)||s.day[q.d].push(id)}
     if(s.skip[q.d])s.skip[q.d]=s.skip[q.d].filter(x=>x!==id);

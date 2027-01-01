@@ -108,8 +108,6 @@ const BPRESETS=[
   {id:'fb',l:'Full body',s:'Three full-body days, HIIT and long cardio',w:['full','rest','full','hiit','full','rest','long']}
 ];
 const GOALS=[['muscle','Build muscle'],['strength','Get stronger'],['fat','Lose fat'],['health','General health']];
-const EQ_L={gym:'Machine or cable',bb:'Barbell',db:'Dumbbell',kb:'Kettlebell',band:'Band',bw:'Bodyweight'};
-const PICK_GROUPS=[['all','All'],['chest','Chest',['hpush','fly']],['back','Back',['hpull','vpull','shrug']],['shoulders','Shoulders',['vpush','lat','rear','cuff']],['arms','Arms',['bi','tri']],['legs','Legs',['squat','lunge','quad','calf','tib','abd','add']],['post','Glutes and hams',['hinge','ham','glute']],['core','Core',['coreAE','coreAR','coreLat','coreFlex','carry']],['cond','Conditioning',['cardio','power']]];
 const HIIT_POOL=['kbSwing','burpee','mtnClimber','jumpSquat','battleRopes','medBallSlam','rowErg','assaultBike','skiErg','sledPush','boxJump','jumpRope','broadJump','bearCrawl','shoulderTap','skater','gobletSq','pushup','airSquat','walkLunge','dbRow','invRow'];
 
 /* ---------- mobility focus ---------- */
@@ -265,12 +263,12 @@ function renderBuild(){
 function flatOf(t){return{sizes:t.blocks.map(b=>b.i.length),flags:t.blocks.map(b=>({opt:b.opt,arms:b.arms})),flat:t.blocks.flatMap(b=>b.i.map(x=>x.slice()))}}
 function rebuild(t,sizes,flags,flat){const out=[];let j=0;sizes.forEach((n,bi)=>{if(n<=0)return;const b={i:flat.slice(j,j+n)};j+=n;if(flags[bi]&&flags[bi].opt)b.opt=1;if(flags[bi]&&flags[bi].arms)b.arms=1;out.push(b)});if(j<flat.length)flat.slice(j).forEach(x=>out.push({i:[x]}));t.blocks=out}
 function bdMut(fn){const{key,tpl}=bdTpl(UI.bde);const t=clone(tpl);fn(t);t.edited=1;UI.bd.edits[key]=t;UI.bd.dirty=true;drawBdEdit()}
-function roleFor(id,t){if(t.k==='hiit')return'tw';const m=META[id];if(!m)return'acc';const has=t.blocks.some(b=>b.i.some(x=>x[1]==='main'));if(m.main&&!has)return'main';if(m.pat==='bi'||m.pat==='tri')return'arm';if(['rear','cuff','abd','add','tib'].includes(m.pat))return'pre';if(m.main)return'sec';return'acc'}
+function roleFor(id,t){if(t.k==='hiit')return'tw';const m=META[id];if(!m)return'acc';const has=t.blocks.some(b=>b.i.some(x=>x[1]==='main'));if(m.main&&!has)return'main';if(['bi','tri','fore'].includes(m.pat))return'arm';if(['rear','cuff','abd','add','tib','neck','hipf'].includes(m.pat))return'pre';if(m.main)return'sec';return'acc'}
 const ROLE_L={main:'Main lift',sec:'Secondary',acc:'Accessory',arm:'Arms',pre:'Prehab',tw:'Circuit',coreR:'Core',coreT:'Core hold'};
 function drawBdEdit(){
   const pn=document.getElementById('panel'),keep=!document.getElementById('sheet').classList.contains('hide')&&!UI.pk?pn.scrollTop:0;setTimeout(()=>{pn.scrollTop=keep},0);
   const i=UI.bde,{key,tpl}=bdTpl(i);if(!tpl){closeSheet();return}const c=KCOLOR(tpl.k),F=flatOf(tpl);
-  const row=(x,j,kind,n)=>`<div class="bdmv" style="--c:${c}"><div class="bdmvn"><b>${esc(E[x[0]]?E[x[0]].n:x[0])}</b><span>${ROLE_L[x[1]]||x[1]}${META[x[0]]?' · '+EQ_L[META[x[0]].eq]:''}</span></div>
+  const row=(x,j,kind,n)=>`<div class="bdmv" style="--c:${c}"><div class="bdmvn"><b>${esc(E[x[0]]?E[x[0]].n:x[0])}</b><span>${ROLE_L[x[1]]||x[1]}${E[x[0]]?' · <i data-raw>'+esc(libKitL(x[0]))+'</i>':''}</span></div>
     <div class="bdmvb"><button class="mini demo" data-a="demo" data-e="${x[0]}" aria-label="Play video">${IC.play}</button><button class="mini" data-a="bdrep" data-k="${kind}" data-v="${j}">Replace</button><button class="mini" data-a="bdmove" data-k="${kind}" data-v="${j}" data-d="-1" ${j===0?'disabled':''} aria-label="Move up">↑</button><button class="mini" data-a="bdmove" data-k="${kind}" data-v="${j}" data-d="1" ${j===n-1?'disabled':''} aria-label="Move down">↓</button><button class="mini" data-a="bddel" data-k="${kind}" data-v="${j}" aria-label="Remove">✕</button></div></div>`;
   openSheet(`<h4 class="disp">${esc(tpl.n)}, ${DN[i]}</h4><p class="muted u-fs-14 u-m-0-0-6">${LA('A draft until you tap <b>Apply to my plan</b>.','مسودة حتى تضغط <b>طبّق على خطتي</b>.')}</p>
   <label class="fl2">Session name</label><input type="text" data-in="bdname" value="${esc(tpl.n)}" maxlength="30">
@@ -282,19 +280,16 @@ function drawBdEdit(){
   <button class="cta" style="--c:${c}" data-a="close">Done</button>`);
 }
 function drawPicker(){
-  const pk=UI.pk;const grp=PICK_GROUPS.find(x=>x[0]===pk.g)||PICK_GROUPS[0];
+  const pk=UI.pk;
   openSheet(`<h4 class="disp">${pk.mode==='rep'?'Replace with':'Add a move'}</h4>
-  <input type="search" id="pkq" data-in="pkq" placeholder="Search ${Object.keys(META).length} moves" value="${esc(pk.q)}" autocomplete="off">
-  <div class="chipsrow">${PICK_GROUPS.map(x=>`<button class="mini ${x[0]===pk.g?'on':''}" data-a="pkg" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
+  <input type="search" id="pkq" data-in="pkq" placeholder="${esc(LA(`Search ${libN(EXDB_COUNT)} moves`,`ابحث في ${libN(EXDB_COUNT)} تمرينًا`))}" value="${esc(pk.q)}" autocomplete="off">
+  ${libFilters(pk.g,pk.eq,'pkg','pkeq')}
   <div id="pklist">${pickList()}</div><button class="cta ghost" data-a="pkback">Back</button>`);
 }
 function pickList(){
-  const pk=UI.pk,grp=PICK_GROUPS.find(x=>x[0]===pk.g),q=(pk.q||'').toLowerCase().trim();
-  const eqs=eqList((S.prof&&S.prof.ans&&S.prof.ans.equip)||'gym');
-  let l=Object.keys(META).filter(id=>E[id]&&(!grp||!grp[2]||grp[2].includes(META[id].pat))&&(!q||E[id].n.toLowerCase().includes(q)));
-  if(pk.kind==='c'&&pk.g==='all')l=l.filter(id=>/^core|carry/.test(META[id].pat));
-  l.sort((a,b)=>(eqs.includes(META[a].eq)?0:1)-(eqs.includes(META[b].eq)?0:1)||E[a].n.localeCompare(E[b].n));
-  return l.slice(0,80).map(id=>`<div class="bdmv"><div class="bdmvn"><b>${esc(E[id].n)}</b><span>${EQ_L[META[id].eq]}${eqs.includes(META[id].eq)?'':' · not in your usual equipment'}</span></div><div class="bdmvb"><button class="mini demo" data-a="demo" data-e="${id}" aria-label="Play video">${IC.play}</button><button class="mini" style="background:var(--upper);color:#fff;border:0" data-a="bdpick" data-e="${id}">Choose</button></div></div>`).join('')||'<p class="muted">No moves match.</p>';
+  const pk=UI.pk,lim=pk.lim||LIB_PAGE,eqs=eqList((S.prof&&S.prof.ans&&S.prof.ans.equip)||'gym');
+  const l=libFind(pk.q,pk.g,pk.eq,{first:id=>eqs.includes(libEq(id))?1:0});
+  return l.slice(0,lim).map(id=>`<div class="bdmv"><div class="bdmvn"><b>${esc(E[id].n)}</b><span data-raw>${esc(libKitL(id))}${eqs.includes(libEq(id))?'':esc(LA(' · not in your usual equipment',' · ليس ضمن معداتك المعتادة'))}</span></div><div class="bdmvb"><button class="mini demo" data-a="demo" data-e="${id}" aria-label="Play video">${IC.play}</button><button class="mini" style="background:var(--upper);color:#fff;border:0" data-a="bdpick" data-e="${id}" data-raw>${esc(LA('Choose','اختر'))}</button></div></div>`).join('')+libMore(l.length,lim,'pkmore')||'<p class="muted">No moves match.</p>';
 }
 
 /* ---------- per-move weight history ---------- */
