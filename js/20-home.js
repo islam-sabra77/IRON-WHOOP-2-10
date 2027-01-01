@@ -26,8 +26,11 @@ function hStats(x,wd,d){const q=hCheck(x,d),sl=x.sleep||{},asleep=hkLive()&&!!HK
   const say=(f,v)=>LA([['None','Slight','Some','Sore','Very'],['Calm','Low','Some','High','Max']][f][v-1],[['لا شيء','خفيف','بعض الألم','مؤلم','شديد'],['هادئ','منخفض','بعض التوتر','مرتفع','الأقصى']][f][v-1])||'–';
   const a=q?[sleep,[say(0,q.sore),LA('Soreness','ألم العضلات')],x.rhr!=null?hr:[say(1,q.stress),LA('Stress','التوتر')]]:[sleep,[x.hrv!=null?Math.round(x.hrv)+' ms':'–','HRV'],hr];
   return a.every(v=>v[0]==='–')?'':`<div class="hg-why">${a.map(v=>`<div><b>${v[0]}</b><span>${v[1]}</span></div>`).join('')}</div>`}
-/* the card itself: rings, the day's name, the session, and where a tap leads */
-const hCard=o=>`<button class="hg-ready" ${o.act}>${o.ring?`<span class="hg-rings">${o.ring}${(o.sides||[]).map((v,i)=>`<span class="hg-side ${i?'e':'s'}">${hRing({cls:'hg-mini-ring',size:78,w:8,p:v.p,col:i?'#35C9C0':'#7C8CFF',anim:o.anim,fs:20,txt:v.txt,say:v.say})}<small aria-hidden="true">${v.lab}</small></span>`).join('')}</span>`:''}<span class="hg-rtx"><b>${o.t}</b>${(o.sub||[]).filter(Boolean).map(v=>`<span>${v}</span>`).join('')}${o.go?`<em>${o.go} ›</em>`:''}</span>${o.open==null?'':`<span class="chev ${o.open?'up':''}" aria-hidden="true">${CHEV}</span>`}</button>`;
+/* the card itself: rings, the day's name, the session, and where a tap leads.
+   slim: one small ring between the day's name and its session, for a folded card and for days with no score yet */
+const hCard=o=>{const sub=(o.sub||[]).filter(Boolean).map(v=>`<span>${v}</span>`).join('')+(o.go?`<em>${o.go} ›</em>`:''),chev=o.open==null?'':`<span class="chev ${o.open?'up':''}" aria-hidden="true">${CHEV}</span>`;
+  return o.slim?`<button class="hg-ready slim" ${o.act}>${o.ring}<b>${o.t}</b><span class="hg-rs">${sub}</span>${chev}</button>`
+  :`<button class="hg-ready" ${o.act}>${o.ring?`<span class="hg-rings">${o.ring}${(o.sides||[]).map((v,i)=>`<span class="hg-side ${i?'e':'s'}">${hRing({cls:'hg-mini-ring',size:78,w:8,p:v.p,col:i?'#35C9C0':'#7C8CFF',anim:o.anim,fs:20,txt:v.txt,say:v.say})}<small aria-hidden="true">${v.lab}</small></span>`).join('')}</span>`:''}<span class="hg-rtx"><b>${o.t}</b>${sub}</span>${chev}</button>`};
 const H_MOON='<path d="M77 72.5A20 20 0 1 1 56.5 45.5 16.5 16.5 0 0 0 77 72.5Z" fill="none" stroke="#C9CCF2" stroke-width="5" stroke-linejoin="round"/>';
 function hMoves(d){const out=[];blocksFor(d).forEach(b=>b.items.forEach(it=>{if(E[it.ex])out.push(E[it.ex].n)}));coreFor(d).forEach(it=>{if(E[it.ex])out.push(E[it.ex].n)});return out}
 function hSpark(pts,col){if(pts.length<2)return'';const mn=Math.min(...pts),mx=Math.max(...pts),rg=(mx-mn)||1;
@@ -59,13 +62,14 @@ function renderHome(){
   if(!homeOn('recovery')){/* switched off in Settings, Home page */}
   else if(HLIVE&&x.rec!=null){
     /* a score from an earlier day names its day and doesn't say what today's session is: the plan doesn't follow it */
-    const old=ld!==t,now=old?readyOf(t):lvl,day=LA(`From ${short(ld)}`,`من ${nice(ld)}`);
-    h+=hCard({act:`data-a="hwhy" aria-expanded="${!!UI.hwhy}"`,ring:hGauge(x.rec,recCol(x.rec),anim),sides:hSides(x,wd,ld),anim,t:H_REC[recBand(x.rec)],sub:[now?hLevelTxt(t,now,old?null:wd&&wd.lvl):'',old?day:''],open:!!UI.hwhy});
-    if(UI.hwhy){const why=wd&&wd.why?wd.why.slice(1):[],cn=hCoachNote(t); /* the first reason is the score itself, which the ring shows */
+    const old=ld!==t,now=old?readyOf(t):lvl,day=LA(`From ${short(ld)}`,`من ${trText(short(ld))}`);
+    const open=!!prefs().homeRec; /* folded until you open it, then as you left it, on all your devices */
+    h+=hCard({slim:!open,act:`data-a="hwhy" aria-expanded="${open}"`,ring:hGauge(x.rec,recCol(x.rec),anim),sides:hSides(x,wd,ld),anim,t:H_REC[recBand(x.rec)],sub:[now?hLevelTxt(t,now,old?null:wd&&wd.lvl):'',old?day:''],open});
+    if(open){const why=wd&&wd.why?wd.why.slice(1):[],cn=hCoachNote(t); /* the first reason is the score itself, which the ring shows */
       h+=`<div class="hg-more">${hStats(x,wd,ld)}${why.length?`<p class="hg-note">${why.map(w=>esc(whyCap(w))).join('<br>')}</p>`:''}${cn&&!(L&&cn===L[1])?`<p class="hg-coach"><span>${esc(cn)}</span></p>`:''}<button class="hg-link" data-a="hgo" data-v="whoop">Open Body ›</button></div>`}
   }else if(L)h+=hCard({act:'data-a="rcopen"',t:L[1],sub:[setBy],go:LA('Quick check','فحص سريع')});
-  else if(HLIVE)h+=hCard(hl?{act:'data-a="rcopen"',ring:hRing({cls:'hg-gauge',size:129,w:13,p:HK_D[t].n/HK_NEED,col:'#7C8CFF',anim,mid:H_MOON,say:hl[1]}),t:hl[0],sub:[hl[1]],go:LA('Morning check-in','الفحص الصباحي')}
-    :{act:'data-a="rcopen"',ring:hGauge(null),t:'No recovery yet',go:LA('Do a quick check instead','أجرِ فحصًا سريعًا بدلًا منه')});
+  else if(HLIVE)h+=hCard(hl?{slim:1,act:'data-a="rcopen"',ring:hRing({cls:'hg-gauge',size:129,w:13,p:HK_D[t].n/HK_NEED,col:'#7C8CFF',anim,mid:H_MOON,say:hl[1]}),t:hl[0],sub:[hl[1]],go:LA('Morning check-in','الفحص الصباحي')}
+    :{slim:1,act:'data-a="rcopen"',ring:hGauge(null),t:'No recovery yet',go:LA('Quick check','فحص سريع')});
   else h+=hCard({act:'data-a="rcopen"',t:'How do you feel today?',go:LA('20-second check-in','تسجيل صباحي في 20 ثانية')});
   if(homeOn('recovery')&&!HLIVE)h+=`<button class="hg-link" data-a="recsrc">${NATIVE?LA('Connect Apple Health, WHOOP or Oura','اربط تطبيق صحتي أو WHOOP أو Oura'):LA('Connect WHOOP or Oura','اربط WHOOP أو Oura')} ›</button>`;
   h+=`</section>`;
@@ -129,7 +133,7 @@ function renderHome(){
 function homeChrome(){document.body.classList.toggle('onhome',UI.tab==='home')}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,t=todayS();
   if(a==='hday'){UI.hday=el.dataset.d;rerender()}
-  if(a==='hwhy'){const key=el.matches(':focus-visible');UI.hwhy=!UI.hwhy;rerender();const b=key&&document.querySelector('.hg-ready');if(b)b.focus({preventScroll:true})}
+  if(a==='hwhy'){const key=el.matches(':focus-visible');const p=prefs();if(p.homeRec)delete p.homeRec;else p.homeRec=1;save();rerender();const b=key&&document.querySelector('.hg-ready');if(b)b.focus({preventScroll:true})}
   if(a==='hlift'){UI.hlift=+el.dataset.v;rerender()}
   if(a==='hsupp'){const k=el.dataset.k;S.suppLog[t]=S.suppLog[t]||{};if(S.suppLog[t][k])delete S.suppLog[t][k];else S.suppLog[t][k]=1;if(!Object.keys(S.suppLog[t]).length)delete S.suppLog[t];save();rerender()}
   if(a==='hprot'){foodPush(t,'Protein (quick add)',20,90);rerender();toast('Added 20 g protein',()=>{const l=(S.food||{})[t]||[];const i=l.map(q=>q.n).lastIndexOf('Protein (quick add)');if(i>=0)l.splice(i,1)})}
