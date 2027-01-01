@@ -78,7 +78,7 @@ test('a recovery score has the color WHOOP gives it, whatever the session is', a
     for (const x of [t, d]) { for (let i = 1; i <= 12; i++) S.wdata[addD(x, -i)] = { rec: 80, hrv: 60, rhr: 50 }; }
     for (const x of [t, d]) S.wdata[x] = { rec: 45, hrv: 45, rhr: 60 }; // yellow in WHOOP, with HRV well below normal
     save(); UI.tab = 'home'; rerender();
-    return { arc: document.querySelectorAll('.hg-gauge path')[1].getAttribute('stroke'), txt: document.querySelector('.hg-rtx').textContent, lvl: whoopDay(t).lvl };
+    return { arc: document.querySelectorAll('.hg-gauge circle')[1].getAttribute('stroke'), txt: document.querySelector('.hg-rtx').textContent, lvl: whoopDay(t).lvl };
   }, d);
   expect(seen.arc).toBe('#FFDE00'); expect(seen.txt).toContain('Yellow recovery');
   expect(seen.lvl).toBe('y'); expect(seen.txt).toContain('Lighter session today'); // a yellow day stays a lighter lifting day
