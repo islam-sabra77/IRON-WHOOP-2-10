@@ -11,13 +11,15 @@
    the coach's plan builder and the time estimate all read it from there.
    ===================================================================== */
 const TP_PAT = { squat: '3-0-1-0', hinge: '3-0-1-0', lunge: '3-0-1-0', glute: '2-0-1-1', quad: '3-0-1-0', ham: '3-0-1-0', calf: '2-1-1-1', tib: '3-0-1-1', abd: '2-0-1-1', add: '2-0-1-1',
-  hpush: '3-0-1-0', vpush: '3-0-1-0', fly: '3-0-1-0', hpull: '2-0-1-1', vpull: '3-0-1-0', lat: '2-0-1-0', rear: '2-0-1-1', cuff: '3-0-2-0', shrug: '3-0-1-1', bi: '3-0-1-0', tri: '3-0-1-0' };
+  hpush: '3-0-1-0', vpush: '3-0-1-0', fly: '3-0-1-0', hpull: '2-0-1-1', vpull: '3-0-1-0', lat: '2-0-1-0', rear: '2-0-1-1', cuff: '3-0-2-0', shrug: '3-0-1-1', bi: '3-0-1-0', tri: '3-0-1-0', fore: '3-0-1-0', neck: '3-0-1-0', hipf: '2-0-1-1' };
 /* moves whose own instructions ask for something else; '' = no tempo (its cue already says how, or it has no lowering) */
 const TP_EX = { bbDeadlift: '2-1-1-0', sumoDL: '2-1-1-0', trapDL: '2-1-1-0', rackPull: '2-1-1-0', kbDeadlift: '2-1-1-0', pendlayRow: '2-1-1-0', gobletBox: '3-1-1-0', kbSwing: '', pullThrough: '2-0-1-0', backExt45: '2-0-1-1',
   sealRow: '3-0-1-1', pecDeck: '3-0-1-1', lowCableFly: '3-0-1-1', frontRaise: '3-0-1-0', yRaise: '2-0-2-0', proneY: '2-0-2-1', proneYTW: '2-0-2-0', bandPA: '2-0-1-1',
   ropePush: '2-0-1-0', bbCurl: '2-0-1-0', ropeHammer: '3-0-1-1', concCurl: '3-0-1-1', doorCurl: '3-0-2-0', revCurl: '3-0-2-0',
   legExt: '2-0-1-1', tke: '2-0-1-1', nordic: '', dbBridge: '2-0-1-1', bedThrust: '2-0-1-2', bridgeMarch: '', lungeKnee: '2-0-1-1', cableAdd: '2-0-1-0', cableAbd: '2-0-1-0', standCalf: '2-2-1-0',
   cableCrunch: '3-0-1-0', hangLegRaise: '3-0-1-0', legRaise: '3-0-1-0', revCrunch: '3-0-1-0', vUp: '3-0-1-0', hangKnee: '3-0-1-0',
+  dbSwing: '', kbSaSwing: '', kbAltSwing: '', kbAmSwing: '', kbDblSwing: '', kbDeadSwing: '', jumpPull: '', negDips: '4-0-0-0', muscleUp: '', shrimp: '3-0-1-0', eccCalf: '3-0-1-0',
+  pauseSq: '3-2-1-0', pauseFrontSq: '3-2-1-0', pauseDL: '2-1-1-0', gobletPause: '3-3-1-0', snatchDL: '2-1-1-0', cleanDL: '2-1-1-0', pauseBench: '3-1-1-0', boardPress: '3-1-1-0', bbFloorPress: '3-1-1-0', pausePU: '3-2-1-0', bandBench: '2-0-1-0', gripMach: '2-0-1-1', neckSide: '2-0-1-1',
   gripper: '3-0-1-1', wristCurl: '3-0-1-0', revWrist: '3-0-1-0', fingerExt: '3-0-1-0', scapPull: '3-0-1-0', bandPullup: '3-0-1-0', archerPull: '3-0-1-0', pseudoPlanche: '3-0-1-0' };
 const tpParse = (t) => { const m = String(t || '').match(/^([0-9x])-([0-9x])-([0-9x])-([0-9x])$/); return m ? m.slice(1) : null; };
 const tpSec = (c) => (c === 'x' ? 1 : +c);

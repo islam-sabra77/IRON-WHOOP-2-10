@@ -1,13 +1,15 @@
 "use strict";
 /* ---------- top bar & tabs ---------- */
+/* the logo in the middle of every page, with search and settings on either side */
+const topBrand=()=>`<div class="brand"><button class="icbtn" data-a="search" aria-label="Search">${IC_SEARCH}</button><h1 class="brandlogo"><img class="wm wm-l" src="img/logo.svg" alt="IRON"><img class="wm wm-d" src="img/logo-white.svg" alt=""></h1><button class="icbtn" data-a="settings" aria-label="Settings">${IC.gear}</button></div>`;
 function renderTop(){
   const tb=document.getElementById('topbar');
-  if(UI.tab!=='train'){tb.innerHTML=`<div class="brand"><h1 class="brandlogo"><img class="wm wm-l" src="img/logo.svg" alt="IRON"><img class="wm wm-d" src="img/logo-white.svg" alt=""></h1><span class="tbr"><button class="icbtn" data-a="search" aria-label="Search">${IC_SEARCH}</button><button class="icbtn" data-a="settings" aria-label="Settings">${IC.gear}</button></span></div>`;return}
+  if(UI.tab!=='train'){tb.innerHTML=topBrand();return}
   const sun=sunOf(UI.date),t=todayS();let chips='';
   for(let i=0;i<7;i++){const d=addD(sun,i),k=tplOf(d);const c=k?KCOLOR(T[k].k):'transparent';const done=S.done[d];
     chips+=`<button class="dchip ${d===UI.date?'sel':''} ${d===t?'today':''} ${done?'done':''} ${k?'':'off'}" style="--c:${done?'var(--ok)':c}" data-a="day" data-d="${d}" aria-label="${nice(d)}"><small>${DS[i]}</small><b class="num">${pd(d).getDate()}</b><span class="bar"></span></button>`}
   const w=inPlan(UI.date)?weekNo(UI.date):null,ph=w?phaseOf(UI.date):null;
-  tb.innerHTML=`<div class="brand"><h1 class="brandlogo"><img class="wm wm-l" src="img/logo.svg" alt="IRON"><img class="wm wm-d" src="img/logo-white.svg" alt=""></h1><span class="tbr"><button class="icbtn" data-a="search" aria-label="Search">${IC_SEARCH}</button><button class="icbtn" data-a="settings" aria-label="Settings">${IC.gear}</button></span></div>
+  tb.innerHTML=`${topBrand()}
   <div class="strip"><button class="arrow" data-a="wk" data-v="-7" aria-label="Previous week">‹</button><div class="days">${chips}</div><button class="arrow" data-a="wk" data-v="7" aria-label="Next week">›</button></div>
   <div class="weeklab"><span>${w?`Week ${w} of ${totalWeeks()} · Cycle ${ph.c+1}, wk ${ph.cw}/${ph.CL}`:'Outside the plan dates'}</span>${UI.date!==t?`<button class="linkbtn" data-a="today">Jump to today</button>`:'<span></span>'}</div>`;
 }

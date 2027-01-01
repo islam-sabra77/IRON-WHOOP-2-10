@@ -264,9 +264,30 @@ test('Apple Health in Arabic', async ({ page }) => {
   await page.evaluate(() => settingsSheet('recovery')); await expect(page.locator('#set-rec')).toContainText('الليلة الماضية 6 س 30 د');
   noErrors(page);
 });
+test('Apple Health’s rings: hours against 7, never a sleep need it doesn’t measure', async ({ page }) => {
+  await phone(page); await openApp(page); await page.evaluate(() => { window.__asked = true; HK = { on: true, from: todayS() }; HK_HAS = true; UI.tab = 'home'; S.prefs.homeRec = 1; });
+  const say = () => page.locator('.hg-ready svg[role="img"]').evaluateAll((a) => a.map((e) => e.getAttribute('aria-label')));
+  await watch(page, 34, [51, 55, 6.3]); expect((await say())[1]).toBe('of 7h sleep, 90%'); expect((await say())[2]).toMatch(/^HRV vs avg, 10\d%$/); await expect(page.locator('.hg-why')).toContainText('HR asleep');
+  await expect(page.locator('.hg-ready')).not.toContainText('Sleep need'); await watch(page, 2, [50, 55, 7.5]); expect(await say()).toEqual(['3 of 7 nights']);
+  noErrors(page);
+});
 test('the website shows the session Apple Health led to on the phone, and AI doesn’t hear of it', async ({ page }) => {
   await openApp(page);
   await page.evaluate(() => { S.hlv = { [todayS()]: 'y' }; UI.tab = 'home'; save(); rerender(); }); await expect(page.locator('.hg-ready')).toContainText('From Apple Health on your iPhone');
   expect(await page.evaluate(() => [readyOf(todayS()), askContext().today.level, recName()].join())).toBe('y,,Check-in');
   noErrors(page);
+});
+
+// The member count (reports page) goes by the WHOOP login, so these two calls have to run for someone with no IRON account.
+for (const where of ['in the iPhone app', 'on the website, where the sign-up screen is waiting']) test('someone who linked WHOOP without an account is synced and counted ' + where, async ({ page }) => {
+  const web = where.includes('website'), calls = [];
+  if (!web) await phone(page);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false })); // test browsers aren't counted
+  await page.context().route(/\/api\/(usage|whoop-data)/, (r) => { calls.push([new URL(r.request().url()).pathname.slice(5), r.request().headers()]); return r.fulfill({ json: r.request().url().includes('usage') ? { ok: true } : { connected: true, records: [], sleeps: [], cycles: [], workouts: [], workoutAccess: true, body: null } }); });
+  await openApp(page);
+  await page.evaluate((on) => { S.whoop.key = 'k'.repeat(64); S.whoop.connected = true; S.whoop.last = 0; save(); localStorage.setItem('iron-acct-on', JSON.stringify({ v: on, t: Date.now() })); localStorage.removeItem('iron-seen'); }, web);
+  calls.length = 0; await page.reload();
+  await expect.poll(() => [...new Set(calls.map((c) => c[0]))].sort(), { timeout: 12000 }).toEqual(['usage', 'whoop-data']);
+  expect(await page.evaluate(() => acct())).toBeNull(); expect(await page.evaluate(() => acctGateNeeded())).toBe(web);
+  for (const [, h] of calls) { expect(h['x-iron-key']).toBe('k'.repeat(64)); expect(h['x-iron-session']).toBeUndefined(); }
 });
