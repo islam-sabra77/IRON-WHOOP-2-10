@@ -60,7 +60,8 @@ for (const lang of ['en', 'ar']) test(`setup (${lang}): picking an answer never 
     const all = await page.locator('#onb .obwrap button[data-a]:not(.obnav button)').evaluateAll((l) => l.map((b) => [b.dataset.a, b.dataset.f || '', b.dataset.v || '']).filter((x) => /^ob(pick|tog|day|sqpick|sqtog)$/.test(x[0])));
     // the lowest choice of the step, and one in the middle
     for (const [a, f, v] of [all.at(-1), all[Math.floor(all.length / 2)]].filter(Boolean)) {
-      const el = page.locator(`#onb [data-a="${a}"][data-v="${v}"]${f ? `[data-f="${f}"]` : ''}`).first();
+      const alone = f && all.filter((x) => x[1] === f).length === 1; // a single switch changes its own value when tapped
+      const el = page.locator(`#onb [data-a="${a}"]${alone ? '' : `[data-v="${v}"]`}${f ? `[data-f="${f}"]` : ''}`).first();
       if (!(await el.count())) continue; // the first pick took this question away
       if (await pickStays(page, '#onb', el, `${st} ${f} ${v}`)) moved.push(st);
       if (a === 'obtog' || a === 'obday') await pickStays(page, '#onb', el, `${st} ${f} ${v} again`); // and taken back
