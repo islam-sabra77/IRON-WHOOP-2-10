@@ -8,7 +8,8 @@
    ===================================================================== */
 /* the client's video: the coach may have put another one on their own phone, and that one never reaches the client */
 const lkVid = (id) => YT[id] || null;
-const lkMus = (id) => { const m = libMus(id), s = m.s.filter((x) => !m.p.includes(x)), n = (l) => l.map((x) => LA(MUSC_NAME[x], LIB_MUS_AR[x])).join(LA(', ', '، ')); return [[LA('Main', 'أساسية'), n(m.p)], [LA('Also', 'مساعدة'), n(s)]].filter((x) => x[1]); };
+/* the list already names the main muscles on the row itself */
+const lkMus = (id, row) => { const m = libMus(id), s = m.s.filter((x) => !m.p.includes(x)), n = (l) => l.map((x) => LA(MUSC_NAME[x], LIB_MUS_AR[x])).join(LA(', ', '، ')); return [[LA('Main', 'أساسية'), row ? '' : n(m.p)], [row ? LA('Also works', 'يشغّل أيضًا') : LA('Also', 'مساعدة'), n(s)]].filter((x) => x[1]); };
 const lkCue = (id) => cueOf(E[id]) || LA('No how-to yet.', 'لا شرح بعد.');
 const lkSrc = (v) => (NATIVE ? `${SITE}/api/player?v=${v}` : `https://www.youtube-nocookie.com/embed/${v}?autoplay=1&playsinline=1&rel=0&modestbranding=1`);
 const lkPic = (v) => `<img src="https://i.ytimg.com/vi/${v}/hqdefault.jpg" alt="" loading="lazy" decoding="async">`;
@@ -23,7 +24,7 @@ function lkStage(id, k, live) {
 function lkOpenHTML(id, k, live) {
   const v = lkVid(id);
   return `<div class="lkopen" data-lk="${esc(k)}">${lkStage(id, k, live)}<p class="lkcue">${esc(trText(lkCue(id)))}</p>
-  <dl class="lkmus" data-raw>${lkMus(id).map((x) => `<div><dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>
+  <dl class="lkmus" data-raw>${lkMus(id, k[0] === 'p').map((x) => `<div><dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>
   <div class="lkfoot" data-raw>${v ? `<a href="https://www.youtube.com/shorts/${v}" target="_blank" rel="noopener">${esc(LA('Open on YouTube', 'افتح على يوتيوب'))}</a>` : ''}${k[0] === 's' ? `<button data-a="lkshut" data-v="${id}" data-k="${esc(k)}">${esc(LA('Close', 'إغلاق'))}</button>` : ''}</div></div>`;
 }
 /* on an exercise in a session: the picture and the how-to side by side, like on the client's card */
