@@ -2,7 +2,7 @@ name: Tests
 on:
   pull_request:
   push:
-    branches: [main, claude/release-2027-01-03]
+    branches: [main]
 jobs:
   test:
     runs-on: ubuntu-latest
