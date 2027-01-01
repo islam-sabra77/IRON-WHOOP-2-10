@@ -11,9 +11,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const read = (f) => fs.readFileSync(path.join(root, 'js', f), 'utf8').replace(/^"use strict";?\s*$/m, '');
 // the library, the skill moves and the tempo file, without a page: everything else is a stand-in
 const lib = read('01-data-exercises-plan-generator.js'), skills = read('26-skills.js');
-const stub = `var YT = {}, document = { addEventListener() {}, querySelectorAll: () => [] }, localStorage = { getItem: () => null, setItem() {} }, IC = {}; function LA(en) { return en; }`;
+const more = read('07-supps-habits-videos-sync.js').match(/const PAT_NEAR=\{[\s\S]*?\};/)[0] + '\n' + read('11-more-exercises.js');
+const stub = `var YT = {}, AR = {}, document = { addEventListener() {}, querySelectorAll: () => [] }, localStorage = { getItem: () => null, setItem() {} }, IC = {}; function LA(en) { return en; }`;
 const ctx = vm.createContext({ console, setTimeout, clearTimeout });
-vm.runInContext([stub, lib, skills.slice(0, skills.indexOf('/* focus areas')), read('48-tempo.js'), 'globalThis.out = { E, META, TP_PAT, TP_EX, TP_OWN, TP_W, tempoDef, tempoRep, tpParse, tpPhases };'].join('\n'), ctx);
+vm.runInContext([stub, lib, more, skills.slice(0, skills.indexOf('/* focus areas')), read('48-tempo.js'), 'globalThis.out = { E, META, TP_PAT, TP_EX, TP_OWN, TP_W, tempoDef, tempoRep, tpParse, tpPhases };'].join('\n'), ctx);
 const { E, META, TP_EX, TP_OWN, TP_W, tempoDef, tempoRep, tpParse, tpPhases } = ctx.out;
 const ids = Object.keys(E), of = (id) => tempoDef(id, 'acc', false).split('-');
 

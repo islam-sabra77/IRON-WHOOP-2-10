@@ -12,7 +12,7 @@ const INJ_IMPACT=new Set();
   Object.keys(INJ).forEach(k=>delete INJ[k]);Object.assign(INJ,names);
   Object.assign(INJ_AREA,{apt:'hips',nk:'tspine',sc:'shoulders',ub:'tspine',pc:'shoulders',gr:'hips',hm:'hams',ac:'ankles',ft:'ankles'})})();
 /* which moves load the newer areas: by movement pattern, then by name for impact and overhead work */
-const INJ_PAT={nk:['shrug','vpush','carry','coreFlex'],sc:['vpush','lat','vpull','shrug','fly'],ub:['hinge','shrug','carry','hpull'],pc:['hpush','fly'],gr:['add','lunge'],hm:['ham','hinge'],ac:['calf'],ft:[]};
+const INJ_PAT={nk:['neck','shrug','vpush','carry','coreFlex'],sc:['vpush','lat','vpull','shrug','fly'],ub:['hinge','shrug','carry','hpull'],pc:['hpush','fly'],gr:['add','lunge'],hm:['ham','hinge'],ac:['calf'],ft:[]};
 (function injAugment(){
   const impact=/\b(run|running|sprint|jump|jumping|skip|skipping|burpee|box jump|hop|bound|jack|plyo|broad)/i,sprint=/\b(sprint|run|running|bound|broad jump)/i,overhead=/(overhead|military|push press|snatch|jerk|thruster)/i,dip=/\bdips?\b/i,crunch=/(crunch|sit-up|situp|v-up|toes to bar)/i;
   Object.keys(META).forEach(id=>{const m=META[id],n=(E[id]&&E[id].n)||'',add=j=>{if(!m.av.includes(j))m.av.push(j)};
@@ -36,7 +36,7 @@ function injSafeFor(ex,set){
   if(m&&E[ex]){
     const a=S.prof&&S.prof.ans,eqs=a?eqList(a.equip):null,pats=[m.pat,...((typeof PAT_NEAR==='object'&&PAT_NEAR[m.pat])||[])],alts=E[ex].a||[];
     const score=id=>{const q=META[id];return pats.indexOf(q.pat)*10+Math.abs(q.lvl-m.lvl)+(!!E[id].t!==!!E[ex].t?4:0)+(eqs&&!eqs.includes(q.eq)?20:0)+(alts.includes(id)?-8:0)+(q.eq===m.eq?-.5:0)};
-    const c=Object.keys(META).filter(id=>id!==ex&&id!=='rampUp'&&E[id]&&pats.includes(META[id].pat)&&!META[id].av.some(j=>set.has(j)));
+    const c=Object.keys(META).filter(id=>id!==ex&&id!=='rampUp'&&E[id]&&!META[id].x&&pats.includes(META[id].pat)&&!META[id].av.some(j=>set.has(j)));
     c.sort((x,y)=>score(x)-score(y)||(x<y?-1:1));best=c[0]||null}
   return INJCACHE[key]=best}
 function injSwap(d,x){let set=injOn(d);

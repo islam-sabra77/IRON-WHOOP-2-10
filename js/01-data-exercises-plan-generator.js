@@ -364,7 +364,7 @@ medBallSlam:'power|gym|1|lb|',jumpSquat:'power|bw|2|kn,an|',broadJump:'power|bw|
 const META={};Object.keys(META_RAW).forEach(id=>{const[p,eq,l,av,f]=META_RAW[id].split('|');META[id]={pat:p,eq,lvl:+l,av:av?av.split(','):[],main:f==='M'}});
 // auto-alternatives for exercises without a hand-picked list
 Object.keys(META).forEach(id=>{if(E[id]&&!E[id].a){E[id].a=Object.keys(META).filter(x=>x!==id&&META[x].pat===META[id].pat&&E[x]).slice(0,4)}});
-let EXDB_COUNT=Object.keys(META).length+21; // strength/core/cardio moves + mobility & warm-up drills
+let EXDB_COUNT=0; // every move in the library, counted once it is all loaded (53-library.js)
 
 /* =====================================================================
    PLAN GENERATOR
@@ -408,13 +408,13 @@ function buildPlan(a){
   const sc=assess(a),inj=new Set(a.inj||[]),eqs=eqList(a.equip),L=sc.lvl,strength=a.goal==='strength'&&L>=2;
   const week={},rot={},tpls={},mob={},wu={};
   const eqRank=(id,role)=>{const e=META[id].eq;if(role==='main'&&L>=2&&['squat','hinge'].includes(META[id].pat))return['bb','gym','db','kb','band','bw'].indexOf(e);if(role==='main'){const o=strength?['bb','db','gym','kb','band','bw']:L>=2?['db','gym','bb','kb','band','bw']:['db','gym','kb','band','bw','bb'];return o.indexOf(e)}return['gym','db','band','bw','kb','bb'].indexOf(e)};
-  const cands=(pats,role,lvlCap,needMain)=>Object.keys(META).filter(id=>{const m=META[id];if(!E[id]||!pats.includes(m.pat)||!eqs.includes(m.eq))return false;if(m.av.some(j=>inj.has(j)))return false;if(m.lvl>lvlCap)return false;if(needMain&&!m.main)return false;if(['coreAE','coreAR','coreLat','coreFlex','cardio','power'].includes(m.pat))return false;return true});
+  const cands=(pats,role,lvlCap,needMain)=>Object.keys(META).filter(id=>{const m=META[id];if(!E[id]||m.x||!pats.includes(m.pat)||!eqs.includes(m.eq))return false;if(m.av.some(j=>inj.has(j)))return false;if(m.lvl>lvlCap)return false;if(needMain&&!m.main)return false;if(['coreAE','coreAR','coreLat','coreFlex','cardio','power'].includes(m.pat))return false;return true});
   const pick=(pats,role,used,prefer)=>{
     let list=cands(pats,role,L,role==='main');if(!list.length)list=cands(pats,role,3,role==='main');if(!list.length)list=cands(pats,role,3,false);
     list=list.filter(id=>!used.has(id));if(!list.length)return null;
     const nv=id=>YT[id]?0:1.2;list.sort((x,y)=>((week[x]||0)*10+eqRank(x,role)+pats.indexOf(META[x].pat)*.5+nv(x)+(prefer&&prefer.has(x)?3:0))-((week[y]||0)*10+eqRank(y,role)+pats.indexOf(META[y].pat)*.5+nv(y)+(prefer&&prefer.has(y)?3:0)));
     const id=list[0];week[id]=(week[id]||0)+1;used.add(id);if(role!=='main'&&list[1])rot[id]=list[1];return id};
-  const corePick=(pats,used)=>{let l=Object.keys(META).filter(id=>pats.includes(META[id].pat)&&eqs.includes(META[id].eq)&&!META[id].av.some(j=>inj.has(j))&&META[id].lvl<=Math.max(L,1)&&!used.has(id)&&E[id]);
+  const corePick=(pats,used)=>{let l=Object.keys(META).filter(id=>!META[id].x&&pats.includes(META[id].pat)&&eqs.includes(META[id].eq)&&!META[id].av.some(j=>inj.has(j))&&META[id].lvl<=Math.max(L,1)&&!used.has(id)&&E[id]);
     l.sort((x,y)=>(week[x]||0)-(week[y]||0));const id=l[0];if(!id)return null;week[id]=(week[id]||0)+1;used.add(id);return[id,E[id].t?'coreT':'coreR']};
   const keep=a.len==45?2:a.len==60?3:9;
   const mods={muscle:'',strength:'',fat:'',health:''};
