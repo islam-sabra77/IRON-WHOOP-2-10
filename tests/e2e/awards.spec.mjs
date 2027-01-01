@@ -40,7 +40,7 @@ test('the Achievements page, weekly goal card and monthly recap', async ({ page 
   expect(await page.locator('.awb.on').count()).toBeGreaterThanOrEqual(3);
   await page.locator('.awrecap').first().click();
   await expect(page.locator('.sheet img[alt$="recap"]')).toBeVisible();
-  const m = await page.evaluate(() => monthStats(todayS().slice(0, 7)));
+  const m = await page.evaluate(() => monthStats(Object.keys(S.done).sort().pop().slice(0, 7))); // the month of the last session: on the 1st, this month has none yet
   expect(m.sessions).toBeGreaterThan(0);
   noErrors(page);
 });
