@@ -13,7 +13,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - if: matrix.v == 'old'
-        run: sed -i "/serviceWorkers: 'block'/d" e2e/admin.spec.mjs
+        run: |
+          sed -i "/serviceWorkers: 'block'/d" e2e/admin.spec.mjs
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install
