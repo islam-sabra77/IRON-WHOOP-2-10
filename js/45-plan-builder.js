@@ -224,7 +224,7 @@ function bxExHTML(t, x, part, bi, ii, lab, last) {
   const sum = [`${n.s} × ${n.r}${e.t ? ' ' + LA('s', 'ث') : ''}`, n.i != null && part === 's' ? `RIR ${n.i}` : '', n.q != null ? `${n.q} ${LA('s', 'ث')}` : '', n.t, n.w ? `${toDisp(n.w)} ${unitW()}` : n.pc ? `${n.pc}%` : ''].filter(Boolean).map((q) => `<bdi>${esc(q)}</bdi>`).join(' · ');
   const b = (act, l, x2, dis) => `<button class="mini" data-a="${act}" data-k="${id}" ${x2 || ''} ${dis ? 'disabled' : ''}>${l}</button>`;
   return `<article class="bxex ${open ? 'open' : ''}"><button class="bxexh" data-a="bxopen" data-k="${id}" aria-expanded="${open}"><span class="lab">${lab}</span><span class="bxtx"><b>${esc(e.n)}</b><small class="num" data-raw>${n.auto ? `<i class="cxpill">${esc(LA('Auto', 'تلقائي'))}</i> ` : ''}${sum}${n.v ? ' ' + IC.cam : ''}</small>${n.n ? `<small class="bxn" data-raw>${esc(n.n)}</small>` : ''}${inj ? `<small class="bxwarn" data-raw>${esc(LA(`Loads the ${INJ_SHORT[inj]}`, `يحمّل ${INJ_SHORT_AR[inj]}`))}</small>` : ''}</span><span class="chev">${CHEV}</span></button>
-  ${open ? `<div class="bxexb"><div class="grid2">${bxStep('p.s', LA('Sets', 'المجموعات'), n.s, 1)}${bxStep('p.r', e.t ? LA('Seconds', 'الثواني') : LA('Reps', 'التكرارات'), n.r, e.t ? 5 : 1)}
+  ${open ? `<div class="bxexb">${lkStrip(x[0], 's|' + id + '|' + x[0])}<div class="grid2">${bxStep('p.s', LA('Sets', 'المجموعات'), n.s, 1)}${bxStep('p.r', e.t ? LA('Seconds', 'الثواني') : LA('Reps', 'التكرارات'), n.r, e.t ? 5 : 1)}
     ${part === 's' ? bxStep('p.i', LA('Reps in reserve', 'تكرارات الاحتياط'), n.i, 1) : ''}${bxStep('p.q', LA('Rest, seconds', 'الراحة، ثوانٍ'), n.q, 15)}
     ${load ? bxStep('p.w', LA('Weight', 'الوزن') + ' ' + (UI.cm.pc || n.pc ? '%' : unitW()), UI.cm.pc || n.pc ? n.pc : n.w ? toDisp(n.w) : null, 2.5) : ''}</div>
     ${load ? `<div class="cxswitch" data-raw>${[['', LA('Weight in ', 'الوزن بـ ') + unitW()], ['1', LA('% of best lift', '% من أفضل رفعة')]].map(([v, l]) => `<button class="${!!v === !!(UI.cm.pc || n.pc) ? 'on' : ''}" data-a="bxpc" data-v="${v}">${esc(l)}</button>`).join('')}</div>` : ''}
@@ -260,7 +260,7 @@ function bxPickRows() {
   const all = libFind(q.q, q.part === 'c' ? 'core' : q.g, q.eq, { ok: (id) => id !== q.rep, first: (id) => (pat && libPat(id) === pat ? 4 : 0) - (id in no ? no[id] : (no[id] = bxNo(id))) });
   const l = q.fit ? all.filter((id) => !no[id]) : all, hid = all.length - l.length;
   return `<div class="bxcount" data-raw><span class="num">${esc(LA(`${libN(l.length)} ${l.length === 1 ? 'exercise' : 'exercises'}`, `${libN(l.length)} تمرينًا`))}</span>${hid ? `<button data-a="bxfit">${esc(LA(`Show ${libN(hid)} that don’t fit`, `أظهر ${libN(hid)} لا تناسبه`))}</button>` : ''}</div>`
-    + l.slice(0, lim).map((id) => { const on = q.got.includes(id), j = libHit(id, inj); return `<button class="bxp ${on ? 'on' : ''}" data-a="bxadd" data-v="${id}" aria-pressed="${on}"><span><b>${esc(E[id].n)}</b><small data-raw>${esc([libKitL(id), libMusL(id)].filter(Boolean).join(' · '))}${no[id] > 1 ? ' · ' + esc(LA('not in their kit', 'ليس ضمن معداته')) : ''}${j ? ' · ' + esc(LA(`loads the ${INJ_SHORT[j]}`, `يحمّل ${INJ_SHORT_AR[j]}`)) : ''}</small></span><i aria-hidden="true">${on ? IC.check : IC.plus}</i></button>`; }).join('')
+    + l.slice(0, lim).map((id) => { const on = q.got.includes(id), j = libHit(id, inj); return lkRow(id, on, `${esc([libKitL(id), libMusL(id)].filter(Boolean).join(' · '))}${no[id] > 1 ? ' · ' + esc(LA('not in their kit', 'ليس ضمن معداته')) : ''}${j ? ' · ' + esc(LA(`loads the ${INJ_SHORT[j]}`, `يحمّل ${INJ_SHORT_AR[j]}`)) : ''}`, !!q.rep); }).join('')
     + libMore(l.length, lim, 'bxmore') + (l.length || hid ? '' : `<p class="muted u-fs-14" data-raw>${esc(LA('Nothing matches', 'لا نتائج'))}</p>`);
 }
 function bxPickSheet() {
@@ -351,19 +351,19 @@ document.addEventListener('click', (ev) => {
   else if (a === 'bxsess') { st.open = null; cpGo({ v: 'sess', id: st.cid, k: v }); }
   else if (a === 'bxcopy') { const key = bxAddSession(p, bxT()); bxKeep(); st.open = null; cpSwap({ v: 'sess', id: st.cid, k: key }); toast(LA('Copied. Pick its day under Week', 'نُسخت. اختر يومها من الأسبوع')); }
   else if (a === 'bxsdel') { if (!confirm(LA('Delete this session?', 'حذف هذه الجلسة؟'))) return; const key = cpAt().k; delete p.plan.tpls[key]; p.keys = p.keys.filter((x) => x !== key); for (let i = 0; i < 7; i++) if (p.plan.map[i] === key) p.plan.map[i] = 'rest'; bxKeep(); cpBack(); }
-  else if (a === 'bxopen') { st.open = st.open === k ? null : k; st.pc = 0; st.opt = 0; bxDone(); }
+  else if (a === 'bxopen') { st.open = st.open === k ? null : k; UI.lk = null; st.pc = 0; st.opt = 0; bxDone(); }
   else if (a === 'bxmove') { st.open = k; bxMoveEx(+v); bxDone(); }
   else if (a === 'bxdel') { st.open = k; const q = bxCur(); if (!q) return; q.l.splice(q.i, 1); if (q.part === 's' && !q.l.length) q.t.blocks.splice(q.bi, 1); st.open = null; bxDone(); }
   else if (a === 'bxlink') { st.open = k; const q = bxCur(); if (!q) return; const B = q.t.blocks;
     if (q.i) { const rest = q.l.splice(q.i); B.splice(q.bi + 1, 0, { i: rest }); st.open = `s|${q.bi + 1}|0`; } else { const n = B[q.bi + 1]; if (!n) return; if (q.l.length + n.i.length > 3) { toast(LA('A superset holds up to 3 exercises', 'المجموعة المزدوجة حتى 3 تمارين')); return; } q.l.push(...n.i); B.splice(q.bi + 1, 1); }
     bxDone(); }
-  else if (a === 'bxpick') { if (k) st.open = k; const q = v === 'rep' ? bxCur() : null; UI.bxp = { part: el.dataset.p || 's', rep: q ? q.l[q.i][0] : '', g: 'all', eq: '', q: '', fit: 1, got: [] }; bxPickSheet(); }
+  else if (a === 'bxpick') { if (k) st.open = k; const q = v === 'rep' ? bxCur() : null; UI.bxp = { part: el.dataset.p || 's', rep: q ? q.l[q.i][0] : '', g: 'all', eq: '', q: '', fit: 1, got: [] }; UI.lk = null; bxPickSheet(); }
   else if (a === 'bxpg' || a === 'bxpe') { UI.bxp[a === 'bxpg' ? 'g' : 'eq'] = v; UI.bxp.lim = 0; libKeep(bxPickSheet); }
   else if (a === 'bxmore') { UI.bxp.lim = (UI.bxp.lim || LIB_PAGE) + LIB_PAGE; document.getElementById('bxlist').innerHTML = bxPickRows(); }
   else if (a === 'bxfit') { UI.bxp.fit = UI.bxp.fit ? 0 : 1; UI.bxp.lim = 0; libKeep(bxPickSheet); }
   else if (a === 'bxadd') { const q = UI.bxp, t = bxT();
     if (q.rep) { const c = bxCur(), x = c && c.l[c.i]; if (!x) return; const own = x[3]; if (own && !!E[v].t !== !!E[x[0]].t) x[3] = bxDef(v, x[1]); if (own && (E[v].bw || E[v].t)) { delete x[3].w; delete x[3].pc; } x[0] = v; if (q.part === 'c') x[1] = bxRole(v, t, 'c'); closeSheet(); bxDone(); return; }
-    q.got = q.got.includes(v) ? q.got.filter((x) => x !== v) : [...q.got, v]; el.classList.toggle('on', q.got.includes(v)); el.setAttribute('aria-pressed', q.got.includes(v)); el.querySelector('i').innerHTML = q.got.includes(v) ? IC.check : IC.plus; document.querySelector('.bxok span').textContent = bxOkText(); }
+    q.got = q.got.includes(v) ? q.got.filter((x) => x !== v) : [...q.got, v]; el.closest('.bxp').classList.toggle('on', q.got.includes(v)); el.setAttribute('aria-pressed', q.got.includes(v)); el.querySelector('i').innerHTML = q.got.includes(v) ? IC.check : IC.plus; document.querySelector('.bxok span').textContent = bxOkText(); }
   else if (a === 'bxok') { const q = UI.bxp, t = bxT(), free = q.part === 'c' ? 4 - (t.core || []).length : 12 - t.blocks.length; if (q.got.length > free) toast(q.part === 'c' ? LA('Core holds up to 4 exercises', 'الجذع حتى 4 تمارين') : LA('A session holds up to 12 exercises', 'الجلسة حتى 12 تمرينًا')); q.got.forEach((id) => { const r = bxRole(id, t, q.part), x = [id, r, 0, bxDef(id, r)]; if (q.part === 'c') { t.core = (t.core || []).concat([x]).slice(0, 4); } else if (t.blocks.length < 12) t.blocks.push({ i: [x] }); }); closeSheet(); bxDone(); }
   else if (a === 'bxhabadd') { const i = document.getElementById('bxhab'), t = i && i.value.trim(); if (!t) return; if (p.habits.length >= 8) { toast(LA('Up to 8 habits', 'حتى 8 عادات')); return; } p.habits.push({ n: t.slice(0, 40), e: '✅' }); bxDone(); }
   else if (a === 'bxhabdel') { p.habits.splice(+v, 1); bxDone(); }
