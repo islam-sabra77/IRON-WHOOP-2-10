@@ -259,14 +259,14 @@ function bxPickRows() {
   const q = UI.bxp, a = cmAns(cmById(UI.cm.cid)), inj = new Set(a.inj || []), pat = q.rep ? libPat(q.rep) : '', lim = q.lim || LIB_PAGE, no = {};
   const all = libFind(q.q, q.part === 'c' ? 'core' : q.g, q.eq, { ok: (id) => id !== q.rep, first: (id) => (pat && libPat(id) === pat ? 4 : 0) - (id in no ? no[id] : (no[id] = bxNo(id))) });
   const l = q.fit ? all.filter((id) => !no[id]) : all, hid = all.length - l.length;
-  return `<div class="bxcount" data-raw><span class="num">${esc(LA(`${l.length} ${l.length === 1 ? 'exercise' : 'exercises'}`, `${l.length} تمرينًا`))}</span>${hid ? `<button data-a="bxfit">${esc(LA(`Show ${hid} that don’t fit`, `أظهر ${hid} لا تناسبه`))}</button>` : ''}</div>`
+  return `<div class="bxcount" data-raw><span class="num">${esc(LA(`${libN(l.length)} ${l.length === 1 ? 'exercise' : 'exercises'}`, `${libN(l.length)} تمرينًا`))}</span>${hid ? `<button data-a="bxfit">${esc(LA(`Show ${libN(hid)} that don’t fit`, `أظهر ${libN(hid)} لا تناسبه`))}</button>` : ''}</div>`
     + l.slice(0, lim).map((id) => { const on = q.got.includes(id), j = libHit(id, inj); return `<button class="bxp ${on ? 'on' : ''}" data-a="bxadd" data-v="${id}" aria-pressed="${on}"><span><b>${esc(E[id].n)}</b><small data-raw>${esc([libKitL(id), libMusL(id)].filter(Boolean).join(' · '))}${no[id] > 1 ? ' · ' + esc(LA('not in their kit', 'ليس ضمن معداته')) : ''}${j ? ' · ' + esc(LA(`loads the ${INJ_SHORT[j]}`, `يحمّل ${INJ_SHORT_AR[j]}`)) : ''}</small></span><i aria-hidden="true">${on ? IC.check : IC.plus}</i></button>`; }).join('')
     + libMore(l.length, lim, 'bxmore') + (l.length || hid ? '' : `<p class="muted u-fs-14" data-raw>${esc(LA('Nothing matches', 'لا نتائج'))}</p>`);
 }
 function bxPickSheet() {
   const q = UI.bxp;
   openSheet(`<h4 class="disp" data-raw>${esc(q.rep ? LA('Replace with', 'استبدل بـ') : q.part === 'c' ? LA('Add core', 'أضف تمارين الجذع') : LA('Add exercises', 'أضف تمارين'))}</h4>
-  <input type="search" data-in="bxq" value="${esc(q.q)}" placeholder="${esc(LA(`Search ${EXDB_COUNT} exercises`, `ابحث في ${EXDB_COUNT} تمرينًا`))}" autocomplete="off" aria-label="${esc(LA('Search', 'بحث'))}">
+  <input type="search" data-in="bxq" value="${esc(q.q)}" placeholder="${esc(LA(`Search ${libN(EXDB_COUNT)} exercises`, `ابحث في ${libN(EXDB_COUNT)} تمرينًا`))}" autocomplete="off" aria-label="${esc(LA('Search', 'بحث'))}">
   ${q.part === 'c' ? libBar(LIB_EQG, q.eq, 'bxpe', 'kit') : libFilters(q.g, q.eq, 'bxpg', 'bxpe')}
   ${tgl(esc(LA('Fits their equipment and injuries', 'يناسب معداته وإصاباته')), q.fit, 'data-a="bxfit"')}
   <div id="bxlist">${bxPickRows()}</div>

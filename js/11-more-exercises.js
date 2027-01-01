@@ -89,7 +89,7 @@ bbSealRow|Barbell seal row|Lie face down on a high bench, pull the bar to it.|hp
 bbCsRow|Chest-supported barbell row|Chest on an incline bench, row without moving the back.|hpull|bb|2||M||Nl4wbLCI-eQ|تجديف بالبار مع دعم الصدر|incline row
 bbRearRow|Barbell rear-delt row|Wide grip, pull high to the chest, elbows out.|rear|bb|2|lb||reardelts,upperback/biceps|fci8JMz9wR0|تجديف الكتف الخلفي بالبار|wide-grip row
 saBbRow|Single-arm barbell row|Grip the middle of the bar, keep it level, pull to the hip.|hpull|bb|3|lb|u||dGZknYuLChQ|تجديف بالبار بذراع واحدة|
-bbHighPull|Barbell high pull|Snap the hips, shrug, lead with high elbows.|power|bb|3|sh,lb||traps,glutes,hams/delts,upperback|17Cduxih2kY|سحب عالٍ بالبار|
+bbHighPull|Barbell high pull|Snap the hips, shrug, lead with high elbows.|power|bb|3|sh,lb||traps,glutes,hams/delts,upperback|17Cduxih2kY|سحب عالي بالبار|
 behindShrug|Behind-the-back barbell shrug|Bar behind the thighs, chest proud, lift and pause.|shrug|bb|2|||traps/forearms|93adkLlUotA|هز الكتفين والبار خلف الظهر|
 snatchShrug|Snatch-grip shrug|Wide grip, lift the shoulders up and slightly back.|shrug|bb|2|||traps,upperback/forearms|TOfpapB5wF8|هز الكتفين بقبضة واسعة|
 ohShrug|Overhead shrug|Bar locked out overhead, push it a little higher with the shoulders.|shrug|bb|3|sh||traps/delts,upperback|PenUB4RjC74|هز الكتفين والبار فوق الرأس|
@@ -125,7 +125,7 @@ powerClean|Power clean|Push the floor, snap the hips, catch on the shoulders abo
 squatClean|Clean (full squat)|Pull tall, drop under fast, catch in a front squat, stand.|power|bb|3|lb,sh,wr,kn||glutes,hams,quads,traps/upperback,calves|IRjfBWlrnEE|كلين كامل|olympic weightlifting squat clean
 hangPowerClean|Hang power clean|From just above the knee, snap the hips, elbows through fast.|power|bb|3|lb,sh,wr,kn||glutes,hams,quads,traps/upperback,calves|CCZK0ouzd4A|باور كلين من التعليق|olympic weightlifting
 hangClean|Hang clean|From the hang, pull tall, catch low, stand up.|power|bb|3|lb,sh,wr,kn||glutes,hams,quads,traps/upperback|ef2d9yDVGIA|كلين من التعليق|olympic weightlifting
-highHangClean|High-hang clean|Start tall with a small dip, jump and pull under.|power|bb|3|lb,sh,wr,kn||glutes,quads,traps/hams,upperback|mXCkIdYIWVs|كلين من تعليق عالٍ|olympic weightlifting
+highHangClean|High-hang clean|Start tall with a small dip, jump and pull under.|power|bb|3|lb,sh,wr,kn||glutes,quads,traps/hams,upperback|mXCkIdYIWVs|كلين من تعليق عالي|olympic weightlifting
 blockClean|Block clean|Bar starts on blocks. Same pull, less strain on the back.|power|bb|3|sh,wr,kn||glutes,quads,traps/hams,upperback|T4EAdzwVEg4|كلين من على المكعبات|olympic weightlifting
 muscleClean|Muscle clean|No dip under the bar. Pull high and turn it over to the shoulders.|power|bb|3|sh,wr||traps,delts,upperback/glutes,hams|vO5JVdcY1jg|ماسل كلين|olympic weightlifting
 tallClean|Tall clean|Start tall with no dip, pull yourself under, catch low.|power|bb|3|sh,wr,kn||traps,quads/upperback,glutes|Un3Mb64LV-E|كلين من الوقوف الكامل|olympic weightlifting
@@ -146,14 +146,14 @@ behindJerk|Behind-the-neck jerk|Bar on the upper back, dip straight, drive and l
 jerkDip|Jerk dip and drive|Heavy bar in the rack, short straight dip, drive up on the feet.|power|bb|3|kn,wr||quads,glutes/calves,abs|-hpclLozmkY|هبوط ودفع الجيرك|olympic weightlifting
 cleanPull|Clean pull|Pull like a clean, finish tall with a shrug, arms long.|power|bb|3|lb||glutes,hams,traps/quads,upperback|L--r1JbkAn4|سحب الكلين|olympic weightlifting
 snatchPull|Snatch pull|Wide grip, finish tall with a shrug, bar close.|power|bb|3|lb||glutes,hams,traps/quads,upperback|G1QygZ3Kd3w|سحب السناتش|olympic weightlifting
-cleanHighPull|Clean high pull|Finish the pull tall, elbows high and out.|power|bb|3|lb,sh||glutes,traps,hams/delts,upperback|er9Rc2S_kLA|سحب عالٍ للكلين|olympic weightlifting
-snatchHighPull|Snatch high pull|Wide grip, full extension, elbows high.|power|bb|3|lb,sh||glutes,traps,hams/delts,upperback|9WRp0a5hcb0|سحب عالٍ للسناتش|olympic weightlifting
+cleanHighPull|Clean high pull|Finish the pull tall, elbows high and out.|power|bb|3|lb,sh||glutes,traps,hams/delts,upperback|er9Rc2S_kLA|سحب عالي للكلين|olympic weightlifting
+snatchHighPull|Snatch high pull|Wide grip, full extension, elbows high.|power|bb|3|lb,sh||glutes,traps,hams/delts,upperback|9WRp0a5hcb0|سحب عالي للسناتش|olympic weightlifting
 cleanDL|Clean deadlift|Clean grip and posture, chest up, stand under control.|hinge|bb|3|lb|M|quads,glutes,hams/upperback,traps|-vMSNne4wVM|رفعة مميتة بوضعية الكلين|olympic weightlifting
 sotsPress|Sots press|Sit in a deep squat and press the light bar up.|vpush|bb|3|sh,kn||delts,triceps/quads,upperback|nFClOkvl3Ok|ضغط سوتس من القرفصاء|
 thruster|Barbell thruster|Front squat, then use the drive to press overhead.|power|bb|2|sh,lb,wr,kn||quads,glutes,delts/triceps,abs|8FhjyoAlaFg|ثراستر بالبار|squat to press
 bearComplex|Bear complex|Clean, front squat, press, back squat, press. No rest between.|cardio|bb|3|sh,lb,wr,kn||quads,glutes,delts/traps,triceps,hams|XME12YrSdWs|تمرين الدب المركب|barbell complex
 clusterBB|Barbell cluster|Every rep starts from the floor: squat clean straight into a thruster.|cardio|bb|3|sh,lb,wr,kn||quads,glutes,delts/traps,hams|0sjSTNLmrmE|كلاستر بالبار|
-sdhp|Sumo deadlift high pull|Wide stance, hips snap, pull the bar to the collarbones.|power|bb|3|sh,lb||glutes,hams,traps/delts,quads|jsagEnYmoIE|رفعة سومو مع سحب عالٍ|crossfit
+sdhp|Sumo deadlift high pull|Wide stance, hips snap, pull the bar to the collarbones.|power|bb|3|sh,lb||glutes,hams,traps/delts,quads|jsagEnYmoIE|رفعة سومو مع سحب عالي|crossfit
 bbJumpSq|Barbell jump squat|Very light bar, quarter dip, jump, soft landing.|power|bb|3|kn,an,lb||quads,glutes/calves|2NRHYu_3mwA|سكوات مع قفز بالبار|
 lmSquat|Landmine squat|Hold the bar end at the chest, sit down tall.|squat|lm|1||MA||5q2d7rO6E_8|سكوات باللاندماين|
 lmHack|Landmine hack squat|Lean back into the bar on your shoulder, feet forward, sit down.|squat|lm|2|kn|||nRQRES3JQJ8|هاك سكوات باللاندماين|
@@ -302,7 +302,7 @@ underRow|Underhand seated cable row|Palms up, elbows tight, pull to the belt.|hp
 ropeRow|Rope cable row|Pull the rope apart as the hands reach the ribs.|hpull|cable|1||A||Cr0dDt8f3tc|تجديف بالحبل على الكابل|
 standCRow|Standing cable row|Quarter squat, body still, pull to the ribs.|hpull|cable|1||A||x44lGCT9ylo|تجديف بالكابل وقوفًا|
 saSeatRow|Single-arm seated cable row|Reach long, pull to the hip, no twist.|hpull|cable|1||uA||IzhLMqxUSO8|تجديف جلوسًا بذراع واحدة بالكابل|
-highRowC|Kneeling high cable row|Kneel, reach up, pull the elbows down and back.|hpull|cable|1|||upperback,lats/reardelts,biceps|j4auI5G-lQo|تجديف عالٍ بالكابل على الركبتين|
+highRowC|Kneeling high cable row|Kneel, reach up, pull the elbows down and back.|hpull|cable|1|||upperback,lats/reardelts,biceps|j4auI5G-lQo|تجديف عالي بالكابل على الركبتين|
 squatRow|Cable squat to row|Sit into a squat as the arms reach, stand and row.|hpull|cable|1|||upperback,quads,glutes/lats,biceps|4wlZUQ5KrS4|سكوات مع تجديف بالكابل|
 cOHP|Cable shoulder press|Handles at shoulder height, press up without leaning.|vpush|cable|1|sh|||r8PGETDJzao|ضغط الكتف بالكابل|
 cFrontRaise|Cable front raise|Face away, raise to shoulder height.|lat|cable|1|sh||delts/|NdQE5Fhfqn4|رفع أمامي بالكابل|
@@ -361,7 +361,7 @@ vikingPress|Viking press|Stand between the arms, palms in, press up.|vpush|mach|
 plateOHP|Plate-loaded shoulder press|Back on the pad, press up, stop short of lockout.|vpush|mach|1|sh|MA||NTw8YTwP9vA|ضغط الكتف على جهاز الأثقال|hammer strength
 machPulldown|Plate-loaded lat pulldown|Knees locked in, pull the handles to the shoulders.|vpull|mach|1||MA||GibwvzLfwK8|سحب علوي على جهاز الأثقال|hammer strength iso-lateral
 machPullover|Machine pullover|Elbows on the pads, sweep down to the belly.|vpull|mach|1|sh|A|lats/chest,triceps|asQ5e9Bd1Gc|بول أوفر على الجهاز|nautilus
-machHighRow|Machine high row|Chest on the pad, pull down and back to the ribs.|hpull|mach|1||MA|upperback,lats/biceps,reardelts|zit_EFtojoE|تجديف عالٍ على الجهاز|hammer strength
+machHighRow|Machine high row|Chest on the pad, pull down and back to the ribs.|hpull|mach|1||MA|upperback,lats/biceps,reardelts|zit_EFtojoE|تجديف عالي على الجهاز|hammer strength
 machLowRow|Machine low row|Chest on the pad, pull the elbows to the hips.|hpull|mach|1||MA|lats,upperback/biceps|Y_F7NlVoJqY|تجديف منخفض على الجهاز|hammer strength
 saMachRow|Single-arm machine row|Reach long, pull one elbow back, chest on the pad.|hpull|mach|1||u||Y5fGGU0WuNQ|تجديف بذراع واحدة على الجهاز|
 wideMachRow|Chest-supported machine row (wide grip)|Elbows out, pull to the chest, squeeze.|hpull|mach|1||A|upperback,reardelts/lats,biceps|FTwvmczf7bE|تجديف واسع على الجهاز مع دعم الصدر|
@@ -420,7 +420,7 @@ smDecline|Smith machine decline press|Bar to the lower chest, press without boun
 smClose|Smith machine close-grip bench press|Shoulder-width grip, elbows tucked.|tri|smith|1|sh|A|triceps,chest/delts|qMHUbGX9pIQ|ضغط ضيق على جهاز سميث|
 smJM|Smith machine JM press|Bar drops toward the chin, elbows forward, press.|tri|smith|2|el|||OoIkbzrk9aY|ضغط جي إم على جهاز سميث|
 smOHP|Smith machine shoulder press|Back supported, bar to the chin, press up.|vpush|smith|1|sh|MA||AgPsHjJL1-A|ضغط الكتف على جهاز سميث|
-smRow|Smith machine bent-over row|Flat back, pull the bar to the belt.|hpull|smith|1|lb|M||tGGq2VZIW_M|تجديف منحنٍ على جهاز سميث|
+smRow|Smith machine bent-over row|Flat back, pull the bar to the belt.|hpull|smith|1|lb|M||tGGq2VZIW_M|تجديف منحني على جهاز سميث|
 smInvRow|Smith machine inverted row|Bar at hip height, body straight, chest to the bar.|hpull|smith|1||A||N-n1750Fl8A|تجديف معكوس على جهاز سميث|bodyweight row
 smShrug|Smith machine shrug|Arms long, shoulders up, pause.|shrug|smith|1||A||Z4fFmIB95IA|هز الكتفين على جهاز سميث|
 smBehindShrug|Smith machine behind-the-back shrug|Bar behind the thighs, chest proud, lift.|shrug|smith|1||||iOfFmkBnhsE|هز الكتفين من خلف الظهر على جهاز سميث|
@@ -468,8 +468,8 @@ kbChestPress|Kettlebell bench press|Bells rest on the forearms, press up over th
 kbPushup|Kettlebell deficit push-up|Hands on the handles, sink a little deeper.|hpush|kb|2|wr,sh|||n89G-ONZq-Y|ضغط عميق على الكيتلبل|
 kbSaRow|Single-arm kettlebell row|Staggered stance, flat back, pull to the hip.|hpull|kb|1||uMA||F_X-hdggTRQ|تجديف بذراع واحدة بالكيتلبل|
 kbRenegade|Kettlebell renegade row|Plank on the bells, row one, push the other down.|hpull|kb|3|wr,sh|u|upperback,lats,abs/obliques|DlceZk6iDuc|تجديف بوضع البلانك بالكيتلبل|
-kbHighPull|Kettlebell high pull|Hips snap, elbow high and back at chest level.|power|kb|2|sh,lb||glutes,hams,traps/delts,upperback|Y2MHs_TsvV4|سحب عالٍ بالكيتلبل|
-kbSumoHigh|Kettlebell sumo high pull|Wide stance, stand fast, elbows high.|power|kb|2|sh,lb||glutes,adductors,traps/delts,hams|sq7wIKnGBKw|سحب عالٍ بوقفة سومو بالكيتلبل|
+kbHighPull|Kettlebell high pull|Hips snap, elbow high and back at chest level.|power|kb|2|sh,lb||glutes,hams,traps/delts,upperback|Y2MHs_TsvV4|سحب عالي بالكيتلبل|
+kbSumoHigh|Kettlebell sumo high pull|Wide stance, stand fast, elbows high.|power|kb|2|sh,lb||glutes,adductors,traps/delts,hams|sq7wIKnGBKw|سحب عالي بوقفة سومو بالكيتلبل|
 kbThruster|Kettlebell thruster|Front squat straight into an overhead press.|power|kb|2|sh,kn||quads,glutes,delts/triceps|2qRbPR72N4Y|ثراستر بالكيتلبل|
 kbWindmill|Kettlebell windmill|Bell overhead, eyes on it, hips slide out, reach to the foot.|coreLat|kb|3|sh,lb|u|obliques,delts/hams,glutes|EZWHnzAjctU|الطاحونة بالكيتلبل|
 kbHalo|Kettlebell halo|Circle the bell around the head, ribs still.|cuff|kb|1|sh||delts,reardelts/abs,traps|oFQZBmscesE|هالة الكيتلبل|
@@ -696,7 +696,7 @@ bandWPull|Band W pull|Elbows by the ribs, pull the band into a W.|cuff|band|1||A
 bandYRaise|Band Y raise|Stand on the band, lift the arms into a Y.|cuff|band|1|sh|||xIHmoWOplNQ|رفع Y بالشريط المطاطي|lower trap
 bandDiag|Band diagonal pull-apart|One hand high, one low, pull the band into a line.|rear|band|1||u||IPhvbDl--Fc|سحب الشريط القطري|
 bandShrug|Band shrug|Stand on the band, lift the shoulders, pause.|shrug|band|1||A||gvC0ubD0hdQ|هز الكتفين بالشريط المطاطي|
-bandBentRow|Band bent-over row|Stand on the band, hinge, pull to the ribs.|hpull|band|1|lb|MA||g5h-0NnKvYY|تجديف منحنٍ بالشريط المطاطي|
+bandBentRow|Band bent-over row|Stand on the band, hinge, pull to the ribs.|hpull|band|1|lb|MA||g5h-0NnKvYY|تجديف منحني بالشريط المطاطي|
 bandSaRow|Single-arm band row|Anchor in front, pull one elbow to the hip.|hpull|band|1||uA||0_RaFyFTBjM|تجديف بذراع واحدة بالشريط المطاطي|
 bandSaPull|Single-arm band pulldown|Anchor high, pull the elbow to the ribs.|vpull|band|1||uA||M9t48EpXJTQ|سحب علوي بذراع واحدة بالشريط المطاطي|
 bandOhExt|Band overhead triceps extension|Anchor behind, elbows by the ears, extend.|tri|band|1|el|A||9aSpza-1vUg|تمديد الترايسبس فوق الرأس بالشريط المطاطي|

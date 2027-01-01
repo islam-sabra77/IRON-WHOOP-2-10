@@ -527,7 +527,7 @@ html[dir="rtl"] .htile,html[dir="rtl"] .opt,html[dir="rtl"] .obopt,html[dir="rtl
 .thumb img{width:100%;height:100%;object-fit:cover;border-radius:12px;display:block}
 .thumb i{position:absolute;right:5px;bottom:5px;width:22px;height:22px;border-radius:50%;background:var(--c);display:grid;place-items:center}
 .thumb i svg{width:11px;height:11px;color:#fff;fill:#fff}
-.mini.demo{background:var(--c);border-color:transparent;color:#fff}
+.mini.demo{background:var(--c,var(--upper));border-color:transparent;color:#fff}
 /* player */
 .stage{border-radius:22px;background:color-mix(in srgb,var(--c) 11%,var(--sf));color:var(--ink);margin:10px 0 8px;overflow:hidden}
 .stage svg{display:block;width:100%;height:auto;aspect-ratio:240/190}
@@ -741,7 +741,7 @@ body.onhome .top .icbtn{background:#23265C;border-color:#2D3170;color:#EEF0FF}
 .dtbtn{min-height:52px;border:0;border-radius:14px;background:var(--sf2);color:var(--ink);font:inherit;font-size:13.5px;font-weight:750;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 4px;cursor:pointer;text-align:center;line-height:1.15}
 .dtbtn svg{width:18px;height:18px;color:var(--upper)}.dtbtn:active{transform:scale(.97)}
 .mvlist{display:flex;flex-direction:column;max-height:46vh;overflow:auto;border:1px solid var(--ln);border-radius:14px;margin:4px 0 6px}
-.mvrow{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;border:0;border-bottom:1px solid var(--ln);background:var(--sf);color:var(--ink);font:inherit;text-align:left;padding:8px 12px;cursor:pointer}
+.mvrow{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;border:0;border-bottom:1px solid var(--ln);background:var(--sf);color:var(--ink);font:inherit;text-align:start;padding:8px 12px;cursor:pointer}
 .mvrow span{flex:1;min-width:0;display:flex;flex-direction:column}.mvrow small{font-size:12.5px;color:var(--mu)}
 .mvrow i{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--sf2);font-style:normal;font-weight:800;color:var(--upper)}.mvrow i svg{width:16px;height:16px}
 .mvrow.on{background:color-mix(in srgb,var(--upper) 10%,var(--sf))}.mvrow.on i{background:var(--upper);color:#fff}

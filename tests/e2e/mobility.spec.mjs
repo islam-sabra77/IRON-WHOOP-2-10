@@ -12,7 +12,7 @@ async function days(page) {
 
 test('there is a large library of warm-up, mobility and stretching moves, each with its targets', async ({ page }) => {
   await openApp(page);
-  const r = await page.evaluate(() => ({ c: XM_COUNT, bad: Object.keys(XM).filter((id) => !E[id] || !E[id].n || !XM[id].p.length || !XM[id].tg || !XM[id].p.every((m) => MUSC_NAME[m])), map: muscleMap('pigeon', '#000').includes('mmap') }));
+  const r = await page.evaluate(() => ({ c: XM_COUNT, bad: Object.keys(XM).filter((id) => !E[id] || !E[id].n || !XM[id].p.length || !xmTarget(id) || !XM[id].p.every((m) => MUSC_NAME[m])), map: muscleMap('pigeon', '#000').includes('mmap') }));
   expect(r.c.s).toBeGreaterThanOrEqual(35);
   expect(r.c.m).toBeGreaterThanOrEqual(30);
   expect(r.c.w).toBeGreaterThanOrEqual(35);

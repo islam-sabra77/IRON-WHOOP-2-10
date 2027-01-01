@@ -282,14 +282,14 @@ function drawBdEdit(){
 function drawPicker(){
   const pk=UI.pk;
   openSheet(`<h4 class="disp">${pk.mode==='rep'?'Replace with':'Add a move'}</h4>
-  <input type="search" id="pkq" data-in="pkq" placeholder="${esc(LA(`Search ${EXDB_COUNT} moves`,`ابحث في ${EXDB_COUNT} تمرينًا`))}" value="${esc(pk.q)}" autocomplete="off">
+  <input type="search" id="pkq" data-in="pkq" placeholder="${esc(LA(`Search ${libN(EXDB_COUNT)} moves`,`ابحث في ${libN(EXDB_COUNT)} تمرينًا`))}" value="${esc(pk.q)}" autocomplete="off">
   ${libFilters(pk.g,pk.eq,'pkg','pkeq')}
   <div id="pklist">${pickList()}</div><button class="cta ghost" data-a="pkback">Back</button>`);
 }
 function pickList(){
   const pk=UI.pk,lim=pk.lim||LIB_PAGE,eqs=eqList((S.prof&&S.prof.ans&&S.prof.ans.equip)||'gym');
   const l=libFind(pk.q,pk.g,pk.eq,{first:id=>eqs.includes(libEq(id))?1:0});
-  return l.slice(0,lim).map(id=>`<div class="bdmv"><div class="bdmvn"><b>${esc(E[id].n)}</b><span data-raw>${esc(libKitL(id))}${eqs.includes(libEq(id))?'':esc(LA(' · not in your usual equipment',' · ليس ضمن معداتك المعتادة'))}</span></div><div class="bdmvb"><button class="mini demo" data-a="demo" data-e="${id}" aria-label="Play video">${IC.play}</button><button class="mini" style="background:var(--upper);color:#fff;border:0" data-a="bdpick" data-e="${id}">Choose</button></div></div>`).join('')+libMore(l.length,lim,'pkmore')||'<p class="muted">No moves match.</p>';
+  return l.slice(0,lim).map(id=>`<div class="bdmv"><div class="bdmvn"><b>${esc(E[id].n)}</b><span data-raw>${esc(libKitL(id))}${eqs.includes(libEq(id))?'':esc(LA(' · not in your usual equipment',' · ليس ضمن معداتك المعتادة'))}</span></div><div class="bdmvb"><button class="mini demo" data-a="demo" data-e="${id}" aria-label="Play video">${IC.play}</button><button class="mini" style="background:var(--upper);color:#fff;border:0" data-a="bdpick" data-e="${id}" data-raw>${esc(LA('Choose','اختر'))}</button></div></div>`).join('')+libMore(l.length,lim,'pkmore')||'<p class="muted">No moves match.</p>';
 }
 
 /* ---------- per-move weight history ---------- */

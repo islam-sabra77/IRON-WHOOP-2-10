@@ -161,7 +161,7 @@ rackPull|bb|سحب من الدعامات|barbell
 bbBench|bb|ضغط البنش بالبار|flat bench
 bbIncline|bb|ضغط البنش المائل بالبار|
 ohp|bb|ضغط فوق الرأس واقفًا بالبار|military press shoulder press OHP strict
-bbRow|bb|تجديف منحنٍ بالبار|bent over row
+bbRow|bb|تجديف منحني بالبار|bent over row
 tbarRow|lm|تجديف تي بار|
 meadowsRow|lm|تجديف ميدوز|
 bbCurl|bb|بايسبس بالبار|bicep curl
@@ -361,6 +361,7 @@ flexbar|handles|لف القضيب المرن العكسي|tennis elbow tyler twi
 `;
 LIB_OLD.trim().split('\n').forEach((l) => { const [id, kit, ar, also] = l.split('|'); MV_KIT[id] = kit; if (also) MV_ALSO[id] = also; if (E[id] && !AR[E[id].n]) AR[E[id].n] = ar; });
 EXDB_COUNT = new Set(Object.keys(E).filter((id) => id !== 'rampUp').map((id) => E[id].n + MV_KIT[id])).size; // two warm-ups are also exercises, counted once
+const libN = (n) => n.toLocaleString('en-US');
 /* skill moves have no movement of their own in META, so automatic plans never pick them */
 const LIB_SK = {};
 Object.entries({ fore: 'platePinch towelHang wristRoller gripper wristCurl revWrist fingerExt wristEcc flexbar', carry: 'dbHold kbRack ohCarry', vpull: 'scapPull negPullup bandPullup flexHang archerPull', coreFlex: 'lsitTuck lsit hangKnee', vpush: 'wallHS crow', hpush: 'pseudoPlanche', tri: 'dipSupport', lunge: 'starReach', calf: 'heelToe', power: 'slHopStick mbRotThrow latBound pogo' })
@@ -372,7 +373,7 @@ const LIB_KIT = {
   bb: ['Barbell', 'بار', 'bb bar free weights بار حر حديد'], trap: ['Trap bar', 'بار سداسي', 'barbell hex bar بار'], ez: ['EZ bar', 'بار متعرج', 'barbell curl bar بار زجزاج'], lm: ['Landmine', 'بار مثبت', 'barbell لاندماين بار'], plate: ['Weight plate', 'طارة', 'plate disc قرص وزن'],
   db: ['Dumbbell', 'دمبل', 'db dumbell dumbel free weights دامبل دمبلز'], kb: ['Kettlebell', 'كيتلبل', 'kb kettle bell kettlebel كيتل بل كرة حديدية'], cable: ['Cable', 'كابل', 'pulley cabel machine كيبل بكرة جهاز'], mach: ['Machine', 'جهاز', 'machines gym آلة اجهزة'], smith: ['Smith machine', 'جهاز سميث', 'smith سميث بار'],
   bw: ['Bodyweight', 'وزن الجسم', 'body weight no equipment calisthenics home بدون معدات منزل'], bench: ['Bench', 'مقعد', 'bodyweight chair بنش كرسي'], box: ['Box', 'صندوق', 'bodyweight step platform بوكس درجة'],
-  bar: ['Pull-up bar', 'عقلة', 'bar hanging bodyweight calisthenics بار تعلق'], rings: ['Gym rings', 'حلقات', 'rings gymnastics bodyweight calisthenics جمباز'], trx: ['Suspension straps', 'حبال التعليق', 'trx suspension trainer strap bodyweight تي ار اكس احزمة'], handles: ['Parallel bars', 'متوازي', 'dip bars handles parallettes bodyweight calisthenics'],
+  bar: ['Pull-up bar', 'عقلة', 'bar hanging bodyweight calisthenics تعلق'], rings: ['Gym rings', 'حلقات', 'rings gymnastics bodyweight calisthenics جمباز'], trx: ['Suspension straps', 'حبال التعليق', 'trx suspension trainer strap bodyweight تي ار اكس احزمة'], handles: ['Parallel bars', 'متوازي', 'dip bars handles parallettes bodyweight calisthenics'],
   band: ['Band', 'شريط مطاطي', 'resistance band elastic loop مطاط استيك باند مقاومة'], sb: ['Stability ball', 'كرة سويسرية', 'swiss ball exercise ball gym ball كرة توازن'], mb: ['Medicine ball', 'كرة طبية', 'med ball slam ball wall ball'], bosu: ['Bosu', 'بوسو', 'balance ball كرة'],
   sled: ['Sled', 'زلاجة', 'prowler strongman دفع'], sand: ['Sandbag', 'كيس رمل', 'strongman bag'], tire: ['Tire', 'إطار', 'tyre strongman'], yoke: ['Yoke', 'نير', 'strongman'], stone: ['Atlas stone', 'حجر أطلس', 'strongman'], log: ['Log', 'جذع', 'strongman'],
   cardio: ['Cardio machine', 'جهاز كارديو', 'machine treadmill bike rower elliptical'], rope: ['Jump rope', 'حبل القفز', 'skipping rope نط الحبل'], rope2: ['Battle ropes', 'حبال المعركة', 'ropes rope'], ladder: ['Agility ladder', 'سلم الرشاقة', 'speed ladder'], hurdle: ['Hurdle', 'حاجز', 'hurdles'], bag: ['Punching bag', 'كيس ملاكمة', 'boxing heavy bag'],
@@ -417,7 +418,7 @@ const LIB_TOP = { bbBench: 'bench press|bench|flat bench', bbSquat: 'squat|back 
 function libScore(id, q, words) {
   if (libHay(id).n === q || (LIB_TOP[id] && LIB_TOP[id].split('|').includes(q))) return 0;
   const h = libHay(id), whole = (x) => words.every((w) => (/^[a-z0-9]/.test(w) ? x.includes(' ' + w + ' ') || x.includes(' ' + w + 's ') || x.includes(' ' + w + 'es ') : x.includes(w))), all = (...hs) => words.every((w) => hs.some((x) => libHas(x, w)));
-  const n = whole(h.name), m = whole(h.main), k = MV_KIT[id] !== 'bench' && whole(h.kit);
+  const n = whole(h.name), m = whole(h.main) && h.main.includes(words.join(' ')), k = MV_KIT[id] !== 'bench' && whole(h.kit);
   if (k || (n && m)) return 1; if (m) return 1.5; if (n) return 2; if (all(h.name) || all(h.kit)) return 2.5; if (all(h.name, h.kit)) return 3;
   return all(h.name, h.kit, h.main) ? 4 : all(h.name, h.kit, h.main, h.help) ? 5 : null;
 }
@@ -430,7 +431,7 @@ function libFind(q, part, kit, opts = {}) {
   const l = Object.keys(E).filter((id) => { if (id === 'rampUp' || !libIn(id, part) || (ks && !ks.includes(MV_KIT[id])) || (opts.ok && !opts.ok(id))) return false; sc[id] = words.length ? libScore(id, s, words) : 9; return sc[id] !== null; });
   const nm = {}, name = (id) => nm[id] || (nm[id] = trText(E[id].n)), f = opts.first || (() => 0);
   const seen = new Set();
-  return l.sort((a, b) => (sc[a] === 0 ? 0 : 1) - (sc[b] === 0 ? 0 : 1) || f(b) - f(a) || sc[a] - sc[b] || libRank(a) - libRank(b) || (words.length ? 0 : libKo(a) - libKo(b)) || name(a).localeCompare(name(b))).filter((id) => { const k = E[id].n + MV_KIT[id]; if (seen.has(k)) return false; seen.add(k); return true; });
+  return l.sort((a, b) => (sc[a] === 0 ? 0 : 1) - (sc[b] === 0 ? 0 : 1) || f(b) - f(a) || sc[a] - sc[b] || libRank(a) - libRank(b) || libKo(a) - libKo(b) || name(a).localeCompare(name(b))).filter((id) => { const k = E[id].n + MV_KIT[id]; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
 /* ---------- the same two rows of filters in every picker ---------- */
@@ -439,4 +440,4 @@ const libFilters = (part, kit, aPart, aKit, parts) => libBar(parts || LIB_PARTS,
 /* keeps both rows where they were after a redraw */
 function libKeep(draw) { const pn = document.getElementById('panel'), x = [...pn.querySelectorAll('.cxscroll')].map((e) => e.scrollLeft), y = pn.scrollTop; draw(); [...pn.querySelectorAll('.cxscroll')].forEach((e, i) => { e.scrollLeft = x[i] || 0; }); pn.scrollTop = y; }
 const LIB_PAGE = 60;
-const libMore = (n, lim, act) => (n > lim ? `<button class="cta ghost" data-a="${act}" data-raw>${esc(LA(`Show ${Math.min(LIB_PAGE, n - lim)} more of ${n - lim}`, `أظهر ${Math.min(LIB_PAGE, n - lim)} من ${n - lim}`))}</button>` : '');
+const libMore = (n, lim, act) => (n > lim ? `<button class="cta ghost" data-a="${act}" data-raw>${esc(LA(`Show ${Math.min(LIB_PAGE, n - lim)} more of ${libN(n - lim)}`, `أظهر ${Math.min(LIB_PAGE, n - lim)} من ${libN(n - lim)}`))}</button>` : '');

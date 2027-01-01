@@ -13,10 +13,10 @@ function srResults(q){
   return{pages,sets,ex,exN:exAll.length,sp,days}}
 function srHTML(q){const r=srResults(q);
   if(!r)return`<p class="muted u-fs-14">Try “bench”, “magnesium”, “reminders”, “knee” or a date.</p><div class="srchips">${['Squat','Creatine','Reminders','Injuries','Units','Cloud backup'].map(x=>`<button class="pill" data-a="srq" data-v="${x}">${x}</button>`).join('')}</div>`;
-  const sec=(t,l)=>l?`<h5 class="srh">${t}</h5>${l}`:'';const H=hist();
+  const sec=(t,l)=>l?`<h5 class="srh">${esc(trText(t))}</h5>${l}`:'';const H=hist();
   const out=sec('Pages',r.pages.map(p=>`<button class="sr" data-a="tab" data-v="${p[0]}"><b>${p[1]}</b><span class="lhgo">›</span></button>`).join(''))
    +sec('Settings',r.sets.map(x=>`<button class="sr" data-a="srset" data-v="${x[2]}"><b>${x[0]}</b><span class="lhgo">›</span></button>`).join(''))
-   +sec('Exercises',r.ex.map(id=>`<div class="sr"><b>${esc(E[id].n)}</b><span class="srb"><button class="mini demo" data-a="demo" data-e="${id}">${IC.play} Demo</button>${(H[id]||[]).length?`<button class="mini" data-a="lifthist" data-e="${id}">History</button>`:''}</span></div>`).join('')+(r.ex.length?libMore(r.exN,r.ex.length,'srmore'):''))
+   +sec('Exercises',r.ex.map(id=>`<div class="sr"><b>${esc(trText(E[id].n))}</b><span class="srb"><button class="mini demo" data-a="demo" data-e="${id}">${IC.play} ${esc(trText('Demo'))}</button>${(H[id]||[]).length?`<button class="mini" data-a="lifthist" data-e="${id}">${esc(trText('History'))}</button>`:''}</span></div>`).join('')+(r.ex.length?libMore(r.exN,r.ex.length,'srmore'):''))
    +sec('Supplements',r.sp.map(e=>`<button class="sr" data-a="srsupp" data-v="${esc(e.n)}"><b>${esc(e.n)}</b><span class="muted">${esc(e.b[0]||'')}</span></button>`).join(''))
    +sec('Past sessions',r.days.map(x=>`<button class="sr" data-a="histday" data-d="${x.d}"><b>${nice(x.d)}</b><span class="muted">${x.t?esc(x.t.n)+' · ':''}${x.n} move${x.n>1?'s':''}</span></button>`).join(''));
   return out||'<p class="muted">Nothing found. Try a shorter word.</p>'}
