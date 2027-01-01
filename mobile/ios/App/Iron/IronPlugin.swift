@@ -35,6 +35,7 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
             CAPPluginMethod(name: "liveTake", returnType: CAPPluginReturnPromise),
             CAPPluginMethod(name: "alarmAsk", returnType: CAPPluginReturnPromise),
             CAPPluginMethod(name: "widgetsSet", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "widgetsTake", returnType: CAPPluginReturnPromise),
             CAPPluginMethod(name: "healthStatus", returnType: CAPPluginReturnPromise),
             CAPPluginMethod(name: "healthAsk", returnType: CAPPluginReturnPromise),
             CAPPluginMethod(name: "healthSleep", returnType: CAPPluginReturnPromise),
@@ -208,9 +209,14 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func widgetsSet(_ call: CAPPluginCall) {
         IronStore.board = part(call, "board", IronBoard.self)
-        WidgetCenter.shared.reloadTimelines(ofKind: "IronToday")
-        WidgetCenter.shared.reloadTimelines(ofKind: "IronRecovery")
+        IronStore.forget(ticks: Set(call.getArray("taken", String.self) ?? []))
+        for kind in ["IronToday", "IronRecovery", "IronChecks"] { WidgetCenter.shared.reloadTimelines(ofKind: kind) }
         call.resolve()
+    }
+
+    /// What was ticked on widgets. It stays here until IRON says with widgetsSet that it has saved it.
+    @objc func widgetsTake(_ call: CAPPluginCall) {
+        call.resolve(["ticks": IronStore.ticks.map { ["id": $0.id, "d": $0.d, "k": $0.k, "i": $0.i, "on": $0.on] as JSObject } as JSArray])
     }
 
     // MARK: Apple Health (IronHealth.swift)

@@ -7,6 +7,7 @@ struct IronWidgets: WidgetBundle {
     var body: some Widget {
         TimerWidget()
         TodayWidget()
+        ChecksWidget()
         RecoveryWidget()
         LiveTimer()
     }

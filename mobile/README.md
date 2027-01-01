@@ -24,6 +24,7 @@ Read in Apple's documentation, December 31, 2026.
 - An alarm that rings makes the simulator's own Home Screen crash (Apple's fault, only in the iOS 26 simulator). The tests check that the alarm is set for the right moment and taken back; hearing it needs a real iPhone. iOS 26.0 plays Apple's sound instead of IRON's.
 - One sound per rest: IRON's own on an alert (`make-sound.py`), or Apple's alarm on iOS 26 and later (rings in Silent mode and Focus until it is stopped), or none.
 - Widgets show what IRON last wrote. A recovery score shows only on its own day.
+- Today's checks can be ticked on the widget (iOS 17). iOS runs that in the widget, not in IRON, so each tick waits in a small file of its own (`IronStore.ticks`) until IRON is opened and has saved it. Names show only on the two larger sizes, which live on the Home Screen; the small size, StandBy and the lock screen show numbers only.
 
 ### Recovery from Apple Health
 

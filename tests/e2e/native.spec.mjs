@@ -13,7 +13,8 @@ async function phone(page) {
       signIn: async () => window.__signIn || Promise.reject(Object.assign(new Error('closed'), { code: 'CANCELED' })), share: async () => ({ done: true }), scan: async () => ({ code: '5000159407236' }), takeLink: async () => ({ url: '' }),
       liveSet: async (o) => { window.__live = { ...o, timer: o.timer ? JSON.parse(o.timer) : null, scene: JSON.parse(o.scene) }; return { shown: 1, allowed: true, alarm: true }; }, liveTake: async () => { const r = window.__take || {}; window.__take = null; return r; },
       alarmAsk: async () => ({ state: window.__alarm || 'denied' }),
-      widgetsSet: async (o) => { window.__board = JSON.parse(o.board); return {}; },
+      widgetsSet: async (o) => { window.__board = JSON.parse(o.board); window.__ticks = (window.__ticks || []).filter((x) => !(o.taken || []).includes(x.id)); return {}; },
+      widgetsTake: async () => ({ ticks: structuredClone(window.__ticks || []) }),
       // Apple Health: window.__nights is what the watch recorded, [start, end, HRV, heart rate] for each night
       healthStatus: async () => ({ available: true, ask: !window.__asked }), healthAsk: async () => { window.__asked = true; return {}; },
       healthSleep: async () => ({ sleep: (window.__nights || []).map((n) => [n[0], n[1], 1]) }), healthHeart: async (o) => ({ nights: o.windows.map((w) => { const n = window.__nights.find((x) => x[0] === w[0]); return { hrv: n[2] ? [n[2]] : [], hr: n[3] || 0 }; }) }),
@@ -102,6 +103,50 @@ test('widgets get two weeks of sessions, and recovery only when it is on', async
   await page.click('[data-a="livetog"][data-f="live"]'); await expect.poll(() => page.evaluate(() => __live.live)).toBe(false);
   await page.evaluate(() => { S.prefs.lang = 'ar'; applyDisplay(); wdSend(); }); expect(await page.evaluate(() => __board.ar && __board.dow[0])).toBe('ح');
   await page.evaluate(() => { closeSheet(); liveOpen('trainiron://recovery'); }); expect(await page.evaluate(() => UI.tab)).toBe('whoop');
+  noErrors(page);
+});
+
+test("today's checks on the widget are the ones on Home, and a tick there is saved in IRON", async ({ page }) => {
+  await phone(page); await openApp(page);
+  await page.evaluate(() => {
+    const t = todayS(); S.supps = [{ id: 'cr', n: 'Creatine', d: '5 g', slot: 'Morning' }, { id: 'om', n: 'Omega 3', d: '1 g', slot: 'Evening' }]; S.habits = [{ id: 'wa', n: 'Drink water', e: '' }]; S.recov = []; S.suppLog = { [t]: { cr: 1 } }; S.habitLog = {}; S.food = {};
+    foodPush(t, 'Chicken', 31, 165); prefs().homeChk = 1; UI.tab = 'home'; save(); rerender(); wdSend();
+  });
+  const look = () => page.evaluate(() => { const c = __board.chk[0]; return { days: __board.chk.length, on: c.l.filter((x) => x.x).map((x) => x.i), share: Math.round((c.l.filter((x) => x.x).length + Math.min(1, c.p / c.t)) / (c.l.length + 1) * 100) + '%', home: document.querySelector('.hg-checks svg text').textContent, p: c.p, tomorrow: __board.chk[1].l.filter((x) => x.x).length + __board.chk[1].p }; });
+  let b = await look(); expect(b).toMatchObject({ days: 8, on: ['cr'], p: 31, tomorrow: 0 }); expect(b.share).toBe(b.home);
+  expect(await page.evaluate(() => __board.chk[0].l[1])).toEqual({ k: 's', i: 'om', n: 'Omega 3', s: '1 g', w: 'Evening', x: false });
+  // ticked on the widget while IRON was away: one on, one off again, a habit, protein, one from yesterday, and something IRON no longer has
+  await away(page, true);
+  await page.evaluate(() => { const t = todayS(), q = (n, d, k, i, on) => ({ id: `176729000000${n}-AB`, d, k, i, on }); window.__ticks = [q(1, t, 's', 'om', true), q(2, t, 's', 'cr', false), q(3, t, 'h', 'wa', true), q(4, t, 'p', '', true), q(5, addD(t, -1), 's', 'cr', true), q(6, t, 's', 'gone', true)]; });
+  await away(page, false);
+  await expect.poll(() => page.evaluate(() => __ticks.length)).toBe(0);
+  b = await look(); expect(b).toMatchObject({ on: ['om', 'wa'], p: 51 }); expect(b.share).toBe(b.home);
+  expect(await page.evaluate(() => { const t = todayS(), s = JSON.parse(localStorage.getItem(KEY)); return [s.suppLog[t], s.suppLog[addD(t, -1)], !!s.habitLog.wa[t], s.food[t].length]; })).toEqual([{ om: 1 }, { cr: 1 }, true, 2]);
+  // the phone was cut off before it heard that they are saved: nothing counts twice
+  await page.evaluate(() => { const t = todayS(); WD_TAKEN = []; window.__ticks = [{ id: '1767290000004-AB', d: t, k: 'p', i: '', on: true }, { id: '1767290000003-AB', d: t, k: 'h', i: 'wa', on: true }]; return wdTake(); });
+  await expect.poll(() => page.evaluate(() => __ticks.length)).toBe(0); b = await look(); expect(b).toMatchObject({ on: ['om', 'wa'], p: 51 });
+  // ticked while IRON was closed altogether
+  await page.addInitScript(() => { window.__ticks = [{ id: '1767290000009-AB', d: new Date().toLocaleDateString('en-CA'), k: 's', i: 'cr', on: true }]; }); await page.reload();
+  await expect.poll(() => page.evaluate(() => S.suppLog[todayS()].cr === 1 && __ticks.length === 0)).toBe(true);
+  await page.evaluate(() => { UI.tab = 'train'; rerender(); liveOpen('trainiron://checks'); }); expect(await page.evaluate(() => UI.tab)).toBe('home');
+  noErrors(page);
+});
+
+test('a tick on a widget never puts an older copy over what another device saved', async ({ page }) => {
+  await phone(page); await openApp(page);
+  const r = await page.evaluate(async () => {
+    const t = todayS(); S.supps = [{ id: 'cr', n: 'Creatine' }, { id: 'om', n: 'Omega 3' }]; S.suppLog = {}; S.name2 = 'old'; save();
+    const other = structuredClone(S); other.suppLog = { [t]: { cr: 1 } }; other.name2 = 'new'; other._u = Date.now() + 5; await new Promise((ok) => setTimeout(ok, 20));
+    syncOn = () => true; syncNow = async () => { const m = mergeState(S, other); Object.assign(S, m); return true; }; syncSoon = () => {};
+    window.__ticks = [{ id: '1767290000001-AB', d: t, k: 's', i: 'om', on: true }]; await wdTake(); return [S.name2, S.suppLog[t], __ticks.length];
+  });
+  expect(r.slice(0, 2)).toEqual(['new', { cr: 1, om: 1 }]); noErrors(page);
+});
+
+test('the recovery widget says who chose another session than the score asks for, like Home', async ({ page }) => {
+  await phone(page); await openApp(page);
+  const say = (lvl, check) => page.evaluate(([lvl, check]) => { const t = todayS(); S.wdata = { [t]: { rec: 21, src: 'whoop' } }; S.whoop.connected = true; S.ready = lvl ? { [t]: lvl } : {}; S.rcheck = check ? { [t]: { lvl: check } } : {}; PHC = {}; return wdRecovery(t).l; }, [lvl, check]);
+  expect(await say('r')).toBe('Recovery only'); expect(await say('g')).toBe('You chose a full session'); expect(await say('y', 'y')).toBe('Your check set a lighter session');
   noErrors(page);
 });
 

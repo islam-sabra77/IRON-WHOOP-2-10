@@ -144,11 +144,66 @@ struct IronBoard: Codable, Hashable {
         var l = "" // "Lighter session"
     }
 
+    /// Today's checks of one day, as on IRON's Home: supplements, habits, recovery sessions, and protein.
+    struct Checks: Codable, Hashable {
+        struct Item: Codable, Hashable {
+            var k: String // s: supplement, h: habit, r: recovery session
+            var i: String
+            var n: String
+            var s = "" // "5 g"
+            var w = "" // "Morning"
+            var x = false // done
+        }
+
+        var d: String
+        var l: [Item] = []
+        var p: Double = 0 // protein eaten and planned, in grams
+        var t: Double = 0
+    }
+
     var ar = false
     var on = true // the person lets widgets show recovery
     var days: [Day] = []
     var rec: Recovery?
     var dow: [String] = [] // Sunday first
+    var chk: [Checks]? // today and the week after it, so that a new day starts by itself
+}
+
+extension IronBoard.Checks {
+    /// The same share as the ring on Home: every line counts as one, and protein counts as one for the part that is eaten.
+    var share: Double { (Double(l.filter(\.x).count) + min(1, p / max(1, t))) / Double(l.count + 1) }
+
+    func count(_ kind: String) -> (done: Int, of: Int) {
+        let some = l.filter { $0.k == kind }
+        return (some.filter(\.x).count, some.count)
+    }
+
+    /// The lines that fit: what is still open first, in IRON's own order.
+    func pick(_ most: Int) -> [Item] {
+        guard l.count > most else { return l }
+        let all = l.enumerated().map { ($0.offset, $0.element) }, open = all.filter { !$0.1.x }, done = all.filter { $0.1.x }
+        return (open + done.reversed()).prefix(max(0, most)).sorted { $0.0 < $1.0 }.map { $0.1 }
+    }
+
+    /// With what was ticked on a widget since IRON last wrote this.
+    func with(_ ticks: [IronTick]) -> Self {
+        var out = self
+        for tick in ticks where tick.d == d {
+            if tick.k == "p" { out.p += IronTick.protein }
+            if let n = out.l.firstIndex(where: { $0.k == tick.k && $0.i == tick.i }) { out.l[n].x = tick.on }
+        }
+        return out
+    }
+}
+
+/// Something ticked on a widget. It waits here until IRON's screens have saved it.
+struct IronTick: Codable, Hashable {
+    static let protein = 20.0 // grams, the same button as on Home
+    var id: String
+    var d: String
+    var k: String // as IronBoard.Checks.Item, or p for protein
+    var i: String
+    var on: Bool
 }
 
 /// The small shared store of the app and its widgets. Nothing in it leaves the phone.
@@ -197,8 +252,34 @@ enum IronStore {
         }
     }
 
-    private static var boardFile: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?.appendingPathComponent("board.json")
+    private static var home: URL? { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) }
+    private static var boardFile: URL? { home?.appendingPathComponent("board.json") }
+
+    /// What was ticked on widgets, oldest first. One small file each, so that IRON and a widget never write over each other.
+    static var ticks: [IronTick] {
+        tickFiles.sorted { $0.lastPathComponent < $1.lastPathComponent }
+            .compactMap { try? Data(contentsOf: $0) }.compactMap { try? JSONDecoder().decode(IronTick.self, from: $0) }
+    }
+
+    private static var tickFolder: URL? { home?.appendingPathComponent("ticks", isDirectory: true) }
+    private static var tickFiles: [URL] {
+        tickFolder.flatMap { try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil) } ?? []
+    }
+
+    static func tick(day: String, kind: String, item: String, on: Bool) {
+        guard var folder = tickFolder else { return }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? folder.setResourceValues(values)
+        let id = String(format: "%013.0f", Date().timeIntervalSince1970 * 1000) + "-" + String(UUID().uuidString.prefix(8))
+        guard let data = try? JSONEncoder().encode(IronTick(id: id, d: day, k: kind, i: item, on: on)) else { return }
+        try? data.write(to: folder.appendingPathComponent(id + ".json"), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    /// IRON has saved these.
+    static func forget(ticks ids: Set<String>) {
+        for file in tickFiles where ids.contains(file.deletingPathExtension().lastPathComponent) { try? FileManager.default.removeItem(at: file) }
     }
 
     /// Counts the buttons pressed outside IRON's screens. IRON sends back the number it last saw, see IronLive.set.
@@ -232,6 +313,7 @@ enum IronStore {
 
     static func clear() {
         board = nil
+        for file in tickFiles { try? FileManager.default.removeItem(at: file) }
         for key in ["timer", "scene", "stopped", "live", "alerts", "bell"] { box.removeObject(forKey: key) }
     }
 }

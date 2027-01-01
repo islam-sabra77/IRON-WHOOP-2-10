@@ -17,7 +17,7 @@ SCRIPT=sim.js; ONLY="-only-testing:IronUITests/IronUITests"; LEAST=47
 if [ "$1" = widgets ]; then SCRIPT=widgets.js; ONLY=-only-testing:IronUITests/IronWidgetTests; LEAST=3; fi
 if [ "$1" = health ]; then SCRIPT=health.js; ONLY=-only-testing:IronUITests/IronHealthTest; LEAST=5; [ "$2" = no ] || LEAST=19; fi
 export TEST_RUNNER_IRON_API=http://localhost:8790 TEST_RUNNER_IRON_TEST_SCRIPT="$ROOT/mobile/test/$SCRIPT" LEAST
-# "widgets timer", "widgets more" or "widgets widgets" is one part of it, so that several Macs can share the work
+# "widgets timer", "widgets more" or "widgets checks" is one part of it, so that several Macs can share the work
 if [ -n "$2" ]; then { echo "window.IRON_PART='$2';"; cat "$ROOT/mobile/test/$SCRIPT"; } > /tmp/part.js; export TEST_RUNNER_IRON_TEST_SCRIPT=/tmp/part.js; fi
 SIM=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const l=Object.keys(d).filter(k=>/iOS/.test(k)).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).flatMap(k=>d[k]).filter(x=>/^iPhone \d+$/.test(x.name));console.log(l.at(-1).udid)')
 # iOS asks about Health once per phone, so each health run gets a new simulated iPhone, thrown away at the end. The refusal is in Arabic

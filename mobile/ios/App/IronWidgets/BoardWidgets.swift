@@ -56,8 +56,31 @@ extension IronBoard {
             Day(d: f.string(from: calendar.date(byAdding: .day, value: n, to: from) ?? now), n: ar ? x.1 : x.0, f: x.2.isEmpty ? "" : ar ? "قوة" : "Strength",
                 m: x.2.isEmpty ? "" : ar ? "6 تمارين · 58 د" : "6 moves · 58 min", c: x.2.isEmpty ? "#8E97BF" : x.2, k: x.2.isEmpty ? "rest" : "")
         }
+        let list: [(String, String, String, Bool)] = [("s", "Creatine", "كرياتين", true), ("s", "Omega 3", "أوميغا 3", false), ("s", "Vitamin D3", "فيتامين D3", false),
+                                                      ("h", "Drink 3 L of water", "اشرب 3 لترات ماء", true), ("h", "Walk 10 minutes", "امشِ 10 دقائق", false)]
+        let items = list.enumerated().map { Checks.Item(k: $1.0, i: "\($0)", n: ar ? $1.2 : $1.1, x: $1.3) }
         return IronBoard(ar: ar, on: true, days: days, rec: .init(d: f.string(from: now), v: 72, c: "#16EC06", l: ar ? "جلسة كاملة" : "Full session"),
-                         dow: ar ? ["ح", "ن", "ث", "ر", "خ", "ج", "س"] : ["S", "M", "T", "W", "T", "F", "S"])
+                         dow: ar ? ["ح", "ن", "ث", "ر", "خ", "ج", "س"] : ["S", "M", "T", "W", "T", "F", "S"],
+                         chk: [Checks(d: f.string(from: now), l: items, p: 96, t: 160)])
+    }
+}
+
+/// A ring that fills clockwise from the top around its number.
+struct Ring: View {
+    let share: Double?, text: String, color: Color
+    var size: CGFloat = 84
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        ZStack {
+            Circle().stroke(scheme.fill, lineWidth: size * 0.11)
+            if let share, share > 0 {
+                Circle().trim(from: 0, to: min(1, max(0.02, share))).stroke(color, style: StrokeStyle(lineWidth: size * 0.11, lineCap: .round))
+                    .rotationEffect(.degrees(-90)).widgetAccentable()
+            }
+            Text(verbatim: text).font(Look.clock(size * 0.34)).monospacedDigit().foregroundStyle(scheme.ink)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+        .padding(size * 0.055).frame(width: size, height: size)
     }
 }
 
@@ -65,18 +88,8 @@ extension IronBoard {
 struct Gauge270: View {
     let rec: IronBoard.Recovery?
     var size: CGFloat = 84
-    @Environment(\.colorScheme) private var scheme
     var body: some View {
-        ZStack {
-            Circle().stroke(scheme.fill, lineWidth: size * 0.11)
-            if let rec {
-                Circle().trim(from: 0, to: max(0.02, Double(rec.v) / 100)).stroke(Color(hex: rec.c), style: StrokeStyle(lineWidth: size * 0.11, lineCap: .round))
-                    .rotationEffect(.degrees(-90)).widgetAccentable()
-            }
-            Text(verbatim: rec.map { "\($0.v)%" } ?? "–").font(Look.clock(size * 0.34)).monospacedDigit().foregroundStyle(scheme.ink)
-                .environment(\.layoutDirection, .leftToRight)
-        }
-        .padding(size * 0.055).frame(width: size, height: size).privacySensitive()
+        Ring(share: rec.map { max(0.02, Double($0.v) / 100) }, text: rec.map { "\($0.v)%" } ?? "–", color: Color(hex: rec?.c ?? "#16EC06"), size: size).privacySensitive()
     }
 }
 
@@ -195,12 +208,16 @@ struct RecoveryView: View {
                 }
                 .gaugeStyle(.accessoryCircular).privacySensitive().lockBack()
             } else {
-                VStack(spacing: 8) {
-                    Text(look.t("Recovery", "التعافي")).font(look.bold(13)).foregroundStyle(scheme.soft)
-                    Gauge270(rec: rec, size: 80)
-                    Text(rec?.l ?? look.t("Open IRON", "افتح IRON")).font(look.bold(13)).foregroundStyle(scheme.ink).lineLimit(1).minimumScaleFactor(0.7)
+                let words = rec?.l ?? look.t("Open IRON", "افتح IRON"), two = words.count > 20 // "Your check set a lighter session" takes two lines
+                GeometryReader { box in
+                    VStack(spacing: two ? 5 : 8) {
+                        Text(look.t("Recovery", "التعافي")).font(look.bold(13)).foregroundStyle(scheme.soft)
+                        Gauge270(rec: rec, size: max(44, min(80, box.size.height - (two ? 58 : 48))))
+                        Text(words).font(look.bold(two ? 12 : 13)).foregroundStyle(scheme.ink).lineLimit(two ? 2 : 1).minimumScaleFactor(0.7).multilineTextAlignment(.center)
+                    }
+                    .frame(width: box.size.width, height: box.size.height)
                 }
-                .frame(maxWidth: .infinity).card(CardBack())
+                .card(CardBack())
             }
         }
         .iron(look.ar).widgetURL(URL(string: "trainiron://recovery"))

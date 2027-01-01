@@ -81,7 +81,10 @@ async function liveTake() {
 function liveOpen(url) {
   const to = (/^trainiron:\/\/(\w+)/.exec(url) || [])[1]; if (UI.ob || !S.prof && !S.start) return;
   if (to === 'recovery') { closeSheet(); if (UI.fx) focusClose(); UI.tab = 'whoop'; rerender(); }
-  else if ((to === 'today' || to === 'timer') && !UI.fx) { closeSheet(); UI.date = todayS(); UI.tab = 'train'; rerender(); }
+  else if (to === 'checks') {
+    closeSheet(); if (UI.fx) focusClose(); UI.tab = 'home'; // the list stays folded or open, as it was left
+    rerender(); const c = document.querySelector('.hg-checks'); if (c) c.scrollIntoView({ block: 'center' });
+  } else if ((to === 'today' || to === 'timer') && !UI.fx) { closeSheet(); UI.date = todayS(); UI.tab = 'train'; rerender(); }
 }
 
 /* ---------- widgets ---------- */
@@ -98,19 +101,54 @@ function wdDay(d, t0) {
 function wdRecovery(t) {
   const live = (typeof recLive === 'function' ? recLive() : S.whoop.connected) || !!((S.wdata || {})[t] && S.wdata[t].src === 'checkin'), x = live && recDay(t);
   if (!x || x.rec == null) return null;
-  const l = { g: LA('Full session', 'جلسة كاملة'), y: LA('Lighter session', 'جلسة أخف'), r: LA('Recovery only', 'تعافٍ فقط') }[readyOf(t) || recBand(x.rec)];
+  const lvl = readyOf(t) || recBand(x.rec), wd = whoopDay(t), set = S.ready[t] && S.ready[t] !== (wd && wd.lvl); // as on Home: say who chose another session than the score asks for
+  const l = set ? hLevelTxt(t, lvl, wd && wd.lvl) : { g: LA('Full session', 'جلسة كاملة'), y: LA('Lighter session', 'جلسة أخف'), r: LA('Recovery only', 'تعافٍ فقط') }[lvl];
   return { d: t, v: Math.round(x.rec), c: recCol(x.rec), l };
+}
+/* today's checks of one day, the same lines as the card on Home */
+function wdChecks(d) {
+  const sl = (S.suppLog || {})[d] || {}, n = nutDay(d), line = (k, i, name, s, w, x) => ({ k, i: String(i), n: trText(String(name || '')), s: trText(String(s || '')), w: trText(String(w || '')), x: !!x });
+  return {
+    d, p: Math.round(n.p * 10) / 10, t: nutTargets(d).prot || 1,
+    l: [...suppsOn(d).map((x) => line('s', x.id, x.n, x.d, x.slot, sl[x.id])), ...(S.habits || []).map((x) => line('h', x.id, x.n, '', '', habDone(x.id, d))), ...ccRecFor(d).map((x) => line('r', x.id, ccRecN(x.k), ccRecTxt(x), '', ccRecDone(x.id, d)))],
+  };
+}
+/* something ticked on a widget. It says what the line is now, so doing it twice changes nothing */
+function wdTick(q) {
+  const { d, k, i, on } = q;
+  if (k === 's' && (S.supps || []).some((x) => String(x.id) === i)) { const l = S.suppLog[d] = S.suppLog[d] || {}; if (on) l[i] = 1; else delete l[i]; if (!Object.keys(l).length) delete S.suppLog[d]; }
+  if (k === 'h') { const h = (S.habits || []).find((x) => String(x.id) === i); if (h && habDone(h.id, d) !== on) habToggle(h.id, d); }
+  if (k === 'r' && (S.recov || []).some((x) => String(x.id) === i)) ccRecTick(i, d, on);
+  if (k === 'p') { const l = (S.food = S.food || {})[d] = S.food[d] || []; if (!l.some((x) => x.w === q.id)) l.push({ n: 'Protein (quick add)', p: 20, c: 90, t: +q.id.split('-')[0] || Date.now(), w: q.id }); }
+}
+let WD_TAKEN = [], WD_BUSY = null;
+/* takes over what was ticked on widgets. The phone keeps each tick until wdSend says that it is saved */
+function wdTake() { return WD_BUSY || (WD_BUSY = wdTakeNow().catch((e) => logError('widgets: ' + (e && e.message), 'widgets')).finally(() => { WD_BUSY = null; })); }
+async function wdTakeNow() {
+  const r = await nQuiet('widgetsTake'), l = ((r && r.ticks) || []).filter((q) => !WD_TAKEN.includes(q.id));
+  if (!l.length || PHONE_OFF || !S || !S.start || UI.ob) return;
+  const from = Date.now(), wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  l.forEach(wdTick); rerender();
+  /* another device may have saved something newer. Its copy comes in first, so that an old copy here can't win because of a tick */
+  if (syncOn() && navigator.onLine) {
+    const busy = SYNC_BUSY; for (let i = 0; i < 32 && SYNC_BUSY; i++) await wait(250);
+    if (!busy) await Promise.race([syncNow(false), wait(8000)]);
+    if (PHONE_OFF) return; if (!(S._u >= from)) l.forEach(wdTick); // something changed by hand meanwhile counts more
+  }
+  save(); WD_TAKEN.push(...l.map((q) => q.id)); rerender(); wdSend();
 }
 /* two weeks from this week's Sunday, so the widgets stay right when IRON isn't opened for some days */
 function wdBoard() {
   const t = todayS(), from = sunOf(t);
-  return { ar: isAr(), on: livePref('wrec'), days: Array.from({ length: 14 }, (_, i) => wdDay(addD(from, i), t)), rec: livePref('wrec') ? wdRecovery(t) : null, dow: isAr() ? ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S'] };
+  return { ar: isAr(), on: livePref('wrec'), days: Array.from({ length: 14 }, (_, i) => wdDay(addD(from, i), t)), rec: livePref('wrec') ? wdRecovery(t) : null, chk: Array.from({ length: 8 }, (_, i) => wdChecks(addD(t, i))), dow: isAr() ? ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S'] };
 }
 let WD_LAST = '';
 function wdSend() {
   if (!NATIVE || PHONE_OFF || !S || !S.start || UI.ob) return;
   let b; try { b = JSON.stringify(wdBoard()); } catch (e) { logError('widgets: ' + (e && e.message), 'widgets'); return; }
-  if (b !== WD_LAST) { WD_LAST = b; nQuiet('widgetsSet', { board: b }); }
+  if (b === WD_LAST && !WD_TAKEN.length) return;
+  const taken = WD_TAKEN.slice(); WD_LAST = b;
+  nQuiet('widgetsSet', { board: b, taken }).then((r) => { if (r) WD_TAKEN = WD_TAKEN.filter((x) => !taken.includes(x)); });
 }
 
 /* ---------- settings ---------- */
@@ -127,9 +165,9 @@ document.addEventListener('click', (ev) => {
 
 if (NATIVE) {
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { if (LV_T) { clearTimeout(LV_T); liveSend(); } TM_AWAY = true; wdSend(); } else { liveTake(); wdSend(); }
+    if (document.hidden) { if (LV_T) { clearTimeout(LV_T); liveSend(); } TM_AWAY = true; wdSend(); } else { liveTake(); wdTake().then(wdSend); }
   });
   window.addEventListener('ironlive', () => liveTake());
-  window.addEventListener('load', () => { liveTake(); setTimeout(wdSend, 1500); });
+  window.addEventListener('load', () => { liveTake(); setTimeout(() => wdTake().then(wdSend), 1500); });
   setInterval(() => { if (!document.hidden) wdSend(); }, 15000); // whatever changed on screen reaches the widgets, also if IRON is closed abruptly
 }

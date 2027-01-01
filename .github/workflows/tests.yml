@@ -2,7 +2,7 @@ name: Tests
 on:
   pull_request:
   push:
-    branches: [main, 'claude/release-2027-01-02']
+    branches: [main, 'claude/widget-checks']
 jobs:
   test:
     runs-on: ubuntu-latest

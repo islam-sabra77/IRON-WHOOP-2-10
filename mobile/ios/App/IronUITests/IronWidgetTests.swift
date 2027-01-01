@@ -73,6 +73,8 @@ final class IronWidgetTests: IronPhoneTest {
         case "live-switch-one": home(); openIsland("Skip rest"); picture("switch-one"); home()
         case "live-switch-many": home(); openIsland("Stop"); picture("switch-many"); home()
         case "live-widgets": widgets()
+        case "checks": checks()
+        case "checks-done", "checks-new-day", "checks-nothing", "checks-arabic": Thread.sleep(forTimeInterval: 2); both(name)
         case "live-closed":
             home(); app.terminate(); Thread.sleep(forTimeInterval: 2); picture("closed")
             openIsland("15 seconds more"); press("15 seconds more"); Thread.sleep(forTimeInterval: 3); picture("closed-plus-15")
@@ -150,7 +152,7 @@ final class IronWidgetTests: IronPhoneTest {
 
     private func widgets() {
         desk()
-        for (page, name) in [(5, "recovery"), (3, "today-small"), (2, "timer"), (4, "today")] { add(page, name) }
+        for (page, name) in [(8, "recovery"), (3, "today-small"), (2, "timer"), (4, "today")] { add(page, name) }
         _ = tap("Done", 4); desk(); picture("home-widgets")
         icons("Dark"); picture("home-widgets-dark"); icons("Default")
         Thread.sleep(forTimeInterval: 3)
@@ -158,6 +160,24 @@ final class IronWidgetTests: IronPhoneTest {
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.448)).tap(); Thread.sleep(forTimeInterval: 12)
         picture("home-widgets-running")
         Thread.sleep(forTimeInterval: 10); picture("widget-and-island"); expand(); Thread.sleep(forTimeInterval: 1); picture("widget-and-island-open"); home()
+    }
+
+    /// Today's checks in its three sizes, and the recovery widget on a red day.
+    private func checks() {
+        desk()
+        for (page, name) in [(8, "recovery"), (5, "checks-small"), (6, "checks-medium"), (7, "checks-large")] { add(page, name) }
+        _ = tap("Done", 4); both("checks")
+        icons("Dark"); both("checks-dark"); icons("Default"); desk()
+        // the first line of the middle widget, and its +20 g
+        for (x, y) in [(0.385, 0.368), (0.84, 0.488)] {
+            springboard.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap(); Thread.sleep(forTimeInterval: 6)
+        }
+        both("checks-ticked")
+    }
+
+    /// The Home Screen's second and third page.
+    private func both(_ name: String) {
+        desk(); picture(name); springboard.swipeLeft(velocity: .fast); Thread.sleep(forTimeInterval: 1.5); picture(name + "-large"); home()
     }
 
     private func edit() {
@@ -195,7 +215,7 @@ final class IronWidgetTests: IronPhoneTest {
         // one page per widget and size
         for _ in 0..<12 {
             let dots = springboard.pageIndicators.allElementsBoundByIndex.compactMap { try? $0.snapshot().value as? String } // the Home Screen behind it has its own
-            guard let at = dots.first(where: { $0.hasSuffix(" 5") }).flatMap({ $0.split(separator: " ").compactMap { Int($0) }.first }) else { note("page dots: \(dots)"); break }
+            guard let at = dots.first(where: { $0.hasSuffix(" 8") }).flatMap({ $0.split(separator: " ").compactMap { Int($0) }.first }) else { note("page dots: \(dots)"); break }
             if at == page { break }
             if at < page { springboard.swipeLeft(velocity: .fast) } else { springboard.swipeRight(velocity: .fast) }
             Thread.sleep(forTimeInterval: 1.2)

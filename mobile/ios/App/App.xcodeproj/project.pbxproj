@@ -36,6 +36,7 @@
 		C3AC7E8966226340DEE85FF5 /* LiveTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06473C764BB6E029D7988461 /* LiveTimer.swift */; };
 		8D57EFBCDB8714F952B56805 /* TimerWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96417E82DFBAC17BF43B886E /* TimerWidget.swift */; };
 		4DC4675A6E8AB647B81E79E1 /* BoardWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A0E0BF471233256069F6F2 /* BoardWidgets.swift */; };
+		1A0D1E57B1F6C0E5A1D20011 /* ChecksWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0D1E57B1F6C0E5A1D20012 /* ChecksWidget.swift */; };
 		6179D2F9F40575329B168979 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = FB0AFC3B98EC4573EA795E5B /* PrivacyInfo.xcprivacy */; };
 		A3B0C036D900FFE432D925EC /* IronArchivo-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 10CA9F0DC1E80E4A6670D48D /* IronArchivo-Bold.ttf */; };
 		3E374C4C0B6272E0F8CA56A9 /* IronArchivo-Display.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C09B3E6D9F892048BF21D92A /* IronArchivo-Display.ttf */; };
@@ -112,6 +113,7 @@
 		06473C764BB6E029D7988461 /* LiveTimer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveTimer.swift; sourceTree = "<group>"; };
 		96417E82DFBAC17BF43B886E /* TimerWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TimerWidget.swift; sourceTree = "<group>"; };
 		F4A0E0BF471233256069F6F2 /* BoardWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BoardWidgets.swift; sourceTree = "<group>"; };
+		1A0D1E57B1F6C0E5A1D20012 /* ChecksWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChecksWidget.swift; sourceTree = "<group>"; };
 		FB0AFC3B98EC4573EA795E5B /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; name = "PrivacyInfo.xcprivacy"; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
 		10CA9F0DC1E80E4A6670D48D /* IronArchivo-Bold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; name = "IronArchivo-Bold.ttf"; path = "Fonts/IronArchivo-Bold.ttf"; sourceTree = "<group>"; };
 		C09B3E6D9F892048BF21D92A /* IronArchivo-Display.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; name = "IronArchivo-Display.ttf"; path = "Fonts/IronArchivo-Display.ttf"; sourceTree = "<group>"; };
@@ -255,6 +257,7 @@
 				06473C764BB6E029D7988461 /* LiveTimer.swift */,
 				96417E82DFBAC17BF43B886E /* TimerWidget.swift */,
 				F4A0E0BF471233256069F6F2 /* BoardWidgets.swift */,
+				1A0D1E57B1F6C0E5A1D20012 /* ChecksWidget.swift */,
 				FB0AFC3B98EC4573EA795E5B /* PrivacyInfo.xcprivacy */,
 				10CA9F0DC1E80E4A6670D48D /* IronArchivo-Bold.ttf */,
 				C09B3E6D9F892048BF21D92A /* IronArchivo-Display.ttf */,
@@ -447,6 +450,7 @@
 				C3AC7E8966226340DEE85FF5 /* LiveTimer.swift in Sources */,
 				8D57EFBCDB8714F952B56805 /* TimerWidget.swift in Sources */,
 				4DC4675A6E8AB647B81E79E1 /* BoardWidgets.swift in Sources */,
+				1A0D1E57B1F6C0E5A1D20011 /* ChecksWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
