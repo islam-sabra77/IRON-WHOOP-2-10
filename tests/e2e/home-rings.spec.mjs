@@ -79,6 +79,8 @@ test('Oura and the morning check-in have their own labels', async ({ page }) => 
   expect((await rings(page)).slice(1)).toEqual(['Rested 3 out of 5', 'Energy 4 out of 5']); await expect(card(page)).not.toContainText('Sleep need');
   await expect(page.locator('.hg-why')).toHaveText(/6h 30m\s*Sleep\s*Some\s*Soreness\s*Low\s*Stress/);
   await page.evaluate(() => { S.wdata[todayS()].rhr = 58; rerender(); }); await expect(page.locator('.hg-why')).toHaveText(/58 bpm\s*Resting HR/);
+  // a quick check later the same day leaves no "rested" answer behind: it still isn't called a sleep need
+  await page.evaluate(() => { S.rcheck[todayS()] = { sore: 2, energy: 3, lvl: 'y' }; rerender(); }); expect((await rings(page)).slice(1)).toEqual(['Rested 3 out of 5', 'Energy 3 out of 5']);
   noErrors(page);
 });
 

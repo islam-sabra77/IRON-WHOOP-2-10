@@ -11,11 +11,11 @@ function hRing(o){const r=(o.size-o.w)/2,c=o.size/2,C=2*Math.PI*r,p=Math.max(0,M
   return`<svg class="${o.cls}" viewBox="0 0 ${o.size} ${o.size}" role="img" aria-label="${o.say}" direction="ltr"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#3E4177" stroke-width="${o.w}"/>${p>0?`<circle class="${o.anim?'hg-arc':''}" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${o.col}" stroke-width="${o.w}" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)} ${(C+1).toFixed(1)}" style="--len:${len.toFixed(1)}" transform="rotate(${(turn-90).toFixed(2)} ${c} ${c})"/>`:''}${o.mid||`<text x="${c}" y="${c}" dy=".36em" text-anchor="middle" font-size="${o.fs}" font-weight="800" fill="#fff">${o.txt}</text>`}</svg>`}
 const hGauge=(rec,col,anim)=>hRing({cls:'hg-gauge',size:129,w:13,p:rec==null?0:rec/100,col,anim,fs:34,txt:rec==null?'–':Math.round(rec)+'%',say:rec==null?LA('Recovery unknown','التعافي غير معروف'):LA(`Recovery ${Math.round(rec)} percent`,`التعافي ${Math.round(rec)} بالمئة`)});
 /* the answers of the morning check-in a day's score came from, if it came from one */
-const hCheck=(x,d)=>{const q=x.src==='checkin'&&(S.rcheck||{})[d];return q&&q.sq?q:null};
+const hCheck=(x,d)=>{if(x.src!=='checkin')return null;const q=(S.rcheck||{})[d]||{};return{...q,sq:q.sq||x.sleep&&x.sleep.perf/20||0}}; /* a later quick check keeps no "rested": the day's record still has it */
 /* the two rings beside recovery: sleep and HRV. Each source is named for what it measures: WHOOP gives the share of your sleep need,
    Oura its sleep score, and Apple Health only hours, held against the 7 its score counts from (js/49). A check-in has its own two answers */
 function hSides(x,wd,d){const q=hCheck(x,d),pc=v=>Math.round(v)+'%',none=LA('no data','لا بيانات');
-  if(q){const of=(v,lab)=>({p:v/5,txt:v+'/5',lab,say:LA(`${lab} ${v} out of 5`,`${lab} ${v} من 5`)});return[of(q.sq,LA('Rested','الراحة')),of(q.energy,LA('Energy','الطاقة'))]}
+  if(q){const of=(v,lab)=>({p:(v||0)/5,txt:v?v+'/5':'–',lab,say:v?LA(`${lab} ${v} out of 5`,`${lab} ${v} من 5`):lab+LA(', ','، ')+none});return[of(q.sq,LA('Rested','الراحة')),of(q.energy,LA('Energy','الطاقة'))]}
   const sl=x.sleep||{},per=x.src!=='apple'&&sl.perf!=null,sv=per?sl.perf:x.src==='apple'&&sl.dur?sl.dur/7*100:null,sLab=x.src==='apple'?LA('of 7h sleep','من 7 ساعات نوم'):x.src==='oura'?LA('Sleep score','درجة النوم'):LA('Sleep need','من حاجة النوم');
   const hv=wd&&wd.hrvD!=null?100+Math.round(wd.hrvD*100):null,hLab=hv==null&&x.hrv!=null?LA('HRV avg pending','متوسط HRV قيد الحساب'):LA('HRV vs avg','HRV من المتوسط');
   if(sv==null&&!sl.dur&&x.hrv==null)return null; /* nothing but the score: one ring, in the middle */
