@@ -425,7 +425,8 @@ async function wrapCode(out,code){const k=await prfKey(out),iv=crypto.getRandomV
 async function unwrapCode(out,w){const k=await prfKey(out);return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b642u8(w.iv)},k,b642u8(w.ct)))}
 /* a passkey made while signed in belongs to the account, so it signs in to it as well */
 async function pkPost(step,body){const h={'Content-Type':'application/json'},a=typeof acct==='function'&&acct();if(a&&a.token)h['x-iron-session']=a.token;if(NATIVE)h.Origin=SITE;
-  const r=await fetch('/api/passkey?step='+step,{method:'POST',headers:h,body:JSON.stringify(body||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||('http '+r.status)),{code:j.error});return j}
+  const r=await fetch('/api/passkey?step='+step,{method:'POST',headers:h,body:JSON.stringify(body||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||('http '+r.status)),{code:j.error,why:j.detail});return j}
+const pkLog=(what,e)=>{if(typeof logError==='function')logError('Passkey '+what+': '+[e&&(e.code||e.message),e&&e.why].filter(Boolean).join(', ').slice(0,160),'passkey')}; // the reports page shows why, so it can be fixed
 function credJSON(c){const r=c.response,o={id:c.id,rawId:b64u(c.rawId),type:c.type,clientExtensionResults:{},authenticatorAttachment:c.authenticatorAttachment||undefined,response:{clientDataJSON:b64u(r.clientDataJSON)}};
   if(r.attestationObject){o.response.attestationObject=b64u(r.attestationObject);o.response.transports=r.getTransports?r.getTransports():[]}
   else{o.response.authenticatorData=b64u(r.authenticatorData);o.response.signature=b64u(r.signature);if(r.userHandle)o.response.userHandle=b64u(r.userHandle)}return o}
@@ -444,19 +445,30 @@ async function passkeyRegister(){
     if(NATIVE){const r=await nPk('passkeyCreate',o,salt);json=r.credential;out=pkOut(r.prf);later=r.prfOn}
     else{const c=await navigator.credentials.create({publicKey:{challenge:unb64u(o.challenge),rp:o.rp,user:{id:unb64u(o.user.id),name:o.user.name,displayName:o.user.displayName},pubKeyCredParams:o.pubKeyCredParams,timeout:o.timeout,attestation:'none',authenticatorSelection:o.authenticatorSelection,excludeCredentials:[],extensions:{prf:{eval:{first:salt}}}}});
     const ext=c.getClientExtensionResults?c.getClientExtensionResults():{};json=credJSON(c);out=ext.prf&&ext.prf.results&&ext.prf.results.first;later=ext.prf&&ext.prf.enabled}
-    const wrapped=out?await wrapCode(out,S.sync.key):null;const saved=await pkPost('reg-verify',{response:json,wrapped});
-    if(!out&&later){toast('One more tap to finish setting up the passkey');const a=await pkAssert();if(a.out){await pkPost('auth-verify',{response:a.json,wrapped:await wrapCode(a.out,S.sync.key)});out=a.out}}
-    S.sync.pk={at:Date.now(),prf:!!out||!!saved.account};save();syncSheet();toast(out||saved.account?'Passkey ready. Use it to sign in on a new phone.':'Passkey saved, but this device can’t lock the code to it. Keep your sync code too.');
-  }catch(e){if(e&&e.name==='NotAllowedError')return;toast('Couldn’t create the passkey'+(e&&e.code?' ('+e.code+')':''))}
+    const wrapped=out?await wrapCode(out,S.sync.key):null;let saved;
+    try{const send=()=>pkPost('reg-verify',{response:json,wrapped});saved=await send().catch(e=>{if(e&&e.code)throw e;return send()})}
+    catch(e){pkLog('not saved',e);pkToast(LA('The passkey wasn’t saved to IRON. Add it again.','لم يُحفظ مفتاح المرور في IRON. أضفه مرة أخرى.'));return}
+    if(!out&&later&&!saved.account){/* an account brings the backup key itself */toast('One more tap to finish setting up the passkey');const a=await pkAssert();if(a.out){await pkPost('auth-verify',{response:a.json,wrapped:await wrapCode(a.out,S.sync.key)});out=a.out}}
+    S.sync.pk={at:Date.now(),prf:!!out||!!saved.account,...(saved.account?{u:acct().username}:{})};save();syncSheet();toast(out||saved.account?'Passkey ready. Use it to sign in on a new phone.':'Passkey saved, but this device can’t lock the code to it. Keep your sync code too.');
+  }catch(e){if(e&&e.name==='NotAllowedError')return;pkLog('not made',e);toast('Couldn’t create the passkey'+(e&&e.code?' ('+e.code+')':''))}
 }
 async function passkeySignIn(){
   if(!pkSupported()){toast('Passkeys aren’t supported in this browser');return}
   try{const a=await pkAssert();const j=await pkPost('auth-verify',{response:a.json});
     if(j.token){toast(LA('Signed in','تم تسجيل الدخول'));if(UI.ob)UI.ob.auth='signin';await acctSignedIn(j,j.syncKey);return}
-    if(!a.out||!j.wrapped){toast('This passkey can’t unlock your backup on this device. Enter your sync code instead.');return}
+    if(!a.out||!j.wrapped){pkFail('sealed');return}
     const code=await unwrapCode(a.out,j.wrapped);await syncLink(code,false);
-  }catch(e){if(e&&e.name==='NotAllowedError')return;toast(e&&e.code==='unknown_passkey'?'That passkey isn’t linked to a backup':'Passkey sign-in failed')}
+  }catch(e){if(e&&e.name==='NotAllowedError')return;pkLog('sign-in',e);pkFail(e&&e.code)}
 }
+/* A phone keeps offering a passkey after IRON has dropped it (a deleted account, or one that was never saved), and
+   nothing on the phone shows which one still works. So say what happened and the way in, on the sign-in form. */
+function pkFail(code){const on=typeof acctOn==='function'&&acctOn();
+  const t=code==='unknown_passkey'?(on?LA('IRON no longer knows that passkey. Try another one, or sign in with your password and add a new one under Account.','لم يعد IRON يعرف مفتاح المرور هذا. جرّب مفتاحًا آخر، أو سجّل الدخول بكلمة المرور ثم أضف مفتاحًا جديدًا من «الحساب».'):LA('IRON no longer knows that passkey. Try another one, or use your sync code.','لم يعد IRON يعرف مفتاح المرور هذا. جرّب مفتاحًا آخر، أو استخدم رمز المزامنة.'))
+    :code==='sealed'?(on?LA('That passkey can’t open your training here. Sign in with your password, then add a new one under Account.','لا يستطيع مفتاح المرور هذا فتح تدريبك هنا. سجّل الدخول بكلمة المرور، ثم أضف مفتاحًا جديدًا من «الحساب».'):LA('This passkey can’t unlock your backup on this device. Enter your sync code instead.','لا يستطيع مفتاح المرور هذا فتح نسختك على هذا الجهاز. أدخل رمز المزامنة بدلًا منه.'))
+    :on?LA('The passkey sign-in didn’t work. Try again, or sign in with your password.','لم ينجح الدخول بمفتاح المرور. حاول مجددًا، أو سجّل الدخول بكلمة المرور.'):LA('Passkey sign-in failed','فشل الدخول بمفتاح المرور');
+  if(on&&!acct()&&UI.ob&&UI.ob.land)obAuth('signin'); // the first screen has no room for it
+  if(document.getElementById('acctmsg'))acctMsg(t);else pkToast(t)}
+function pkToast(t){toast(t);clearTimeout(UI.tt);UI.tt=setTimeout(()=>document.getElementById('toast').classList.add('hide'),7000)} // long enough to read
 function syncSheet(){
   const on=syncOn(),sy=S.sync||{};
   openSheet(`<h4 class="disp">Cloud backup</h4>

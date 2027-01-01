@@ -56,6 +56,16 @@ test('passkey endpoints reject a foreign origin', async () => {
   assert.ok((await ok.json()).options.challenge);
 });
 
+test('an account always gets the same passkey id, so a new passkey replaces the old one on the phone', async () => {
+  const pk = await load('passkey.mjs'), accts = globalThis.__ironStore('accounts'), { createHash } = await import('node:crypto');
+  const tok = { rana: '1a'.repeat(32), omar9: '2b'.repeat(32) };
+  for (const [u, t] of Object.entries(tok)) { const h = createHash('sha256').update(t).digest('hex'); await accts.setJSON('sess:' + h, { u, exp: Date.now() + 9e6 }); await accts.setJSON('acct:' + u, { u, name: u, email: u + '@example.com', verified: 1, sess: [h] }); }
+  const id = async (t) => (await (await pk(new Request('http://x/api/passkey?step=reg-options', { method: 'POST', headers: { host: 'iron.example', origin: 'https://iron.example', ...(t ? { 'x-iron-session': t } : {}) }, body: '{}' }))).json()).options.user;
+  const a = await id(tok.rana); assert.equal(a.name, 'rana'); assert.equal((await id(tok.rana)).id, a.id);
+  assert.notEqual((await id(tok.omar9)).id, a.id); assert.ok(!Buffer.from(a.id, 'base64url').toString().includes('rana'), 'the id does not give the username away');
+  assert.notEqual((await id()).id, (await id()).id, 'a backup without an account stays separate');
+});
+
 test('timer alerts: exact send by the background function, cancel stops it, tick is the fallback', async () => {
   const sent = []; globalThis.__ironPushSend = async (sub, msg) => { sent.push(msg.title); return 'ok'; };
   const push = await load('push.mjs'), wait = await load('push-wait-background.mjs'), tick = await load('push-tick.mjs');

@@ -73,7 +73,7 @@ function acctSheet(view) {
   let h = '';
   if (v === 'me') {
     h = `<div class="note u-c-ok"><b>${esc(LA('Signed in as', 'مسجّل باسم'))} ${esc(a.username)}</b><br>${esc(a.email || '')}</div>
-    ${!pkSupported() ? '' : S.sync && S.sync.pk ? `<p class="muted u-fs-14 u-m-8-0-0">${esc(LA('Passkey added. Use it on the first screen to sign in.', 'أُضيف مفتاح المرور. استخدمه في الشاشة الأولى لتسجيل الدخول.'))}</p>` : `<button class="cta ghost" data-a="pkreg">${esc(LA('Add a passkey', 'إضافة مفتاح مرور'))}</button>`}
+    ${!pkSupported() ? '' : S.sync && S.sync.pk && S.sync.pk.u === a.username ? `<p class="muted u-fs-14 u-m-8-0-0">${esc(LA('Passkey added. Use it on the first screen to sign in.', 'أُضيف مفتاح المرور. استخدمه في الشاشة الأولى لتسجيل الدخول.'))}</p>` : `<button class="cta ghost" data-a="pkreg">${esc(LA('Add a passkey', 'إضافة مفتاح مرور'))}</button>`}
     <button class="cta ghost" data-a="acctview" data-v="pw">${esc(LA('Change password', 'تغيير كلمة المرور'))}</button>
     <button class="cta ghost" data-a="acctview" data-v="out">${esc(LA('Sign out on this phone', 'تسجيل الخروج من هذا الهاتف'))}</button>
     <button class="cta ghost u-tc-bad" data-a="acctview" data-v="del">${esc(LA('Delete my account', 'حذف حسابي'))}</button>`;

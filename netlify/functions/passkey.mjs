@@ -11,7 +11,7 @@
 import { getStore } from '@netlify/blobs';
 import { rateLimit } from '../lib/guard.mjs';
 import { open, newSession, fromSession, pub, userKey } from '../lib/acct-core.mjs';
-import { linkPasskey } from '../lib/passkey-core.mjs';
+import { linkPasskey, passkeyUser } from '../lib/passkey-core.mjs';
 import { generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse } from '@simplewebauthn/server';
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -35,6 +35,7 @@ export default async (req) => {
   if (step === 'reg-options') {
     const ses = await fromSession(getStore('accounts'), req), label = ses ? pub(ses.acct).username : 'IRON backup';
     const options = await generateRegistrationOptions({ rpName: 'IRON', rpID, userName: label, userDisplayName: ses ? label : 'IRON', attestationType: 'none',
+      ...(ses ? { userID: passkeyUser(ses.acct.u) } : {}),
       authenticatorSelection: { residentKey: 'required', userVerification: 'required' } });
     await keepChallenge(options.challenge, 'reg');
     return json({ options });
