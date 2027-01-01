@@ -66,7 +66,7 @@ extension IronBoard {
 }
 
 /// A ring that fills clockwise from the top around its number.
-struct Ring: View {
+struct ShareRing: View {
     let share: Double?, text: String, color: Color
     var size: CGFloat = 84
     @Environment(\.colorScheme) private var scheme
@@ -89,7 +89,7 @@ struct Gauge270: View {
     let rec: IronBoard.Recovery?
     var size: CGFloat = 84
     var body: some View {
-        Ring(share: rec.map { max(0.02, Double($0.v) / 100) }, text: rec.map { "\($0.v)%" } ?? "–", color: Color(hex: rec?.c ?? "#16EC06"), size: size).privacySensitive()
+        ShareRing(share: rec.map { max(0.02, Double($0.v) / 100) }, text: rec.map { "\($0.v)%" } ?? "–", color: Color(hex: rec?.c ?? "#16EC06"), size: size).privacySensitive()
     }
 }
 

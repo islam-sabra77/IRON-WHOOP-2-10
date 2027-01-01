@@ -110,7 +110,7 @@ struct ChecksView: View {
             } else {
                 VStack(spacing: 8) {
                     title(look)
-                    Ring(share: 0, text: "–", color: .good, size: 72)
+                    ShareRing(share: 0, text: "–", color: .good, size: 72)
                     Text(look.t("Open IRON", "افتح IRON")).font(look.bold(13)).foregroundStyle(scheme.ink)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity).card(CardBack())
@@ -124,7 +124,7 @@ struct ChecksView: View {
     }
 
     private func ring(_ c: IronBoard.Checks, _ size: CGFloat) -> some View {
-        Ring(share: c.share, text: percent(c), color: .good, size: size)
+        ShareRing(share: c.share, text: percent(c), color: .good, size: size)
     }
 
     private func percent(_ c: IronBoard.Checks) -> String { "\(Int((c.share * 100).rounded()))%" }
