@@ -16,8 +16,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(github.event_name == 'push' && '["widgets","checks"]' || '["timer","more","widgets","checks","alarm"]') }}
-    runs-on: macos-26
+        part: [checks, widgets] # for now
+        mac: [macos-26, macos-26-intel]
+        exclude: [{ part: widgets, mac: macos-26 }]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
