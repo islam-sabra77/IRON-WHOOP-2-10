@@ -98,14 +98,14 @@
         S.habits = [{ id: 'wa', n: 'Drink 3 L of water', e: '' }, { id: 'wk', n: 'Walk 10 minutes', e: '' }]; S.suppLog = { [t]: { cr: 1 } }; S.habitLog = { wa: { [t]: 1 } }; S.recov = []; food(96);
         /* a red score, and the person chose to train fully */
         S.wdata[t] = { rec: 21, src: 'checkin' }; S.rcheck = {}; S.ready[t] = 'g'; UI.tab = 'home'; send();
-        await pause('checks'); await back(); await ok('a line ticked on the widget is ticked in IRON', await until(() => (S.suppLog[t] || {}).om === 1), JSON.stringify(S.suppLog[t])); await ok('what was ticked before stays', S.suppLog[t].cr === 1 && !S.suppLog[t].d3);
+        await pause('live-checks'); await back(); await ok('a line ticked on the widget is ticked in IRON', await until(() => (S.suppLog[t] || {}).om === 1), JSON.stringify(S.suppLog[t])); await ok('what was ticked before stays', S.suppLog[t].cr === 1 && !S.suppLog[t].d3);
         await ok('+20 g on the widget counts once in IRON', await until(() => nutDay(t).p === 116), nutDay(t).p); await ok('the phone forgets a tick that IRON has saved', await until(async () => !(await nCall('widgetsTake')).ticks.length));
-        S.supps.forEach((x) => { S.suppLog[t][x.id] = 1; }); S.habitLog = { wa: { [t]: 1 }, wk: { [t]: 1 } }; food(nutTargets(t).prot); send(); await pause('checks-done'); await back();
+        S.supps.forEach((x) => { S.suppLog[t][x.id] = 1; }); S.habitLog = { wa: { [t]: 1 }, wk: { [t]: 1 } }; food(nutTargets(t).prot); send(); await pause('live-checks-done'); await back();
         /* the next day, without opening IRON: what it planned yesterday for today */
-        const b = wdBoard(); b.chk.forEach((x, i) => { x.d = addD(t, i - 1); }); wdSend(); await nCall('widgetsSet', { board: JSON.stringify(b), taken: [] }); await pause('checks-new-day'); await back();
-        S.supps = []; S.habits = []; S.suppLog = {}; S.food = {}; send(); await pause('checks-nothing'); await back();
+        const b = wdBoard(); b.chk.forEach((x, i) => { x.d = addD(t, i - 1); }); wdSend(); await nCall('widgetsSet', { board: JSON.stringify(b), taken: [] }); await pause('live-checks-new-day'); await back();
+        S.supps = []; S.habits = []; S.suppLog = {}; S.food = {}; send(); await pause('live-checks-nothing'); await back();
         S.supps = [{ id: 'cr', n: 'Creatine monohydrate', d: '5 g', slot: 'Morning' }, { id: 'om', n: 'أوميغا 3', d: '2 capsules', slot: 'With meals' }, { id: 'd3', n: 'فيتامين د', d: '2,000 IU', slot: 'With meals' }]; S.habits = [{ id: 'wa', n: 'شرب 3 لترات ماء', e: '' }, { id: 'wk', n: 'المشي 10 دقائق', e: '' }]; S.suppLog = { [t]: { cr: 1 } }; S.habitLog = {}; food(96);
-        S.prefs.lang = 'ar'; applyDisplay(); send(); await pause('checks-arabic'); await back(); S.prefs.lang = 'en'; applyDisplay(); send();
+        S.prefs.lang = 'ar'; applyDisplay(); send(); await pause('live-checks-arabic'); await back(); S.prefs.lang = 'en'; applyDisplay(); send();
       }
       if (part('timer')) {
         /* IRON is closed while cardio runs, and a button still works */

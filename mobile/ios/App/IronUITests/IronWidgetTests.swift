@@ -73,8 +73,8 @@ final class IronWidgetTests: IronPhoneTest {
         case "live-switch-one": home(); openIsland("Skip rest"); picture("switch-one"); home()
         case "live-switch-many": home(); openIsland("Stop"); picture("switch-many"); home()
         case "live-widgets": widgets()
-        case "checks": checks()
-        case "checks-done", "checks-new-day", "checks-nothing", "checks-arabic": Thread.sleep(forTimeInterval: 2); both(name)
+        case "live-checks": checks()
+        case "live-checks-done", "live-checks-new-day", "live-checks-nothing", "live-checks-arabic": Thread.sleep(forTimeInterval: 2); both(String(name.dropFirst(5)))
         case "live-closed":
             home(); app.terminate(); Thread.sleep(forTimeInterval: 2); picture("closed")
             openIsland("15 seconds more"); press("15 seconds more"); Thread.sleep(forTimeInterval: 3); picture("closed-plus-15")

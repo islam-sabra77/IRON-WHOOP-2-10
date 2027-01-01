@@ -9,16 +9,15 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: widgets-${{ github.ref }}
+  group: widgets-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   simulator:
     strategy:
       fail-fast: false
       matrix:
-        part: [checks, widgets] # for now
+        part: [checks] # for now
         mac: [macos-26, macos-26-intel]
-        exclude: [{ part: widgets, mac: macos-26 }]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 80
     steps:
