@@ -50,7 +50,9 @@ document.addEventListener('click', (ev) => {
     const foot = document.querySelector('#panel .bxok'), low = (foot ? foot.getBoundingClientRect().top : panel.getBoundingClientRect().bottom) - 8, r = row.getBoundingClientRect(), up = Math.min(r.bottom - low, r.top - panel.getBoundingClientRect().top - 12);
     if (up > 0) panel.scrollBy({ top: up, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   } else if (a === 'lkplay' || a === 'lkshut') {
-    const box = el.closest('[data-lk]'); if (!box) return; const shut = a === 'lkshut';
+    /* a refresh still waiting after typing goes first, so it can't take the video away a moment later */
+    if (BX_T) { clearTimeout(BX_T); BX_T = null; bxDone(); }
+    const box = [...document.querySelectorAll('[data-lk]')].find((x) => x.dataset.lk === k); if (!box) return; const shut = a === 'lkshut';
     if (!shut) document.querySelectorAll('[data-lk] iframe').forEach((f) => { const o = f.closest('[data-lk]'); if (o !== box) o.remove(); });
     UI.lk = shut ? null : { k }; box.outerHTML = shut ? lkStrip(v, k) : lkOpenHTML(v, k, true);
   }
