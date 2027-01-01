@@ -10,6 +10,6 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: { baseURL: 'http://localhost:8790', viewport: { width: 420, height: 900 }, serviceWorkers: 'allow' },
-  projects,
+  projects: projects.map((p) => (p.testMatch ? { ...p, testMatch: [p.testMatch, /home-rings\.spec\.mjs/] } : p)), // Home's rings in Safari's engine too
   webServer: { command: 'node dev-server.mjs 8790', url: 'http://localhost:8790/index.html', reuseExistingServer: true, timeout: 30_000 },
 });
