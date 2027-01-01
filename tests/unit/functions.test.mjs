@@ -422,6 +422,7 @@ test('user counter: one count per phone and WHOOP account per day, counts only f
   const realFetch = globalThis.fetch, was = process.env.IRON_NO_LIMITS, wasKey = process.env.ERROR_LOG_KEY;
   process.env.IRON_NO_LIMITS = '1'; process.env.ERROR_LOG_KEY = 'report-key';
   const { hashKey } = await import(pathToFileURL(path.join(root, 'netlify/lib/whoop-token.mjs')).href);
+  await globalThis.__ironStore('usage').setJSON('clean', { day: '2026-01-01' }); // the app only reports phones in use since then
   const whoop = globalThis.__ironStore('whoop');
   const fresh = (at) => ({ rt: 'r', at, exp: Date.now() + 600_000 });
   // two phones on the same WHOOP account, one phone on another account, one phone without WHOOP
@@ -862,6 +863,28 @@ test('WHOOP members: one person on several devices, a reconnect, a disconnect an
   for (const [e, v] of [['IRON_NO_LIMITS', was.n], ['ERROR_LOG_KEY', was.k], ['WHOOP_CLIENT_SECRET', was.s]]) if (v == null) delete process.env[e]; else process.env[e] = v;
 });
 
+test('a WHOOP sync notes whose login it is from the records it already has, and an old connection is asked another way', async () => {
+  const data = await load('whoop-data.mjs'), { hashKey } = await import(pathToFileURL(path.join(root, 'netlify/lib/whoop-token.mjs')).href), { census, askOwner } = await import(pathToFileURL(path.join(root, 'netlify/lib/whoop-members.mjs')).href);
+  const realFetch = globalThis.fetch, was = process.env.IRON_NO_LIMITS; process.env.IRON_NO_LIMITS = '1'; stores.delete('whoop'); stores.delete('usage');
+  const whoop = globalThis.__ironStore('whoop'), us = globalThis.__ironStore('usage'), k = (c) => c.repeat(40), now = Date.now(), calls = [];
+  let empty = false; const accts = stores.get('accounts'); stores.delete('accounts'); // nobody here has an IRON account
+  globalThis.fetch = async (url) => { const u = new URL(String(url)); calls.push(u.pathname.replace(/^.*\/v2/, '')); if (u.pathname.endsWith('/profile/basic')) return new Response('no', { status: 401 }); return Response.json({ records: empty ? [] : [{ id: 1, user_id: 4242, score_state: 'PENDING_SCORE' }] }); };
+  const put = async (c, exp) => whoop.setJSON('tok:' + (await hashKey(k(c))), { rt: 'r', at: 'x', exp }), sync = async (c) => (await data(new Request('http://x/api/whoop-data?days=3&body=0', { headers: { 'x-iron-key': k(c) } }))).status;
+  await put('a', now + 9e5); await put('b', now + 9e5);
+  const before = await whoop.get('tok:' + (await hashKey(k('a')))); empty = true;
+  assert.equal(await sync('a'), 200); assert.equal(await us.get('lu:' + (await hashKey(k('a'))).slice(0, 16)), null, 'a member with nothing recorded yet stays open');
+  empty = false; calls.length = 0;
+  assert.equal(await sync('a'), 200); assert.equal(await sync('b'), 200); assert.equal(await sync('b'), 200);
+  assert.ok(!calls.includes('/user/profile/basic')); assert.equal(calls.length, 12, 'four calls a sync, as before'); assert.equal(await whoop.get('tok:' + (await hashKey(k('a')))), before, 'the login is left alone');
+  const n = await census(whoop, us); assert.deepEqual([n.members, n.logins, n.unknown], [1, 2, 0]);
+  assert.ok(!stores.has('accounts'), 'counting members never asks for an account'); if (accts) stores.set('accounts', accts);
+  const kept = JSON.stringify([...stores.get('usage')]); assert.ok(!kept.includes('4242')); assert.equal((await us.list({ prefix: 'wa:' })).blobs.length, 1, 'seen today');
+  assert.equal(await askOwner('old'), (await us.get('lu:' + (await hashKey(k('a'))).slice(0, 16), { type: 'json' })).u, 'the same member, without the profile');
+  stores.delete('usage'); globalThis.__ironStore('usage'); stores.get('usage').set = () => { throw new Error('storage down'); };
+  assert.equal(await sync('a'), 200, 'a sync never fails over the count'); stores.delete('usage'); stores.delete('whoop'); 
+  globalThis.fetch = realFetch; if (was == null) delete process.env.IRON_NO_LIMITS; else process.env.IRON_NO_LIMITS = was;
+});
+
 test('disconnecting WHOOP withdraws access with a fresh token, retries when WHOOP is down, and never cuts off someone who came back', async () => {
   const logout = await load('whoop-logout.mjs'), sweep = await load('whoop-leave-sweep.mjs'), data = await load('whoop-data.mjs');
   const { hashKey } = await import(pathToFileURL(path.join(root, 'netlify/lib/whoop-token.mjs')).href), { census } = await import(pathToFileURL(path.join(root, 'netlify/lib/whoop-members.mjs')).href);
@@ -932,7 +955,7 @@ test('user counter: comparisons with the days before, new against returning, and
   const usage = await load('usage.mjs'), was = { n: process.env.IRON_NO_LIMITS, k: process.env.ERROR_LOG_KEY };
   process.env.IRON_NO_LIMITS = '1'; process.env.ERROR_LOG_KEY = 'report-key'; stores.delete('usage'); stores.delete('whoop');
   const us = globalThis.__ironStore('usage'), day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10), p = (i) => String(i).repeat(24);
-  await us.setJSON('start', { day: day(15) });
+  await us.setJSON('start', { day: day(15) }); await us.setJSON('clean', { day: '2026-01-01' });
   for (const [i, days] of [[1, [15, 9, 2, 0]], [2, [10, 8]], [3, [3, 1]], [4, [0]]]) { await us.setJSON('d:' + p(i), { f: day(days[0]) }); for (const n of days) await us.setJSON('a:' + day(n) + ':' + p(i), 1); }
   const get = async () => (await (await usage(new Request('http://x/api/usage', { headers: { 'x-iron-admin': 'report-key' } }))).json()).devices;
   const d = await get();
@@ -941,6 +964,13 @@ test('user counter: comparisons with the days before, new against returning, and
   const ping = (ctx) => usage(new Request('http://x/api/usage', { method: 'POST', headers: { 'x-iron-usage': 'z'.repeat(32) } }), { deploy: { context: ctx } });
   assert.equal((await ping('deploy-preview')).status, 200); assert.equal((await get()).total, 4);
   await ping('production'); assert.equal((await get()).total, 5);
+
+  // before the app kept quiet on its first page, every visit was reported: those count only if they came back
+  await us.delete('clean'); for (let i = 5; i < 9; i++) { await us.setJSON('d:' + p(i), { f: day(4) }); await us.setJSON('a:' + day(4) + ':' + p(i), 1); }
+  const old = await get(); assert.deepEqual([old.total, old.once, old.d7, old.new7], [3, 6, 2, 1]); assert.equal(old.daily.find((x) => x.day === day(4)).n, 0);
+  await usage(new Request('http://x/api/usage', { method: 'POST', headers: { 'x-iron-usage': 'y'.repeat(32), 'x-iron-use': '1' } }));
+  assert.equal((await us.get('clean', { type: 'json' })).day, day(0)); assert.equal((await get()).total, 3, 'the day it changed still counts the old way');
+  await us.setJSON('clean', { day: day(1) }); assert.equal((await get()).total, 6, 'afterwards a phone counts from its first day');
   stores.delete('usage'); if (was.n == null) delete process.env.IRON_NO_LIMITS; else process.env.IRON_NO_LIMITS = was.n; if (was.k == null) delete process.env.ERROR_LOG_KEY; else process.env.ERROR_LOG_KEY = was.k;
 });
 

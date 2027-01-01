@@ -37,12 +37,15 @@ export async function mark(store, kind, id, day) {
   }
 }
 
-// The member behind a fresh access token, or null when WHOOP doesn't say.
+const memberId = (n) => sha('iron-whoop|' + n);
+// The member behind a fresh access token, or null when WHOOP doesn't say. A connection made before IRON asked for the
+// profile can't read it, so there the member's latest day says whose it is.
 export async function askOwner(accessToken) {
+  const ask = (path) => fetch(API + path, { headers: { Authorization: 'Bearer ' + accessToken, 'User-Agent': 'IRON/1.0' }, signal: AbortSignal.timeout(3000) });
   try {
-    const r = await fetch(API + '/v2/user/profile/basic', { headers: { Authorization: 'Bearer ' + accessToken, 'User-Agent': 'IRON/1.0' }, signal: AbortSignal.timeout(3000) });
-    const j = r.ok ? await r.json() : null;
-    return j && j.user_id != null ? await sha('iron-whoop|' + j.user_id) : null;
+    let r = await ask('/v2/user/profile/basic'), j = r.ok ? await r.json() : null;
+    if (r.status === 401 || r.status === 403) { r = await ask('/v2/cycle?limit=1'); j = r.ok ? ((await r.json()).records || [])[0] : null; }
+    return j && j.user_id != null ? await memberId(j.user_id) : null;
   } catch { return null; }
 }
 export const noteOwner = (usage, login, u) => usage.setJSON('lu:' + login, { u });
@@ -59,6 +62,15 @@ export async function ownerOf(whoop, usage, whoopKey, phone) {
   const u = await askOwner(tok.at);
   if (u) await noteOwner(usage, loginOf(id), u);
   return u;
+}
+
+// At a sync WHOOP's own records say whose login it is (user_id), so this asks WHOOP nothing. Marks the member as seen today.
+export async function noteSync(usage, login, records) {
+  const rec = records.find((x) => x && x.user_id != null);
+  if (!rec) return; // nothing recorded yet
+  const u = await memberId(rec.user_id), known = await usage.get('lu:' + login, { type: 'json' });
+  if (!known || known.u !== u) await noteOwner(usage, login, u);
+  await mark(usage, 'w', u, dayOf(Date.now()));
 }
 
 // After a member disconnects, WHOOP withdraws IRON's access for them, so their logins on other phones stop working too.

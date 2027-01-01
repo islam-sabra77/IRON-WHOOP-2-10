@@ -4,6 +4,7 @@
 import { getStore } from '@netlify/blobs';
 import { rateLimit } from '../lib/guard.mjs';
 // Token handling (refresh, rotation, which errors end a connection) lives in ../lib/whoop-token.mjs.
+import { noteSync, loginOf } from '../lib/whoop-members.mjs';
 import { openSession, dropSession, ensureFresh, authedFetch, pull, API, WhoopAuthError } from '../lib/whoop-token.mjs';
 
 export default async (req) => {
@@ -41,6 +42,8 @@ export default async (req) => {
     if (e.status === 429) return json({ connected: true, error: 'busy', retryAfter: e.retryAfter || 60 }, 429);
     return json({ connected: true, error: e.message }, 502);
   }
+  // whose login this is, for the reports page's member count; a sync never fails over it
+  await noteSync(getStore('usage'), loginOf(session.id), [...rec, ...cyc, ...slp, ...wko]).catch(() => {});
   const records = rec.map(x => ({ cycle_id: x.cycle_id, sleep_id: x.sleep_id, created_at: x.created_at, state: x.score_state,
     rec: x.score ? x.score.recovery_score : null, rhr: x.score ? x.score.resting_heart_rate : null,
     hrv: x.score ? x.score.hrv_rmssd_milli : null, spo2: x.score ? x.score.spo2_percentage : null,

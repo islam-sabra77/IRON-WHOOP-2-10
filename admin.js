@@ -41,6 +41,7 @@
   const fold = (id, title, body) => '<details data-fold="' + id + '"' + (isOpen(id) ? ' open' : '') + '><summary>' + esc(title) + '</summary><div class="bd">' + body + '</div></details>';
   const rows = (list) => '<dl class="rows">' + list.map((r) => '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>').join('') + '</dl>';
   const seg = (name, now, list, cls) => '<div class="seg ' + (cls || '') + '" role="group">' + list.map((x) => '<button type="button" data-' + name + '="' + esc(x[0]) + '" aria-pressed="' + (String(now) === String(x[0])) + '">' + esc(x[1]) + '</button>').join('') + '</div>';
+  const members = (w) => num(w.connected.members) + (w.connected.unknown ? '+' : '') + '<small>of ' + num(w.limit) + '</small>'; // "+": some logins have no known owner yet
   const missing = (title) => '<div class="hd"><h2>' + title + '</h2></div><p class="msg">These numbers couldn\u2019t be loaded. Refresh to try again.</p>';
   document.addEventListener('toggle', (e) => { const id = e.target.dataset && e.target.dataset.fold; if (id) ui.open[e.target.open ? 'add' : 'delete'](id); }, true);
 
@@ -73,7 +74,8 @@
     const out = [], u = data.usage, a = data.accts, add = (b, t, act) => out.push({ b, t, act });
     if (u && u.whoop) {
       const w = u.whoop, c = w.connected, left = w.limit - c.members;
-      if (left <= Math.max(2, w.limit * 0.2)) add('WHOOP places', left > 0 ? 'only ' + many(left, 'place') + ' left of ' + num(w.limit) + '.' : 'all ' + num(w.limit) + ' are taken, so nobody new can connect.', true);
+      if (c.unknown) add('WHOOP', 'at least ' + many(c.members, 'member') + '. ' + many(c.unknown, 'login') + (c.unknown === 1 ? ' has' : ' have') + ' no known owner yet' + (c.unknownWeek ? ', and ' + num(c.unknownWeek) + (c.unknownWeek === 1 ? ' was' : ' were') + ' used this week' : '') + ', so there can be more. A login gets its owner when its member next opens IRON.', true);
+      if (left <= Math.max(2, w.limit * 0.2)) add('WHOOP places', left > 0 ? (c.unknown ? 'at most ' : 'only ') + many(left, 'place') + ' left of ' + num(w.limit) + '.' : 'all ' + num(w.limit) + ' are taken, so nobody new can connect.', true);
       if (c.idle) add('WHOOP', many(c.idle, 'connected member hasn\u2019t', 'connected members haven\u2019t') + ' used it in IRON for 30 days.', true);
     }
     if (data.errors) {
@@ -113,7 +115,7 @@
     $('p-over').innerHTML =
       '<div class="card" id="week"><div class="hd"><h2>This week</h2><span class="sm">Last 7 days</span></div>' + (list.length ? '<ul class="sum">' + list.map((x) => '<li><i class="' + (x.act ? 'act' : '') + '"></i><span><b>' + esc(x.b) + ':</b> ' + esc(x.t) + '</span></li>').join('') + '</ul>' : '<p class="msg">Loading\u2026</p>') + '</div>' +
       '<div class="g4 out" id="tiles">' +
-      tile(w ? num(w.connected.members) + '<small>of ' + num(w.limit) + '</small>' : dash, 'WHOOP members', w ? (w.limit > w.connected.members ? many(w.limit - w.connected.members, 'place') + ' left' : 'No places left') : '', w ? meter(w.connected.members, w.limit) : '') +
+      tile(w ? members(w) : dash, 'WHOOP members', w ? (w.limit > w.connected.members ? (w.connected.unknown ? 'At most ' : '') + many(w.limit - w.connected.members, 'place') + ' left' : 'No places left') : '', w ? meter(w.connected.members, w.limit) : '') +
       tile(a ? num(a.total) : dash, 'Accounts', a ? (nNew ? '+' + num(nNew) + ' this week' : 'None new this week') : '') +
       tile(d ? num(d.d7) : dash, 'Phones this week', d ? vs(d.d7, d.prev7, 'last week') || many(d.new7, 'new one') : '') +
       tile(ai ? num(ai.totals.uses) : dash, 'AI uses this month', ai ? 'About ' + sar(sarNetlify(ai.totals.usd)) : '') + '</div>' +
@@ -126,8 +128,8 @@
     const w = data.usage && data.usage.whoop, el = $('whoop');
     if (!w) { el.innerHTML = missing('WHOOP members'); return; }
     const c = w.connected;
-    el.innerHTML = '<div class="hd"><h2>WHOOP members</h2><span class="sm">Each person once</span></div><div class="g3">' +
-      st(num(c.members) + '<small>of ' + num(w.limit) + '</small>', 'Connected') + st(c.week, 'Used, 7 days') + st(c.idle, 'Idle, 30 days') + '</div>' +
+    el.innerHTML = '<div class="hd"><h2>WHOOP members</h2><span class="sm">' + (c.unknown ? 'At least, each once' : 'Each person once') + '</span></div><div class="g3">' +
+      st(members(w), 'Connected') + st(c.week, 'Used, 7 days') + st(c.idle, 'Idle, 30 days') + '</div>' +
       rows([['Their logins, on all phones and browsers', num(c.logins)]].concat(c.unknown ? [['Other logins, owner not known', num(c.unknown) + (c.unknownLast ? ', last used ' + day(c.unknownLast) : '')]] : [], c.unknownWeek ? [['Of those, used this week', num(c.unknownWeek)]] : [], c.ended ? [['Logins that ended', num(c.ended)]] : [], c.leaving ? [['Disconnects WHOOP hasn\u2019t confirmed', num(c.leaving)]] : [], [['Every member seen so far', num(w.total)]])) +
       fold('limit', 'Change the member limit', '<form class="ctl" id="wlimit"><label>Members WHOOP allows<input type="number" min="1" name="limit" class="wide" value="' + esc(w.limit) + '"></label><button type="submit" class="btn">Save</button></form>') + '<p class="msg" id="w-msg" role="status" hidden></p>';
   }
@@ -142,7 +144,7 @@
     const back = d.d7 - d.new7;
     el.innerHTML = '<div class="hd"><h2>Phones this week</h2><span class="sm">' + many(d.d7, 'phone or browser', 'phones and browsers') + '</span></div>' +
       (d.d7 ? '<div class="split" role="img" aria-label="' + esc(back + ' came back, ' + d.new7 + ' for the first time') + '">' + (back ? '<i style="flex:' + back + '">' + num(back) + '</i>' : '') + (d.new7 ? '<i class="new" style="flex:' + d.new7 + '">' + num(d.new7) + '</i>' : '') + '</div><div class="lg"><span><i></i>Came back</span><span><i class="new"></i>First time</span></div>' : '') +
-      rows([].concat(d.newPrev7 == null ? [] : [['First time, the week before', num(d.newPrev7)]], [['Every phone and browser so far', num(d.total)]]));
+      rows([].concat(d.newPrev7 == null ? [] : [['First time, the week before', num(d.newPrev7)]], [['Every phone and browser so far', num(d.total)]], d.once ? [['Opened once, not counted', num(d.once)]] : []));
   }
 
   // Accounts: every IRON account, with its plan. Setting one to Paid turns AI on for that person.
@@ -273,8 +275,8 @@
     const u = data.usage, start = new Date(Date.UTC(2026, 0, 1)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     $('defs').innerHTML = [
       ['WHOOP member', 'A person with a working WHOOP connection, counted once however many phones or browsers they use. WHOOP\u2019s own count can differ for a while: a member who takes IRON\u2019s access away inside WHOOP stays here until IRON next tries to sync for them.'],
-      ['Logins with no known owner', 'Usually left behind by a reconnect. They aren\u2019t in the member count, and find their owner by themselves if they\u2019re used again.'],
-      ['Phone', 'One browser, Home Screen app or iPhone app. A person using two of them counts as two phones, and clearing a browser makes it look new. IRON can\u2019t tell people or website and app apart here.'],
+      ['Logins with no known owner', 'Left behind by a reconnect, or by a member who hasn\u2019t opened IRON since it started noting owners. They aren\u2019t in the member count, so a + stands beside it while there are any. Each finds its owner the next time it\u2019s used.'],
+      ['Phone', 'One browser, Home Screen app or iPhone app where IRON is in use. Someone who only opens the first page isn\u2019t counted. Earlier versions counted every visit, robots and test browsers too, so ' + (u && u.clean ? 'up to ' + day(u.clean + 'T12:00:00Z') : 'for now') + ' a phone counts only if it came back on another day. A person using two of them counts as two phones, and clearing a browser makes it look new. IRON can\u2019t tell people or website and app apart here.'],
       ['Account', 'An IRON sign-up. Sign-ups that never confirmed their email drop out after a day. Last sign-in isn\u2019t last use: people stay signed in for weeks.'],
       ['AI uses', 'Answers people got. An AI plan counts as 2, a first plan is free, and translations don\u2019t count. The budget counts every try, so it can be higher. Costs are estimates.'],
       ['Errors and feedback', 'IRON keeps the latest 200 error reports and 300 messages. One phone can send the same error many times.'],
