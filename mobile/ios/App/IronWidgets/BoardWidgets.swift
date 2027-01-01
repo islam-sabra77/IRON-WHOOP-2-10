@@ -77,10 +77,10 @@ struct ShareRing: View {
                 Circle().trim(from: 0, to: min(1, max(0.02, share))).stroke(color, style: StrokeStyle(lineWidth: size * 0.11, lineCap: .round))
                     .rotationEffect(.degrees(-90)).widgetAccentable()
             }
-            Text(verbatim: text).font(Look.clock(size * 0.34)).monospacedDigit().foregroundStyle(scheme.ink)
-                .environment(\.layoutDirection, .leftToRight)
+            Text(verbatim: text).font(Look.clock(size * (text.count > 3 ? 0.29 : 0.34))).monospacedDigit().foregroundStyle(scheme.ink)
         }
         .padding(size * 0.055).frame(width: size, height: size)
+        .environment(\.layoutDirection, .leftToRight) // from right to left iOS would start the ring at the bottom
     }
 }
 

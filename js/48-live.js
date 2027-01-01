@@ -148,7 +148,7 @@ function wdSend() {
   let b; try { b = JSON.stringify(wdBoard()); } catch (e) { logError('widgets: ' + (e && e.message), 'widgets'); return; }
   if (b === WD_LAST && !WD_TAKEN.length) return;
   const taken = WD_TAKEN.slice(); WD_LAST = b;
-  nQuiet('widgetsSet', { board: b, taken }).then((r) => { if (r) WD_TAKEN = WD_TAKEN.filter((x) => !taken.includes(x)); });
+  nCall('widgetsSet', { board: b, taken }).then(() => { WD_TAKEN = WD_TAKEN.filter((x) => !taken.includes(x)); }, () => { WD_LAST = ''; }); // tried again at the next change
 }
 
 /* ---------- settings ---------- */

@@ -16,8 +16,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [checks] # for now
-        mac: [macos-26, macos-26-intel]
+        part: [checks, widgets] # for now
+        mac: [macos-26]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 80
     steps:

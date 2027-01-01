@@ -168,16 +168,16 @@ final class IronWidgetTests: IronPhoneTest {
         for (page, name) in [(8, "recovery"), (5, "checks-small"), (6, "checks-medium"), (7, "checks-large")] { add(page, name) }
         _ = tap("Done", 4); both("checks")
         icons("Dark"); both("checks-dark"); icons("Default"); desk()
-        // the first line of the middle widget, and its +20 g
-        for (x, y) in [(0.385, 0.368), (0.84, 0.488)] {
+        // the wide widget under the large one: its first line and its +20 g. Then the third line of the large one
+        for (x, y) in [(0.5, 0.598), (0.817, 0.711), (0.3, 0.309)] {
             springboard.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap(); Thread.sleep(forTimeInterval: 6)
         }
         both("checks-ticked")
     }
 
-    /// The Home Screen's second and third page.
+    /// The Home Screen's second page (large and wide) and its third (small ones).
     private func both(_ name: String) {
-        desk(); picture(name); springboard.swipeLeft(velocity: .fast); Thread.sleep(forTimeInterval: 1.5); picture(name + "-large"); home()
+        desk(); picture(name); springboard.swipeLeft(velocity: .fast); Thread.sleep(forTimeInterval: 1.5); picture(name + "-small"); home()
     }
 
     private func edit() {

@@ -156,19 +156,23 @@ struct ChecksView: View {
         }
     }
 
-    private func large(_ c: IronBoard.Checks, _ look: Look) -> some View {
+    @ViewBuilder private func large(_ c: IronBoard.Checks, _ look: Look) -> some View {
+        let title = Text(look.t("Today's checks", "مهام اليوم")).font(look.display(24)).foregroundStyle(scheme.ink).lineLimit(1).minimumScaleFactor(0.7)
         GeometryReader { box in
-            VStack(spacing: 10) {
-                HStack(spacing: 14) {
-                    ring(c, 64)
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(look.t("Today's checks", "مهام اليوم")).font(look.display(24)).foregroundStyle(scheme.ink).lineLimit(1).minimumScaleFactor(0.7)
-                        counts(c, look, wide: true)
+            VStack(spacing: c.l.isEmpty ? 16 : 10) {
+                if c.l.isEmpty { // protein alone
+                    title
+                    ring(c, min(170, box.size.height - 130))
+                    protein(c, look).frame(height: 34)
+                } else {
+                    HStack(spacing: 14) {
+                        ring(c, 64)
+                        VStack(alignment: .leading, spacing: 5) { title; counts(c, look, wide: true) }
+                        Spacer(minLength: 0)
                     }
-                    Spacer(minLength: 0)
+                    .frame(height: 64)
+                    lines(c, look, height: box.size.height - 74, slot: true)
                 }
-                .frame(height: 64)
-                lines(c, look, height: box.size.height - 74, slot: true)
             }
             .frame(width: box.size.width, height: box.size.height)
         }
@@ -210,7 +214,7 @@ struct ChecksView: View {
 
     /// As many lines as fit, and protein under them.
     private func lines(_ c: IronBoard.Checks, _ look: Look, height: CGFloat, slot: Bool) -> some View {
-        let gap: CGFloat = 4, last: CGFloat = 34, fit = Int((height - last) / (28 + gap)), show = c.pick(fit)
+        let gap: CGFloat = 4, last: CGFloat = 34, fit = Int((height - last) / (26 + gap)), show = c.pick(fit)
         let each = show.isEmpty ? 0 : min(36, (height - last) / CGFloat(show.count) - gap)
         return VStack(spacing: gap) {
             ForEach(Array(show.enumerated()), id: \.offset) { _, item in

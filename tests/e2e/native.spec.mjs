@@ -13,7 +13,7 @@ async function phone(page) {
       signIn: async () => window.__signIn || Promise.reject(Object.assign(new Error('closed'), { code: 'CANCELED' })), share: async () => ({ done: true }), scan: async () => ({ code: '5000159407236' }), takeLink: async () => ({ url: '' }),
       liveSet: async (o) => { window.__live = { ...o, timer: o.timer ? JSON.parse(o.timer) : null, scene: JSON.parse(o.scene) }; return { shown: 1, allowed: true, alarm: true }; }, liveTake: async () => { const r = window.__take || {}; window.__take = null; return r; },
       alarmAsk: async () => ({ state: window.__alarm || 'denied' }),
-      widgetsSet: async (o) => { window.__board = JSON.parse(o.board); window.__ticks = (window.__ticks || []).filter((x) => !(o.taken || []).includes(x.id)); return {}; },
+      widgetsSet: async (o) => { window.__board = JSON.parse(o.board); window.__ticks = (window.__ticks || []).filter((x) => !(o.taken || []).includes(x.id)); },
       widgetsTake: async () => ({ ticks: structuredClone(window.__ticks || []) }),
       // Apple Health: window.__nights is what the watch recorded, [start, end, HRV, heart rate] for each night
       healthStatus: async () => ({ available: true, ask: !window.__asked }), healthAsk: async () => { window.__asked = true; return {}; },
@@ -122,6 +122,8 @@ test("today's checks on the widget are the ones on Home, and a tick there is sav
   await expect.poll(() => page.evaluate(() => __ticks.length)).toBe(0);
   b = await look(); expect(b).toMatchObject({ on: ['om', 'wa'], p: 51 }); expect(b.share).toBe(b.home);
   expect(await page.evaluate(() => { const t = todayS(), s = JSON.parse(localStorage.getItem(KEY)); return [s.suppLog[t], s.suppLog[addD(t, -1)], !!s.habitLog.wa[t], s.food[t].length]; })).toEqual([{ om: 1 }, { cr: 1 }, true, 2]);
+  expect(await page.evaluate(async () => { await new Promise((ok) => setTimeout(ok, 100)); window.__board = null; wdSend(); return [WD_TAKEN.length, __board]; })).toEqual([0, null]); // and nothing is sent again without a change
+  await page.evaluate(() => { WD_LAST = ''; wdSend(); });
   // the phone was cut off before it heard that they are saved: nothing counts twice
   await page.evaluate(() => { const t = todayS(); WD_TAKEN = []; window.__ticks = [{ id: '1767290000004-AB', d: t, k: 'p', i: '', on: true }, { id: '1767290000003-AB', d: t, k: 'h', i: 'wa', on: true }]; return wdTake(); });
   await expect.poll(() => page.evaluate(() => __ticks.length)).toBe(0); b = await look(); expect(b).toMatchObject({ on: ['om', 'wa'], p: 51 });
