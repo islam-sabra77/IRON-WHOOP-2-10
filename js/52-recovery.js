@@ -27,25 +27,25 @@ function rcPick(k) {
   const q = UI.rcm, R = ccRec(k), lift = rcLift(q.d0), g = R.g; ['c', 'r'].forEach((f) => delete q[f]);
   Object.assign(q, { k, min: R.min[2], w: g === 'heat' && lift ? 'after' : ['cold', 'both'].includes(g) && lift ? 'am' : '' }, R.c ? { c: R.c[2] } : {}, R.r ? { r: R.r[2] } : {});
 }
-const rcChip = (f, v, l, on) => `<button class="${on ? 'on' : ''}" aria-pressed="${!!on}" data-a="rcset" data-f="${f}" data-v="${v}">${esc(l)}</button>`;
-const rcStep = (f, l, v, s) => bxStep(f, l, v, s).replace(/data-a="bxadj"/g, 'data-a="rcadj"').replace('data-in="bx"', 'data-in="rc"');
+const rcChip = (f, v, l, on) => `<button class="${on ? 'on' : ''}" aria-pressed="${!!on}" data-a="rvset" data-f="${f}" data-v="${v}">${esc(l)}</button>`;
+const rcStep = (f, l, v, s) => bxStep(f, l, v, s).replace(/data-a="bxadj"/g, 'data-a="rvadj"').replace('data-in="bx"', 'data-in="rc"');
 function rcSheet() {
   const q = UI.rcm, title = q.id ? LA('Edit session', 'عدّل الجلسة') : LA('Add recovery', 'أضف تعافيًا');
   if (!q.k) {
     const iss = rcIssue({ k: 'sauna' }), ask = rcAskDoc('sauna');
-    openSheet(`<h4 class="disp" data-raw>${esc(title)}</h4><div class="ccgrid" data-raw>${Object.keys(CC_REC).map((k) => `<button data-a="rckind" data-v="${k}" style="--c:${ccRecCol(k)}" ${(rcIssue({ k }) || {}).lv === 2 ? 'disabled' : ''}><i aria-hidden="true">${ccRecIc(k)}</i><b>${esc(ccRecN(k))}</b></button>`).join('')}</div>
-    ${ask ? tgl(esc(LA('My doctor says heat and cold are fine for me', 'طبيبي يقول إن الحرارة والبرودة مناسبتان لي')), rcOk(), 'data-a="rcok"') : ''}${iss && !(ask && iss.lv === 2) ? ccWarn(iss) : ''}
+    openSheet(`<h4 class="disp" data-raw>${esc(title)}</h4><div class="ccgrid" data-raw>${Object.keys(CC_REC).map((k) => `<button data-a="rvkind" data-v="${k}" style="--c:${ccRecCol(k)}" ${(rcIssue({ k }) || {}).lv === 2 ? 'disabled' : ''}><i aria-hidden="true">${ccRecIc(k)}</i><b>${esc(ccRecN(k))}</b></button>`).join('')}</div>
+    ${ask ? tgl(esc(LA('My doctor says heat and cold are fine for me', 'طبيبي يقول إن الحرارة والبرودة مناسبتان لي')), rcOk(), 'data-a="rvok"') : ''}${iss && !(ask && iss.lv === 2) ? ccWarn(iss) : ''}
     <button class="cta ghost" data-a="close" data-raw>${esc(LA('Close', 'إغلاق'))}</button>`); return;
   }
   const R = ccRec(q.k), h = rcHint(q), s = ccSafe(q.k), stop = h && h.lv === 2;
-  openSheet(`<div class="rchead" data-raw style="--c:${ccRecCol(q.k)}"><i class="ccic" aria-hidden="true">${ccRecIc(q.k)}</i><h4 class="disp">${esc(ccRecN(q.k))}</h4>${q.id ? '' : `<button class="mini" data-a="rcback">${esc(LA('Change', 'غيّر'))}</button>`}</div>
+  openSheet(`<div class="rchead" data-raw style="--c:${ccRecCol(q.k)}"><i class="ccic" aria-hidden="true">${ccRecIc(q.k)}</i><h4 class="disp">${esc(ccRecN(q.k))}</h4>${q.id ? '' : `<button class="mini" data-a="rvback">${esc(LA('Change', 'غيّر'))}</button>`}</div>
   <div class="grid2 rcnums">${rcStep('min', R.r ? LA('Minutes hot', 'دقائق ساخنة') : LA('Minutes', 'الدقائق'), q.min, R.min[3])}${R.c ? rcStep('c', LA('Temperature, °C', 'الحرارة، °م'), q.c, R.c[3]) : ''}${R.r ? rcStep('r', LA('Rounds', 'الجولات'), q.r, 1) : ''}</div>
   <div class="ccchips four" data-raw>${CC_WHEN.map((w) => rcChip('w', w[0], LA(...w[1]), q.w === w[0])).join('')}</div>
   <div class="ccchips two" data-raw>${rcChip('rep', '', LA('This day only', 'هذا اليوم فقط'), !q.rep)}${rcChip('rep', '1', LA('Every week', 'كل أسبوع'), q.rep)}</div>
   ${q.rep ? `<div class="ccchips seven" data-raw>${BX_DAY.map((d, i) => rcChip('d', i, LA(d[0], d[1]), q.d.includes(i))).join('')}</div>` : ''}
   <input type="text" class="u-mt-12" data-in="rc" data-f="note" maxlength="120" value="${esc(q.note || '')}" placeholder="${esc(LA('Note', 'ملاحظة'))}" aria-label="${esc(LA('Note', 'ملاحظة'))}">
   ${ccWarn(h)}${s ? `<p class="ccsafe rcsafe" data-raw>${esc(s)}</p>` : ''}
-  <button class="cta" data-a="rcsave" ${stop ? 'disabled' : ''} data-raw>${esc(q.id ? LA('Save', 'احفظ') : LA('Add', 'أضف'))}</button><button class="cta ghost" data-a="close" data-raw>${esc(LA('Cancel', 'إلغاء'))}</button>`);
+  <button class="cta" data-a="rvsave" ${stop ? 'disabled' : ''} data-raw>${esc(q.id ? LA('Save', 'احفظ') : LA('Add', 'أضف'))}</button><button class="cta ghost" data-a="close" data-raw>${esc(LA('Cancel', 'إلغاء'))}</button>`);
 }
 function rcWrite(f, v) {
   const q = UI.rcm, R = ccRec(q.k); if (f === 'note') { q.note = String(v).slice(0, 120); return; }
@@ -68,7 +68,7 @@ function rcSave() {
 /* taking one out: a weekly one asks whether only this day or from now on */
 function rcOut(id, d, how) {
   const x = (S.recov || []).find((q) => q.id === id); if (!x) return; const one = x.since === x.to, n = ccRecN(x.k);
-  if (!one && !how) { openSheet(`<h4 class="disp" data-raw>${esc(LA(`Remove ${n}?`, `إزالة ${n}؟`))}</h4><div class="btnrow even" data-raw><button class="cta ghost" data-a="rcout" data-k="${id}" data-d="${d}" data-v="day">${esc(LA('This day only', 'هذا اليوم فقط'))}</button><button class="cta u-c-bad" data-a="rcout" data-k="${id}" data-d="${d}" data-v="all">${esc(LA('Every week', 'كل أسبوع'))}</button></div><button class="cta ghost" data-a="close" data-raw>${esc(LA('Keep it', 'أبقها'))}</button>`); return; }
+  if (!one && !how) { openSheet(`<h4 class="disp" data-raw>${esc(LA(`Remove ${n}?`, `إزالة ${n}؟`))}</h4><div class="btnrow even" data-raw><button class="cta ghost" data-a="rvout" data-k="${id}" data-d="${d}" data-v="day">${esc(LA('This day only', 'هذا اليوم فقط'))}</button><button class="cta u-c-bad" data-a="rvout" data-k="${id}" data-d="${d}" data-v="all">${esc(LA('Every week', 'كل أسبوع'))}</button></div><button class="cta ghost" data-a="close" data-raw>${esc(LA('Keep it', 'أبقها'))}</button>`); return; }
   const was = clone(S.recov); if (one) S.recov = S.recov.filter((q) => q !== x); else if (how === 'day') x.skip = [...new Set((x.skip || []).concat(d))]; else { x.to = addD(d, -1); S.recov = S.recov.filter((q) => q !== x || q.to >= q.since); }
   save(); closeSheet(); rerender(); toast(LA(`${n} removed`, `أُزيلت: ${n}`), () => { S.recov = was; });
 }
@@ -90,15 +90,15 @@ function rcBack(before) {
 const rcOwnCard = (c) => { const l = ((c.data && c.data.rcv) || []).filter((x) => x.own && x.on && ccRec(x.k)); return l.length ? `<div class="card"><h4 class="disp" data-raw>${esc(LA(`${cmName(c)} already does`, `ما يفعله ${cmName(c)} الآن`))}</h4>${l.map((x) => `<div class="cxkv" data-raw><span>${esc(ccRecN(x.k))}</span><b>${esc((x.d || []).filter((i) => BX_DAY[i]).map((i) => LA(...BX_DAY[i])).join(LA(', ', '، ')))}</b></div>`).join('')}</div>` : ''; };
 
 document.addEventListener('click', (ev) => {
-  const el = ev.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a, v = el.dataset.v, f = el.dataset.f, q = UI.rcm; if (!/^rc(new|edit|out|ok|kind|back|set|adj|save)$/.test(a)) return;
-  if (a === 'rcnew') { if (UI.tab !== 'train') { UI.tab = 'train'; UI.date = todayS(); rerender(); } rcOpen(UI.date); } else if (a === 'rcedit') rcOpen(el.dataset.d, el.dataset.k); else if (a === 'rcout') rcOut(el.dataset.k, el.dataset.d, v);
+  const el = ev.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a, v = el.dataset.v, f = el.dataset.f, q = UI.rcm; if (!/^rv(new|edit|out|ok|kind|back|set|adj|save)$/.test(a)) return;
+  if (a === 'rvnew') { if (UI.tab !== 'train') { UI.tab = 'train'; UI.date = todayS(); rerender(); } rcOpen(UI.date); } else if (a === 'rvedit') rcOpen(el.dataset.d, el.dataset.k); else if (a === 'rvout') rcOut(el.dataset.k, el.dataset.d, v);
   if (!q) return; const redraw = () => { const p = document.getElementById('panel'), y = p.scrollTop; rcSheet(); p.scrollTop = y; };
-  if (a === 'rcok') { S.recOk = rcOk() ? '' : (ccMyAns().health || []).slice().sort().join(); save(); redraw(); }
-  else if (a === 'rckind') { rcPick(v); rcSheet(); document.getElementById('panel').scrollTop = 0; }
-  else if (a === 'rcback') { q.k = ''; rcSheet(); }
-  else if (a === 'rcset') { if (f === 'rep') q.rep = !!v; else if (f === 'd') { const i = +v; if (!q.d.includes(i)) q.d = q.d.concat(i).sort(); else if (q.d.length > 1) q.d = q.d.filter((x) => x !== i); } else q[f] = v; redraw(); }
-  else if (a === 'rcadj') { rcWrite(f, (+q[f] || 0) + +v); redraw(); }
-  else if (a === 'rcsave') rcSave();
+  if (a === 'rvok') { S.recOk = rcOk() ? '' : (ccMyAns().health || []).slice().sort().join(); save(); redraw(); }
+  else if (a === 'rvkind') { rcPick(v); rcSheet(); document.getElementById('panel').scrollTop = 0; }
+  else if (a === 'rvback') { q.k = ''; rcSheet(); }
+  else if (a === 'rvset') { if (f === 'rep') q.rep = !!v; else if (f === 'd') { const i = +v; if (!q.d.includes(i)) q.d = q.d.concat(i).sort(); else if (q.d.length > 1) q.d = q.d.filter((x) => x !== i); } else q[f] = v; redraw(); }
+  else if (a === 'rvadj') { rcWrite(f, (+q[f] || 0) + +v); redraw(); }
+  else if (a === 'rvsave') rcSave();
 });
 document.addEventListener('input', (ev) => { const el = ev.target; if (el.dataset && el.dataset.in === 'rc' && el.dataset.f === 'note' && UI.rcm) rcWrite('note', el.value); });
 document.addEventListener('change', (ev) => { const el = ev.target; if (el.dataset && el.dataset.in === 'rc' && el.dataset.f !== 'note' && UI.rcm) { rcWrite(el.dataset.f, el.value); el.value = UI.rcm[el.dataset.f]; } });

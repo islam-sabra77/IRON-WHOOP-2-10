@@ -1382,7 +1382,7 @@ html[dir="rtl"] :is(.hero h2,.hero .when,.hero .focus,.hg-sess h3,.hg-sess p,.hg
 .hero .hbtn svg{width:18px;height:18px}.hero .hbtn>b{font-size:18px;line-height:18px}
 .daytools{border:0;border-radius:0;background:none;padding:0;margin:0 0 12px}
 .daytools>div{gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
-.dtbtn{border:1px solid var(--ln);background:var(--sf);font-size:12px}
+.dtbtn{border:1px solid var(--ln);background:var(--sf);font-size:12px;padding:6px 1px;letter-spacing:-.01em}
 .rdy .whoop{border:0;box-shadow:none;border-radius:0;padding:0;margin:0 0 12px;background:none}
 .ready{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
 .rbtn{min-height:48px;border-radius:14px;padding:6px 4px;font-size:14px}.rbtn small{font-size:12px}
