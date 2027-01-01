@@ -425,6 +425,7 @@ async function wrapCode(out,code){const k=await prfKey(out),iv=crypto.getRandomV
 async function unwrapCode(out,w){const k=await prfKey(out);return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b642u8(w.iv)},k,b642u8(w.ct)))}
 /* a passkey made while signed in belongs to the account, so it signs in to it as well */
 async function pkPost(step,body){const h={'Content-Type':'application/json'},a=typeof acct==='function'&&acct();if(a&&a.token)h['x-iron-session']=a.token;if(NATIVE)h.Origin=SITE;
+  if((step==='reg-verify'||step==='drop')&&syncOn())h['x-iron-sync']=(await syncKeys(S.sync.key)).token; // whose passkey it is when there is no account
   const r=await fetch('/api/passkey?step='+step,{method:'POST',headers:h,body:JSON.stringify(body||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||('http '+r.status)),{code:j.error,why:j.detail});return j}
 const pkLog=(what,e)=>{if(typeof logError==='function')logError('Passkey '+what+': '+[e&&(e.code||e.message),e&&e.why].filter(Boolean).join(', ').slice(0,160),'passkey')}; // the reports page shows why, so it can be fixed
 function credJSON(c){const r=c.response,o={id:c.id,rawId:b64u(c.rawId),type:c.type,clientExtensionResults:{},authenticatorAttachment:c.authenticatorAttachment||undefined,response:{clientDataJSON:b64u(r.clientDataJSON)}};

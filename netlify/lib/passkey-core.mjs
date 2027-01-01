@@ -5,8 +5,10 @@ import { createHash } from 'node:crypto';
 // Without it the phone collects passkeys with the same name, and only the newest may still work.
 export const passkeyUser = (u) => new Uint8Array(createHash('sha256').update('iron-passkey:' + u).digest());
 
-// Which passkeys belong to which account, so deleting the account deletes them too.
+// Which passkeys belong to whom, so deleting the account or the data deletes them too.
 const own = (u) => 'own:' + u;
+// The owner is an account's username, or, for a passkey made without an account, the cloud backup it opens.
+export const backupOwner = (req) => { const t = (req.headers.get('x-iron-sync') || '').trim(); return /^[a-f0-9]{64}$/.test(t) ? 'b:' + createHash('sha256').update(t).digest('hex') : null; };
 export async function linkPasskey(store, u, id) {
   const ids = (await store.get(own(u), { type: 'json' })) || [];
   if (!ids.includes(id)) await store.setJSON(own(u), [...ids, id].slice(-20));

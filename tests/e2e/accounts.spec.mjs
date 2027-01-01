@@ -172,6 +172,22 @@ test('a passkey IRON no longer knows says so, the password brings the training b
   await expect.poll(() => page.evaluate(() => typeof S !== 'undefined' && !!S.logs['2026-12-03'] && acct() && acct().username)).toBe(user);
 });
 
+test('Delete my data ends the account\'s passkeys, and the account still signs in with its password', async ({ page, request }) => {
+  test.setTimeout(150_000);
+  const cdp = await page.context().newCDPSession(page); await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+  const { user, pw } = await account(page, request, '2026-12-03');
+  await page.click('[data-a="pkreg"]'); await expect.poll(() => page.evaluate(() => S.sync.pk && S.sync.pk.u)).toBe(user);
+  await page.evaluate(() => privacySheet()); await page.click('[data-a="wipe1"]');
+  await expect(page.locator('#panel')).toContainText('IRON passkeys stop working too'); await expect(page.locator('#panel')).toContainText('sign in with your password');
+  await Promise.all([page.waitForEvent('load', { timeout: 60_000 }), page.click('[data-a="wipe2"]')]);
+  await page.evaluate(() => { ACCT_ON = true; }); await page.click('#onb [data-a="pksignin"]');
+  await expect(page.locator('#onb #acctmsg')).toContainText('IRON no longer knows that passkey');
+  await page.fill('#ainuser', user); await page.fill('#ainpw', pw); await page.click('[data-a="acctin"]');
+  await expect.poll(() => page.evaluate(() => typeof acct === 'function' && acct() && acct().username)).toBe(user);
+  expect(await page.evaluate(() => Object.keys(S.logs).length)).toBe(0); // the training itself is gone, as asked
+});
+
 async function account(page, request, log) {
   await openApp(page); await page.evaluate(() => { ACCT_ON = true; localStorage.setItem('iron-acct-on', JSON.stringify({ v: true, t: Date.now() })); });
   const user = uniq(), email = user + '@example.com', pw = 'blue horse 42 runs';

@@ -64,6 +64,14 @@ test('an account always gets the same passkey id, so a new passkey replaces the 
   const a = await id(tok.rana); assert.equal(a.name, 'rana'); assert.equal((await id(tok.rana)).id, a.id);
   assert.notEqual((await id(tok.omar9)).id, a.id); assert.ok(!Buffer.from(a.id, 'base64url').toString().includes('rana'), 'the id does not give the username away');
   assert.notEqual((await id()).id, (await id()).id, 'a backup without an account stays separate');
+  // "Delete my data": only this account's passkeys go, and the account stays
+  const pks = globalThis.__ironStore('passkeys'), bk = '3c'.repeat(32), b = 'own:b:' + createHash('sha256').update(bk).digest('hex');
+  const drop = async (h) => (await pk(new Request('http://x/api/passkey?step=drop', { method: 'POST', headers: { host: 'iron.example', origin: 'https://iron.example', ...h }, body: '{}' }))).status;
+  const fill = async () => { for (const [k, v] of [['cred:r1', { u: 'rana' }], ['cred:r2', { u: 'rana' }], ['own:rana', ['r1', 'r2']], ['cred:o1', { u: 'omar9' }], ['own:omar9', ['o1']], ['cred:g1', {}], [b, ['g1']]]) await pks.setJSON(k, v); };
+  const left = async () => (await Promise.all(['r1', 'r2', 'o1', 'g1'].map(async (c) => ((await pks.get('cred:' + c)) ? c : '')))).filter(Boolean).join(' ');
+  await fill(); assert.equal(await drop({}), 401); assert.equal(await drop({ 'x-iron-session': '9f'.repeat(32) }), 401); assert.equal(await left(), 'r1 r2 o1 g1', 'nobody else can');
+  assert.equal(await drop({ 'x-iron-session': tok.rana }), 200); assert.equal(await left(), 'o1 g1'); assert.ok(await accts.get('acct:rana'), 'the account stays');
+  await fill(); assert.equal(await drop({ 'x-iron-sync': bk }), 200); assert.equal(await left(), 'r1 r2 o1', 'a backup without an account deletes its own');
 });
 
 test('timer alerts: exact send by the background function, cancel stops it, tick is the fallback', async () => {

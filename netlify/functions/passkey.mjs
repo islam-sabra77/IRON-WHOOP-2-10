@@ -6,12 +6,13 @@
 //   POST /api/passkey?step=reg-verify   {response, wrapped?}
 //   POST /api/passkey?step=auth-options            -> sign-in options
 //   POST /api/passkey?step=auth-verify  {response, wrapped?} -> { ok, wrapped }
+//   POST /api/passkey?step=drop   with x-iron-session and/or x-iron-sync -> deletes the passkeys of that account and backup
 // Made while signed in to an IRON account (x-iron-session), the passkey also signs in to that account: auth-verify
 // then returns { token, username, email, syncKey } as a password sign-in does, and deleting the account deletes it.
 import { getStore } from '@netlify/blobs';
 import { rateLimit } from '../lib/guard.mjs';
 import { open, newSession, fromSession, pub, userKey } from '../lib/acct-core.mjs';
-import { linkPasskey, passkeyUser } from '../lib/passkey-core.mjs';
+import { linkPasskey, dropPasskeys, backupOwner, passkeyUser } from '../lib/passkey-core.mjs';
 import { generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse } from '@simplewebauthn/server';
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -46,7 +47,7 @@ export default async (req) => {
     if (!v.verified) return json({ error: 'verify' }, 400);
     const c = v.registrationInfo.credential, ses = await fromSession(getStore('accounts'), req);
     await store.setJSON('cred:' + c.id, { publicKey: b64(c.publicKey), counter: c.counter, transports: c.transports || [], wrapped: body.wrapped || null, created: Date.now(), ...(ses ? { u: ses.acct.u } : {}) });
-    if (ses) await linkPasskey(store, ses.acct.u, c.id);
+    const owner = ses ? ses.acct.u : backupOwner(req); if (owner) await linkPasskey(store, owner, c.id);
     return json({ ok: true, id: c.id, account: !!ses });
   }
   if (step === 'auth-options') {
@@ -72,6 +73,13 @@ export default async (req) => {
       }
     }
     return json({ ok: true, wrapped: rec.wrapped });
+  }
+  // "Delete my data": every passkey of this account, and of this backup, stops working. The account itself stays.
+  if (step === 'drop') {
+    const ses = await fromSession(getStore('accounts'), req), owners = [ses && ses.acct.u, backupOwner(req)].filter(Boolean);
+    if (!owners.length) return json({ error: 'signed_out' }, 401);
+    for (const o of owners) await dropPasskeys(store, o);
+    return json({ ok: true });
   }
   return json({ error: 'step' }, 400);
 };
