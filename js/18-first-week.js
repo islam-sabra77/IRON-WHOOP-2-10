@@ -9,7 +9,7 @@ function fwItems(){
     {k:'home',ok:!!standalone,t:'Add IRON to your Home Screen',a:'fwhome',hide:NATIVE},
     {k:'alerts',ok:alertsOn,t:'Turn on rest-timer alerts',a:'pushon'},
     {k:'first',ok:Object.keys(S.done||{}).some(d=>S.done[d]),t:'Finish your first session',a:'fwtrain'},
-    {k:'whoop',ok:!!(S.whoop&&S.whoop.connected),t:'Connect WHOOP',a:'wconnect',hide:typeof WH_ON!=='undefined'&&!WH_ON},
+    {k:'whoop',ok:NATIVE?recLive():!!(S.whoop&&S.whoop.connected),t:NATIVE?LA('Connect your recovery','اربط تعافيك'):'Connect WHOOP',a:NATIVE?'recsrc':'wconnect',hide:typeof WH_ON!=='undefined'&&!WH_ON},
     {k:'backup',ok:typeof syncOn==='function'&&syncOn(),t:'Turn on cloud backup',a:'syncopen'},
     {k:'goal',ok:(S.goals||[]).length>0,t:'Set a goal',a:'fwgoal'}].filter(x=>!x.hide)}
 function fwShow(){S.guide=S.guide||{};if(!S.guide.since){S.guide.since=todayS();save()}if(S.guide.off)return false;if(diffD(S.guide.since,todayS())>21)return false;return fwItems().some(x=>!x.ok)}

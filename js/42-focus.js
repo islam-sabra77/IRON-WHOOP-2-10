@@ -34,7 +34,7 @@ function focusOpen() {
   document.body.append(el); document.body.classList.add('infocus');
   wakeOn(); askAlerts(); drawFocus(); el.focus({ preventScroll: true });
 }
-function focusClose() { UI.fx = null; const el = document.getElementById('focus'); if (el) el.remove(); document.body.classList.remove('infocus'); }
+function focusClose() { UI.fx = null; const el = document.getElementById('focus'); if (el) el.remove(); document.body.classList.remove('infocus'); liveSoon(); }
 const fxTyping = () => { const a = document.activeElement; return !!(a && a.tagName === 'INPUT' && a.closest('#focus')); };
 /* which picture is up: a rest, a running clock, a step, or the end */
 const fxSig = () => (TM ? TM.id + '|' + TM.i + '|' + (TM.paused ? 1 : 0) : '');
@@ -115,7 +115,7 @@ function drawFocus() {
   <nav class="fxseg" aria-label="${esc(LA('Parts of the workout', 'أجزاء التمرين'))}">${secs.map((x) => `<button data-a="fxsec" data-v="${x.k}" class="${x.k === cur ? 'on' : ''}" ${x.k === cur ? 'aria-current="step"' : ''} aria-label="${esc(LA(...FX_SEC[x.k]))} ${x.n}/${x.l.length}"><i><u style="width:${x.n / x.l.length * 100}%;background:${x.l[0].c}"></u></i></button>`).join('')}</nav>
   <main class="fxbody" data-raw>${body}</main><footer class="fxfoot" data-raw>${foot}</footer>`;
   el.dataset.sig = sig; el.dataset.mode = s && TM ? (fxRest() ? 'rest' : 'clock') : s ? 'step' : 'end';
-  fxTimer();
+  fxTimer(); liveSoon();
 }
 /* called by the timer several times a second: a new phase draws a new screen, otherwise only the clock moves */
 function fxTimer() {

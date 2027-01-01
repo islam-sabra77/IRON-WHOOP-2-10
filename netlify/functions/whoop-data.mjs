@@ -1,4 +1,6 @@
 // Returns your recent WHOOP recovery, sleep, cycles, workouts and body measurements.
+// WHOOP limits how many calls IRON makes for all its users together, so the phone says how many days it needs
+// (?days=, one call per 25 records of each kind) and leaves the body measurements out (&body=0) when it has them.
 import { getStore } from '@netlify/blobs';
 import { rateLimit } from '../lib/guard.mjs';
 // Token handling (refresh, rotation, which errors end a connection) lives in ../lib/whoop-token.mjs.
@@ -11,26 +13,32 @@ export default async (req) => {
   if (k.length < 32) return json({ connected: false }, 401);
   const session = await openSession(getStore('whoop'), k);
   if (!session) return json({ connected: false }, 401);
-  const days = Math.min(120, Math.max(1, parseInt(new URL(req.url).searchParams.get('days') || '45', 10)));
+  const q = new URL(req.url).searchParams, wantBody = q.get('body') !== '0';
+  const days = Math.min(120, Math.max(1, parseInt(q.get('days') || '45', 10) || 45));
   const start = new Date(Date.now() - days * 864e5).toISOString();
-  let rec, slp, cyc, wko, workoutAccess = true;
+  let rec, slp, cyc, wko, workoutAccess = true, partial = false;
+  const denied = (e) => e instanceof WhoopAuthError || e.status === 401 || e.status === 403;
+  // One kind of data failing doesn't hold back the rest, but the phone hears that the answer isn't complete.
+  // "Too many requests" ends the whole answer: more calls would only make it worse.
+  const part = (e) => { if (e.status === 429) throw e; if (!denied(e)) partial = true; return []; };
   try {
     await ensureFresh(session);
     rec = await pull(session, '/v2/recovery', { start, maxPages: 6 });
     [slp, cyc, wko] = await Promise.all([
-      pull(session, '/v2/activity/sleep', { start, maxPages: 8 }).catch(() => []),
-      pull(session, '/v2/cycle', { start, maxPages: 6 }).catch(() => []),
+      pull(session, '/v2/activity/sleep', { start, maxPages: 8 }).catch(part),
+      pull(session, '/v2/cycle', { start, maxPages: 6 }).catch(part),
       // Workouts need the read:workout permission; connections made before it was requested
       // answer 401 or 403 here and must reconnect once to see workouts.
       pull(session, '/v2/activity/workout', { start, maxPages: 10 }).catch((e) => {
-        if (e instanceof WhoopAuthError || e.status === 401 || e.status === 403) workoutAccess = false;
-        return [];
+        if (denied(e)) workoutAccess = false;
+        return part(e);
       }),
     ]);
   } catch (e) {
     // Only a login WHOOP has actually rejected is removed. A rate limit, an outage or a network
     // error answers 502, which the app shows as "sync failed, try again" and retries later.
     if (e instanceof WhoopAuthError) { await dropSession(session).catch(() => {}); return json({ connected: false }, 401); }
+    if (e.status === 429) return json({ connected: true, error: 'busy', retryAfter: e.retryAfter || 60 }, 429);
     return json({ connected: true, error: e.message }, 502);
   }
   const records = rec.map(x => ({ cycle_id: x.cycle_id, sleep_id: x.sleep_id, created_at: x.created_at, state: x.score_state,
@@ -57,10 +65,10 @@ export default async (req) => {
       zones: [z.zone_zero_milli, z.zone_one_milli, z.zone_two_milli, z.zone_three_milli, z.zone_four_milli, z.zone_five_milli].map(v => v || 0) };
   });
   let body = null;
-  try {
+  if (wantBody) try {
     const br = await authedFetch(session, new URL(API + '/v2/user/measurement/body'));
     if (br.ok) { const b = await br.json(); body = { height: b.height_meter, weight: b.weight_kilogram, maxhr: b.max_heart_rate }; }
   } catch (e) {}
-  return json({ connected: true, records, sleeps, cycles, workouts, workoutAccess, body });
+  return json({ connected: true, records, sleeps, cycles, workouts, workoutAccess, body, partial });
 };
 export const config = { path: '/api/whoop-data' };

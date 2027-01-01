@@ -30,7 +30,9 @@ const cmDrop=()=>{try{localStorage.removeItem(CM_INV)}catch(e){/* nothing kept *
 function cmFromAddress(){if(!cmKeep(location.hash))return false;history.replaceState(null,'',location.pathname+location.search);return true}
 cmFromAddress();
 function cmInvite(){try{const v=JSON.parse(localStorage.getItem(CM_INV)||'null');return v&&v.id?v:null}catch(e){return null}}
-const CM_SHARE=[['train',LA('Workouts, sets and lifts','التمارين والمجموعات والأوزان')],['whoop',LA('WHOOP recovery and sleep','استشفاء ونوم WHOOP')],['body',LA('Weight and body composition','الوزن وتكوين الجسم')],['food',LA('Food you log','الأكل الذي تسجله')],['habits',LA('Habits','العادات')]];
+const CM_SHARE=[['train',LA('Workouts, sets and lifts','التمارين والمجموعات والأوزان')],['whoop',LA('WHOOP recovery and sleep','استشفاء ونوم WHOOP')],['body',LA('Weight and body composition','الوزن وتكوين الجسم')],['food',LA('Food you log','الأكل الذي تسجله')],['habits',LA('Habits','العادات')],['supps',LA('Supplements you take','المكمّلات التي تتناولها')],['recov',LA('Recovery sessions','جلسات التعافي')]];
+/* Apple Health has a switch of its own, off until the person turns it on */
+const cmShareList=()=>hkOn()?[...CM_SHARE,['health',LA('Apple Health recovery and sleep','التعافي والنوم من تطبيق صحتي')]]:CM_SHARE;
 
 /* =========================== CLIENT SIDE =========================== */
 /* an invite can arrive at any moment: at start, in a page that is already open, from the iPhone app or pasted in */
@@ -48,11 +50,11 @@ function cmShow(){clearTimeout(CM_WAIT);const v=cmInvite();if(!v||UI.cmShown)ret
 const cmDead=()=>{cmDrop();if(UI.ob&&UI.ob.land)drawOb();else if(document.querySelector('#panel [data-a="cmjoin"]'))closeSheet();toast(LA('This invite was already used or has expired. Ask your coach for a new one','هذه الدعوة مستخدمة أو منتهية. اطلب دعوة جديدة من مدربك'))};
 function cmOpened(v){if(UI.cmTold===v.id)return;UI.cmTold=v.id;
   cmApi('POST','',null,{op:'open',id:v.id,inv:v.inv}).catch(e=>{if([403,404,409].includes(e.status)){const now=cmInvite();if(now&&now.id===v.id)cmDead()}else UI.cmTold=null})}
-function cmJoinSheet(){const v=cmInvite();if(!v)return;if(!UI.chj)UI.chs=null;UI.chj=1;UI.chs=UI.chs||{k:'w6'};UI.cmShare=UI.cmShare||{train:1,whoop:1,body:1,food:1,habits:1};const sh=UI.cmShare;
+function cmJoinSheet(){const v=cmInvite();if(!v)return;if(!UI.chj)UI.chs=null;UI.chj=1;UI.chs=UI.chs||{k:'w6'};UI.cmShare=UI.cmShare||{train:1,whoop:1,body:1,food:1,habits:1,supps:1,recov:1};const sh=UI.cmShare;
   const own=cmById(v.id),other=S.coachLink&&!S.coachLink.ended;
   openSheet(`<h4 class="disp">${LA('Your coach invited you','دعاك مدربك')}</h4>${own?`<div class="note">${LA('You made this invite yourself. Your client opens it on their own phone. Join only to try it out.','أنت من أنشأ هذه الدعوة. يفتحها عميلك على هاتفه. انضم فقط للتجربة.')}</div>`:other?`<div class="note">${LA('You already have a coach. Joining this one ends that link.','لديك مدرب بالفعل. الانضمام إلى هذا المدرب ينهي ذلك الرابط.')}</div>`:''}
   <p class="muted u-fs-14 u-m-0-0-8">${LA('Your coach can send you plans and see what you choose below, plus your setup answers (goal, schedule, equipment, injuries and health check). It is encrypted; only you and your coach can read it. If your coach builds the plan with AI, your answers go to Anthropic’s Claude without your name. You can leave at any time.','يمكن لمدربك إرسال خطط لك ورؤية ما تختاره أدناه، وإجابات الإعداد (الهدف والجدول والمعدات والإصابات والفحص الصحي). كل شيء مشفّر ولا يقرؤه إلا أنت ومدربك. إذا بنى مدربك الخطة بالذكاء الاصطناعي، تُرسل إجاباتك إلى Claude من Anthropic دون اسمك. يمكنك المغادرة في أي وقت.')}</p>
-  <label class="fl2">${LA('How far back','إلى أي مدى')}</label>${chPickHTML(UI.chs)}<label class="fl2">${LA('Share with your coach','شارك مع مدربك')}</label>${CM_SHARE.map(([k,l])=>tgl(l,sh[k],`data-a="cmsh" data-v="${k}"`)).join('')}
+  <label class="fl2">${LA('How far back','إلى أي مدى')}</label>${chPickHTML(UI.chs)}<label class="fl2">${LA('Share with your coach','شارك مع مدربك')}</label>${cmShareList().map(([k,l])=>tgl(l,sh[k],`data-a="cmsh" data-v="${k}"`)).join('')}
   <button class="cta u-c-ok" data-a="cmjoin">${LA('Join my coach','انضم إلى مدربي')}</button><button class="cta ghost" data-a="cmnojoin">${LA('Not now','ليس الآن')}</button>`)}
 async function cmJoin(){const v=cmInvite();if(!v)return;const sp=clone(UI.chs)||{k:'w6'},r=chDays(sp);if(r.a&&r.b&&r.a>r.b||sp.k==='dates'&&!r.a&&!r.b){toast(LA('Check the dates','تحقق من التواريخ'));const b=document.querySelector('#panel [data-a="cmjoin"]');if(b)b.disabled=false;return}
   try{const j=await cmApi('POST','',null,{op:'join',id:v.id,inv:v.inv}),old=S.coachLink;
@@ -65,12 +67,12 @@ async function cmJoin(){const v=cmInvite();if(!v)return;const sp=clone(UI.chs)||
 
 /* what the client's phone sends: only what they chose to share, plus setup answers */
 function cmClientData(){const L=S.coachLink,sh=L.share||{},t=todayS(),R=chDays(L.span),days=[];for(let i=13;i>=0;i--)if(chIn(R,addD(t,-i)))days.push(addD(t,-i));/* only days inside the period the client picked */
-  let snap=null;if(sh.train||sh.whoop||sh.body){try{snap=coachSnapshot()}catch(e){snap=null}if(snap){if(!sh.train){snap.sessions=[];snap.lifts=[]}if(!sh.whoop)snap.rec=[];if(!sh.body)snap.wt=[];if(R){const f=l=>l.filter(x=>chIn(R,x[0]));delete snap.adh;snap.sessions=snap.sessions.filter(x=>chIn(R,x.d));snap.rec=f(snap.rec);snap.wt=f(snap.wt);snap.lifts=snap.lifts.map(x=>({n:x.n,pts:f(x.pts)})).filter(x=>x.pts.length)}}}
+  let snap=null;if(sh.train||sh.whoop||sh.body||sh.health){try{snap=coachSnapshot(sh)}catch(e){snap=null}if(snap){if(!sh.train){snap.sessions=[];snap.lifts=[]}if(!sh.body)snap.wt=[];if(R){const f=l=>l.filter(x=>chIn(R,x[0]));delete snap.adh;snap.sessions=snap.sessions.filter(x=>chIn(R,x.d));snap.rec=f(snap.rec);snap.wt=f(snap.wt);snap.lifts=snap.lifts.map(x=>({n:x.n,pts:f(x.pts)})).filter(x=>x.pts.length)}}}
   const planned=days.filter(d=>d<t&&inPlan(d)&&isTraining(tplOf(d))&&T[tplOf(d)]&&T[tplOf(d)].k!=='long'),done=planned.filter(d=>S.done&&S.done[d]);
   const food=sh.food?days.map(d=>{const n=nutTot(d),g=nutMacros(d);return n.list.length?[d,n.kcal,Math.round(n.p),g.kcal,g.prot]:null}).filter(Boolean):null;
   const habs=sh.habits?(S.habits||[]).map(h=>({n:h.n,e:h.e,coach:h.from==='coach',done:days.filter(d=>habDone(h.id,d)).length,of:days.length})).filter(h=>h.of):null;
   let ans=S.prof&&S.prof.ans?clone(S.prof.ans):null;if(ans){delete ans.sq}/* the supplement quiz stays on the phone */
-  return{v:1,at:Date.now(),name:(ans&&ans.name)||'',ans,plan:{start:S.start,end:S.end,src:(S.prof&&S.prof.src)||'rules',coachV:L.planV||0,on:L.applied&&S.prof&&S.prof.src==='coach'?1:0},adh14:planned.length?{done:done.length,of:planned.length}:null,missed:planned.length-done.length,snap,food,habs,vfull:L.vfull||'',vids:typeof cvList==='function'?cvList(L):[],share:sh,span:L.span||null}}
+  return Object.assign({v:1,at:Date.now(),name:(ans&&ans.name)||'',ans,plan:{start:S.start,end:S.end,src:(S.prof&&S.prof.src)||'rules',coachV:L.planV||0,on:L.applied&&S.prof&&S.prof.src==='coach'?1:0},adh14:planned.length?{done:done.length,of:planned.length}:null,missed:planned.length-done.length,snap,food,habs,vfull:L.vfull||'',vids:typeof cvList==='function'?cvList(L):[],share:sh,span:L.span||null},ccShare(sh,days))}
 async function cmPush(force){const L=S.coachLink;if(!L||!L.tok||L.ended)return;if(!force&&Date.now()-(L.lastPush||0)<3600e3)return;
   const enc=await sealState(cmClientData(),await cmKey(L.key));await cmApi('PUT','id='+L.id+'&box=data',L.tok,{enc});L.lastPush=Date.now();save()}
 async function cmPull(){const L=S.coachLink;if(!L||!L.tok||L.ended)return;
@@ -105,15 +107,19 @@ function cmCheckPlan(pkg){const P=pkg&&pkg.plan;if(!P||!P.tpls||typeof P.tpls!==
   const n=pkg.nplan,co=P.co&&typeof P.co==='object'?P.co:null;
   const day=m=>({kcal:num(m&&m.kcal,1000,6000,2200),p:num(m&&m.p,30,400,140),c:num(m&&m.c,0,900,220),f:num(m&&m.f,20,300,70)});
   const names=new Set(FOOD_DB.map(f=>f.name)),meals={};if(n&&n.meals)['b','l','d','s'].forEach(m=>{const o=(n.meals[m]||[]).map(op=>(op||[]).filter(x=>Array.isArray(x)&&names.has(x[0])).map(x=>[x[0],num(x[1],5,600,100)])).filter(op=>op.length);if(o.length)meals[m]=o.slice(0,3)});
-  return{v:+pkg.v||1,sent:+pkg.sent||Date.now(),note:String(pkg.note||'').slice(0,600),sc:pkg.sc&&typeof pkg.sc==='object'?pkg.sc:null,
+  return{v:+pkg.v||1,sent:+pkg.sent||Date.now(),note:String(pkg.note||'').slice(0,600),sc:pkg.sc&&typeof pkg.sc==='object'?pkg.sc:null,care:Array.isArray(pkg.supps)?1:0,supps:ccSuppsIn(pkg.supps),recov:ccRecIn(pkg.recov),/* care: this coach's IRON sends supplements and recovery */
     plan:{tpls,mob,wu,rot:{},map,target:num(P.target,30,150,60),cardioRange:Array.isArray(P.cardioRange)?P.cardioRange.slice(0,2).map(x=>num(x,0,60,10)):[8,14],co:co?{n:String(co.n||'').slice(0,40),weeks:num(co.weeks,1,52,8),prog:['same','reps','sets'].includes(co.prog)?co.prog:'same',deload:[0,4,5,6,8].includes(+co.deload)?+co.deload:0,auto:co.auto?1:0}:null},
-    nplan:n?{mode:['targets','meals','habits'].includes(n.mode)?n.mode:'targets',src:'coach',train:day(n.train),rest:day(n.rest),meals:Object.keys(meals).length===4?meals:null,tips:(n.tips||[]).map(t=>String(t).slice(0,200)).filter(Boolean).slice(0,6),note:String(n.note||'').slice(0,400)}:null,
+    nplan:n?{mode:['targets','meals','habits'].includes(n.mode)?n.mode:'targets',src:'coach',train:day(n.train),rest:day(n.rest),meals:Object.keys(meals).length===4?meals:null,menu:n.mode==='meals'?ccMenu(n.menu):[],tips:(n.tips||[]).map(t=>String(t).slice(0,200)).filter(Boolean).slice(0,6),note:String(n.note||'').slice(0,400)}:null,
     habits:(pkg.habits||[]).slice(0,8).map((h,i)=>Object.assign({id:'hc'+Date.now()+i,n:String(h.n||'').slice(0,40),e:String(h.e||'✅').slice(0,4),c:HAB_COLORS[i%HAB_COLORS.length],from:'coach'},h.link&&['steps','sleep'].includes(h.link.k)?{link:{k:h.link.k,t:Math.max(1,+h.link.t||(h.link.k==='steps'?8000:7))}}:{})).filter(h=>h.n)}}
 function cmApply(){const L=S.coachLink,pkg=L&&cmCheckPlan(L.pending);if(!pkg){toast(LA('This plan couldn’t be used. Ask your coach to send it again','تعذر استخدام هذه الخطة. اطلب من مدربك إرسالها مجددًا'));return}
-  cmUse(pkg);L.planV=pkg.v;L.note=pkg.note;L.applied=Date.now();delete L.pending;save();location.reload()}
+  const take=ccTake(pkg);if(take.sh)L.share=Object.assign({},L.share,{supps:1,recov:1});
+  cmUse(pkg,take);L.planV=pkg.v;L.note=pkg.note;L.applied=Date.now();delete L.pending;save();location.reload()}
 /* puts a checked plan in place from today (tomorrow when today is already logged). Earlier days keep their sessions (S.prof.was, S.prof.oldT) */
-function cmUse(pkg){const t=todayS(),P=pkg.plan,co=P.co||{},old=S.prof||{};
-  S.coachPrev={prof:clone(S.prof),map:clone(S.map),nplan:clone(S.nplan||null),habits:clone(S.habits||[]),custom:clone(S.custom||null),end:S.end,start:S.start,moves:clone(S.moves||{}),swaps:clone(S.swaps||{})};
+function cmUse(pkg,take){const t=todayS(),P=pkg.plan,co=P.co||{},old=S.prof||{};
+  S.coachPrev={prof:clone(S.prof),map:clone(S.map),nplan:clone(S.nplan||null),habits:clone(S.habits||[]),custom:clone(S.custom||null),end:S.end,start:S.start,moves:clone(S.moves||{}),swaps:clone(S.swaps||{}),supps:clone(S.supps||[]),recov:clone(S.recov||[])};
+  if(pkg.nplan)S.nplan=pkg.nplan;S.habits=(S.habits||[]).filter(h=>h.from!=='coach').concat(pkg.habits);
+  if(pkg.care){ccPutSupps((take||pkg).supps);ccPutRec((take||pkg).recov)}
+  if(ccSameTraining(P))return;/* only food, supplements or recovery changed: the workouts and the week they are in go on */
   const over=t>S.end,weeks=co.weeks||(over?12:0);if(over){S.start=t;S.end=t}/* the old plan had run out: this one starts the calendar again */
   let from=t<S.start?S.start:t;if(from===t&&(S.done&&S.done[t]||typeof msLogged==='function'&&msLogged(t)))from=addD(t,1);
   const was={},oldT={};for(let d=S.start;d<from;d=addD(d,1)){const k=(old.was&&old.was[d])||baseTpl(d);if(k&&T[k]&&!TRAVEL.includes(k)){was[d]=k;if(!['rest','long'].includes(k))oldT[k]=clone(T[k])}}
@@ -123,14 +129,13 @@ function cmUse(pkg){const t=todayS(),P=pkg.plan,co=P.co||{},old=S.prof||{};
   const tag='c'+Date.now().toString(36)+'_',tpls={},map={};Object.keys(P.tpls).forEach(k=>{tpls[tag+k]=P.tpls[k]});for(let i=0;i<7;i++)map[i]=P.tpls[P.map[i]]?tag+P.map[i]:P.map[i];
   S.prof=S.prof||{ans:{},sc:pkg.sc,created:t};S.prof.was=was;S.prof.oldT=oldT;S.prof.src='coach';if(pkg.sc&&!S.prof.sc)S.prof.sc=pkg.sc;
   S.prof.plan={tpls,mob:P.mob,wu:P.wu,rot:{},target:P.target,cardioRange:P.cardioRange};
-  if(P.co)S.prof.plan.co=Object.assign({},co,{from});
+  if(P.co)S.prof.plan.co=Object.assign({},co,{from});S.prof.plan.sig=ccSig(P);
   S.map=map;if(S.custom)S.custom=Object.assign({},S.custom,{maps:[],target:0});/* a week set in the Plan builder gives way to this one */
-  const end=addD(sunOf(from),weeks*7-1);if(weeks&&S.end<end)S.end=end;
-  if(pkg.nplan)S.nplan=pkg.nplan;S.habits=(S.habits||[]).filter(h=>h.from!=='coach').concat(pkg.habits)}
-function cmUndo(){const b=S.coachPrev;if(!b)return;S.prof=b.prof;S.map=b.map;S.nplan=b.nplan;S.habits=b.habits;if('custom'in b)S.custom=b.custom;['end','start','moves','swaps'].forEach(k=>{if(b[k])S[k]=b[k]});delete S.coachPrev;save();location.reload()}
-function cmPlanSheet(){const L=S.coachLink;if(!L||!L.pending)return;const p=L.pending;
-  openSheet(`<h4 class="disp">${LA('Plan from your coach','خطة من مدربك')}</h4>${p.note?`<div class="note">${esc(String(p.note).slice(0,600))}</div>`:''}<div class="cxprev">${cxPlanPreview(p)}</div>
-  <p class="muted u-fs-13">${LA('It replaces your sessions from today. Your logs stay, and you can go back in Coaching.','تحل محل جلساتك من اليوم. تبقى سجلاتك ويمكنك العودة من التدريب.')}</p>
+  const end=addD(sunOf(from),weeks*7-1);if(weeks&&S.end<end)S.end=end}
+function cmUndo(){const b=S.coachPrev;if(!b)return;if(b.supps)b.supps=b.supps.concat((S.supps||[]).filter(s=>s.from!=='coach'&&!b.supps.some(q=>q.id===s.id)));/* one the client added since stays */S.prof=b.prof;S.map=b.map;S.nplan=b.nplan;S.habits=b.habits;if('custom'in b)S.custom=b.custom;if(b.recov)b.recov=rcBack(b.recov);['end','start','moves','swaps','supps','recov'].forEach(k=>{if(b[k])S[k]=b[k]});delete S.coachPrev;save();location.reload()}
+function cmPlanSheet(){const L=S.coachLink;if(!L||!L.pending)return;const p=L.pending,q=cmCheckPlan(p),same=q&&ccSameTraining(q.plan);
+  openSheet(`<h4 class="disp">${LA('Plan from your coach','خطة من مدربك')}</h4>${p.note?`<div class="note">${esc(String(p.note).slice(0,600))}</div>`:''}<div class="cxprev">${cxPlanPreview(p)}${q?ccPreview(q):''}</div>
+  <p class="muted u-fs-13">${same?LA('Your workouts stay as they are. You can go back in Coaching.','تبقى تمارينك كما هي. يمكنك العودة من التدريب.'):LA('It replaces your sessions from today. Your logs stay, and you can go back in Coaching.','تحل محل جلساتك من اليوم. تبقى سجلاتك ويمكنك العودة من التدريب.')}</p>
   <button class="cta u-c-ok" data-a="cmapply">${LA('Use it from today','استخدمها من اليوم')}</button><button class="cta ghost" data-a="close">${LA('Later','لاحقًا')}</button>`)}
 /* =========================== COACH SIDE =========================== */
 const cmClients=()=>S.coachClients=S.coachClients||[];
@@ -163,25 +168,27 @@ function cmFlags(c){const f=[];if(c.gone)return[LA('Link ended','انتهى ال
   if(d.plan&&c.planV&&(d.plan.coachV||0)<c.planV)f.push(LA('Hasn’t used your latest plan yet','لم يستخدم خطتك الأخيرة بعد'));
   return f}
 /* days until the plan the client is using runs out; null while it can't be known */
-function cmPlanLeft(c){const p=c.lastPlan&&c.lastPlan.plan,co=p&&p.co;if(!co||!co.weeks||!c.lastPlan.sent)return null;return diffD(todayS(),addD(sunOf(ds(new Date(c.lastPlan.sent))),co.weeks*7-1))}
+function cmPlanLeft(c){const p=c.lastPlan&&c.lastPlan.plan,co=p&&p.co;if(!co||!co.weeks||!c.lastPlan.sent)return null;return diffD(todayS(),addD(sunOf(ds(new Date(c.lastPlan.since||c.lastPlan.sent))),co.weeks*7-1))}
 
 /* ---------- the plan editor ---------- */
 const CM_ANS={goal:'muscle',exp:1,days:[0,1,3,4],longDay:6,len:60,weeks:12,equip:'gym',cardio:'walk',inj:[],skills:[],side:'none',toe:2,overhead:3,deepsq:3};
 function cmAns(c){return inFill(Object.assign(clone(CM_ANS),(c.data&&c.data.ans)||{}))}
 function cmBase(c){const a=cmAns(c),P=buildPlan(a);
   return{src:'coach',sc:P.sc,keys:[...new Set(P.keys)],plan:{tpls:P.tpls,mob:P.mob,wu:P.wu,rot:{},map:P.map,target:P.target,cardioRange:P.cardioRange},
-    nplan:{mode:['targets','meals','habits'].includes(a.nmode)?a.nmode:'targets',src:'coach',train:inTargets(a,true),rest:inTargets(a,false),meals:null,tips:[]},habits:[],note:''}}
+    nplan:{mode:['targets','meals','habits'].includes(a.nmode)?a.nmode:'targets',src:'coach',train:inTargets(a,true),rest:inTargets(a,false),meals:null,menu:[],tips:[]},habits:[],supps:[],recov:[],note:''}}
 const cmMac=(kcal,p)=>{kcal=Math.max(1000,Math.min(6000,Math.round(+kcal||0)));p=Math.max(30,Math.min(400,Math.round(+p||0)));const f=Math.round(kcal*.27/9);return{kcal,p,f,c:Math.max(0,Math.round((kcal-p*4-f*9)/4))}};
 async function cmAiBuild(){const st=UI.cm;if(!st||st.busy)return;const c=cmById(st.cid),a=cmAns(c),P=buildPlan(a);st.busy=true;st.err='';
   try{if(inHealthFlag(a)||inMinor(a))throw new Error('health');
     const r=await aiFetch('/api/plan-ai',{method:'POST',headers:aiHeaders(),body:JSON.stringify({req:aiPlanReq(a,P)})}),j=await r.json().catch(()=>({}));aiuNote(j);
     if(!r.ok)throw new Error(j.error==='allowance'?'allowance':j.error==='consent'?'consent':r.status===501?'off':r.status===429?'limit':'fail');
     const pk=aiToPkg(j.plan||{},a,P);if(!pk)throw new Error('fail');
-    const b=cmBase(c);st.pkg=Object.assign(b,{note:(st.pkg&&st.pkg.note)||''});st.pkg.plan.tpls=pk.tpls;st.pkg.nplan=Object.assign({},pk.nplan,{src:'coach'});st.pkg.habits=pk.habits.map(h=>({n:h.n,e:h.e,link:h.link}));if(!st.pkg.note&&pk.summary)st.pkg.note=pk.summary}
+    const b=cmBase(c),w=st.pkg;st.pkg=Object.assign(b,{note:(w&&w.note)||''},w?{supps:w.supps,recov:w.recov}:{});st.pkg.plan.tpls=pk.tpls;st.pkg.nplan=Object.assign({},pk.nplan,{src:'coach'});st.pkg.habits=pk.habits.map(h=>({n:h.n,e:h.e,link:h.link}));if(!st.pkg.note&&pk.summary)st.pkg.note=pk.summary;ccReady(st.pkg)}
   catch(e){st.err=e.message==='consent'?aiNoMsg():e.message==='allowance'?aiLimitMsg():e.message==='health'?LA('AI plans aren’t built for clients under 18 or with a health check flag that a doctor hasn’t cleared.','لا تُبنى خطط الذكاء الاصطناعي لمن هم دون 18 أو لمن لديه علامة في الفحص الصحي لم يسمح بها الطبيب.'):e.message==='off'?LA('AI plans aren’t switched on yet.','خطط الذكاء الاصطناعي غير مفعلة بعد.'):e.message==='limit'?LA('Today’s AI plan limit is reached on this phone.','وصلت إلى حد خطط الذكاء الاصطناعي اليوم على هذا الهاتف.'):LA('Couldn’t build an AI plan just now.','تعذر بناء خطة بالذكاء الاصطناعي الآن.')}
   st.busy=false;if(UI.cm===st&&!st.err){bxKeep();cpGo({v:'build',id:st.cid})}else if(UI.cm===st)rerender()}
 async function cmSendPlan(){const st=UI.cm;if(!st)return;const c=cmById(st.cid);if(!c)return;const p=st.pkg;bxTidy(p);
-  p.v=(c.planV||0)+1;p.sent=Date.now();const out={v:p.v,sent:p.sent,src:'coach',sc:p.sc,note:p.note||'',plan:p.plan,nplan:p.nplan,habits:p.habits};
+  p.v=(c.planV||0)+1;p.sent=Date.now();const out={v:p.v,sent:p.sent,src:'coach',sc:p.sc,note:p.note||'',plan:p.plan,nplan:ccFoodOut(p.nplan),habits:p.habits,supps:p.supps,recov:p.recov};
+  /* an update that leaves the training alone doesn't start its weeks again */
+  {const l=c.lastPlan,x=l&&cmCheckPlan(l),y=cmCheckPlan(out),left=cmPlanLeft(c);p.since=x&&y&&(left==null||left>=0)&&ccSig(x.plan)===ccSig(y.plan)?l.since||l.sent:p.sent}
   const enc=await sealState(out,await cmKey(c.key));await cmApi('PUT','id='+c.id+'&box=plan',c.tok,{enc});
   c.planV=p.v;c.lastPlan=clone(p);save()}
 

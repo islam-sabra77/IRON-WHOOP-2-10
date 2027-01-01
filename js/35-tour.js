@@ -17,7 +17,7 @@ const TOUR = [
     p: ['Training runs in 6-week cycles: build weeks, then a lighter deload week.', 'يسير التمرين في دورات من 6 أسابيع: أسابيع بناء ثم أسبوع تخفيف أخف.'],
     b: [['Move, swap or copy days when your week changes', 'انقل الأيام أو بدّلها أو انسخها عندما يتغير أسبوعك'], ['Weekly sets per muscle shows if a muscle needs more work', 'تُظهر المجموعات الأسبوعية لكل عضلة إن كانت عضلة تحتاج عملًا أكثر'], ['Missed a session? IRON offers to move it or pick up where you left off', 'فاتتك جلسة؟ يعرض IRON نقلها أو المتابعة من حيث توقفت']] },
   { ic: 'body', c: 'var(--cardio)', go: 'whoop', t: ['Body: train with your recovery', 'الجسم: تدرّب حسب تعافيك'],
-    p: ['Connect WHOOP in Settings, or use the 10-second morning check-in.', 'اربط WHOOP من الإعدادات، أو استخدم الفحص الصباحي في 10 ثوانٍ.'],
+    p: NATIVE ? ['Connect Apple Health or WHOOP in Settings, or use the 10-second morning check-in.', 'اربط تطبيق صحتي أو WHOOP من الإعدادات، أو استخدم الفحص الصباحي في 10 ثوانٍ.'] : ['Connect WHOOP in Settings, or use the 10-second morning check-in.', 'اربط WHOOP من الإعدادات، أو استخدم الفحص الصباحي في 10 ثوانٍ.'],
     b: [['Recovery, sleep and strain set each day\u2019s color', 'التعافي والنوم والإجهاد تحدد لون كل يوم'], ['Zone 2 cardio shows in your own heart rate', 'يظهر كارديو المنطقة 2 بنبض قلبك أنت'], ['The weekly report checks easy versus hard cardio', 'يتحقق التقرير الأسبوعي من الكارديو السهل مقابل الصعب']] },
   { ic: 'alert', c: 'var(--warn)', go: 'injuries', t: ['Injuries and sports', 'الإصابات والرياضات'],
     p: ['Tell IRON about an injury or a sport, and the plan works around it.', 'أخبر IRON بإصابة أو رياضة، وستتكيف الخطة معها.'],

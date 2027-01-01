@@ -22,8 +22,18 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>IRON rings when your rest is over, also in Silent mode and Focus.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>IRON uses the camera when you take a photo of a meal or an InBody sheet, or scan a food barcode.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>IRON reads your sleep, HRV and heart rate to work out your recovery and fit each day’s workout to it.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>IRON doesn’t add or change anything in Health.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>IRON adds a picture to Photos when you save a workout or a monthly recap. It can’t see your other photos.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

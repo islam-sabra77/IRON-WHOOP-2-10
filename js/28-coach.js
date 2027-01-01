@@ -16,7 +16,7 @@ function airWeek(ws){
   lifts.sort((a,b)=>b.main-a.main||b.e1rm-a.e1rm);
   const wd=days.map(d=>(S.wdata||{})[d]).filter(x=>x&&!x.cal),avg=(a,f)=>{const x=a.map(f).filter(q=>q!=null);return x.length?x.reduce((p,q)=>p+ +q,0)/x.length:null};
   const prevRec=weekData(addD(ws,-7)).rec,wi=complete?weekInt(addD(ws,7)):null;
-  const adj=[],seen={};days.forEach(d=>{if(!inPlan(d))return;dayWhy(d).forEach(x=>{if(seen[x.t])return;seen[x.t]=1;adj.push((x.t+': '+x.fx).slice(0,160))})});
+  const adj=[],seen={};days.forEach(d=>{if(!inPlan(d))return;dayWhy(d).forEach(x=>{if(seen[x.t]||x.hk)return;seen[x.t]=1;adj.push((x.t+': '+x.fx).slice(0,160))})});
   const fd=days.filter(d=>((S.food||{})[d]||[]).length),fa=f=>fd.length?fd.reduce((a,d)=>a+f(d),0)/fd.length:null;
   const fat=lastVal('fat',we);
   return{lang:isAr()?'ar':'en',units:uW(),from:ws,to:we,complete,goal:String(goalOf()).slice(0,20),level:S.prof&&S.prof.sc&&S.prof.sc.lvl!=null?+S.prof.sc.lvl:null,

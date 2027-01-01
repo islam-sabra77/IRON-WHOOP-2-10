@@ -325,7 +325,7 @@ function weekData(ws){
   const wv=days.map(d=>(S.wdata||{})[d]).filter(Boolean),avg=(a,f)=>{const x=a.map(f).filter(q=>q!=null);return x.length?x.reduce((p,q)=>p+q,0)/x.length:null};
   const rec=avg(wv,x=>x.rec),slp=avg(wv,x=>x.sleep&&x.sleep.dur),str=avg(wv,x=>x.strain);
   const wks=Object.values(S.wwk||{}).filter(w=>w.d>=ws&&w.d<=we);
-  const supTot=S.supps.length*7,supDone=days.reduce((a,d)=>a+S.supps.filter(s=>S.suppLog[d]&&S.suppLog[d][s.id]).length,0);
+  const supTot=days.reduce((a,d)=>a+suppsOn(d).length,0),supDone=days.reduce((a,d)=>a+suppsOn(d).filter(s=>sTaken(s.id,d)).length,0);
   const hb=S.habits||[],habTot=hb.length*7,habOk=days.reduce((a,d)=>a+hb.filter(x=>habDone(x.id,d)).length,0);
   const w0=lastVal('weight',addD(ws,-1)),w1=lastVal('weight',we);
   const fd=days.map(d=>(S.food||{})[d]).filter(l=>l&&l.length),prot=fd.length?fd.reduce((a,l)=>a+l.reduce((b,x)=>b+(+x.p||0),0),0)/fd.length:null;
@@ -360,7 +360,11 @@ function readinessScore(d,sore,energy){const w=whoopDay(d),x=(S.wdata||{})[d]||{
   sc+={1:-20,2:-10,3:0,4:5,5:10}[energy]||0;if(energy<=2)why.push('low energy');else if(energy>=4)why.push('good energy');
   if(x.sleep&&x.sleep.perf!=null&&x.sleep.perf<70){sc-=10;why.push(`sleep ${Math.round(x.sleep.perf)}%`)}
   sc=Math.max(0,Math.min(100,Math.round(sc)));return{score:sc,lvl:sc>=67?'g':sc>=34?'y':'r',why}}
-function readinessSheet(d){if(typeof morningSheet==='function'&&!recLive())return morningSheet(d);const q=UI.rc=UI.rc&&UI.rc.d===d?UI.rc:Object.assign({d,sore:2,energy:3},(S.rcheck||{})[d]||{});const r=readinessScore(d,q.sore,q.energy),c=recCol(r.score);
+/* a check done before today's recovery arrived counted without it: once the score is in, count again, unless training already started */
+function recheckReady(){const t=todayS(),rc=(S.rcheck||{})[t];if(!rc||rc.src||S.ready[t]!==rc.lvl||msTrained(t)||!whoopDay(t))return;
+  const r=readinessScore(t,rc.sore,rc.energy);if(r.score===rc.score)return;const was=rc.lvl;rc.score=r.score;rc.lvl=S.ready[t]=r.lvl;
+  if(was!==r.lvl)setTimeout(()=>toast(LA(`Today’s recovery is in. Your check now sets ${WHY_LVL[r.lvl]}.`,`وصل تعافي اليوم. فحصك يحدد الآن ${WHY_LVL_AR[r.lvl]}.`)),400)}
+function readinessSheet(d){if(typeof morningSheet==='function'&&(!recLive()||hkLive()))return morningSheet(d);const q=UI.rc=UI.rc&&UI.rc.d===d?UI.rc:Object.assign({d,sore:2,energy:3},(S.rcheck||{})[d]||{});const r=readinessScore(d,q.sore,q.energy),c=recCol(r.score);
   const row=(f,l,labels)=>`<label class="fl2">${l}</label><div class="obrow">${[1,2,3,4,5].map(v=>`<button class="obopt ${q[f]===v?'on':''}" data-a="rcset" data-f="${f}" data-v="${v}"><b>${v}</b><span>${labels[v-1]}</span></button>`).join('')}</div>`;
   openSheet(`<h4 class="disp">Readiness check</h4>
   ${row('sore','Muscle soreness',['None','Slight','Some','Sore','Very'])}${row('energy','Energy',['Drained','Low','OK','Good','Great'])}

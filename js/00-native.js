@@ -20,6 +20,8 @@ const nCall=(method,opts)=>window.Capacitor.nativePromise('IronNative',method,op
 const nQuiet=(method,opts)=>{if(!NATIVE)return Promise.resolve(null);return nCall(method,opts).catch(()=>null)};
 /* what the phone last said about alerts: granted, denied or prompt */
 let N_ALERTS='prompt';
+/* iPhone app: true while IRON is in the background, and until it has started: the phone's own copy of the timer counts then (js/48-live.js) */
+let TM_AWAY=NATIVE;
 if(NATIVE)(function(){
   document.documentElement.classList.add('native');
   const API=window.IRON_API||SITE,web=window.fetch.bind(window);
@@ -36,15 +38,24 @@ if(NATIVE)(function(){
   set(navigator,'canShare',()=>true);
   set(navigator,'share',async d=>{const files=[];for(const f of(d&&d.files)||[])files.push({name:f.name||'iron',data:await b64(f)});
     const r=await nCall('share',{text:(d&&d.text)||'',url:(d&&d.url)||'',files});if(!r||!r.done)throw new DOMException('cancelled','AbortError')});
-  /* "Save" links: the phone's share sheet can save to Photos or Files */
+  /* "Save" links: pictures go straight to Photos, other files to the phone's share sheet, which can save to Files */
   const blobs=new Map(),mk=URL.createObjectURL.bind(URL),rv=URL.revokeObjectURL.bind(URL);
   URL.createObjectURL=b=>{const u=mk(b);blobs.set(u,b);return u};URL.revokeObjectURL=u=>{blobs.delete(u);rv(u)};
   const saveFile=async(href,name)=>{const d=/^data:[^,]*;base64,(.*)$/.exec(href),b=blobs.get(href);if(!d&&!b)return;
     try{await nCall('share',{files:[{name,data:d?d[1]:await b64(b)}]})}catch(e){if(typeof toast==='function')toast(LA('Couldn’t save the file','تعذّر حفظ الملف'))}};
+  let saving=false;
+  const savePhoto=async(a,name)=>{if(saving)return;saving=true;const spot=a.closest('.grid2')||a,old=spot.parentNode&&spot.parentNode.querySelector('.photonote');
+    try{const d=/^data:[^,]*;base64,(.*)$/.exec(a.href),r=await nCall('photoSave',{name,data:d?d[1]:await b64(blobs.get(a.href))});
+      if(old)old.remove();
+      if(r&&r.state==='saved'){toast(LA('Saved to Photos','حُفظت في الصور'));return}
+      if(!spot.isConnected)return;
+      spot.insertAdjacentHTML('afterend',`<div class="note photonote" role="status"><span>${LA('<b>Photos is off for IRON.</b> Turn it on in Settings, or share the image instead.','<b>إذن الصور متوقف لـ IRON.</b> فعّله من الإعدادات، أو شارك الصورة بدلًا من ذلك.')}</span><button class="mini">${LA('Open Settings','فتح الإعدادات')}</button></div>`);
+      const n=spot.nextElementSibling;n.querySelector('button').onclick=()=>nQuiet('phoneSettings',{page:'app'});if(n.scrollIntoView)n.scrollIntoView({block:'nearest'})}
+    catch(e){toast(LA('Couldn’t save the image','تعذّر حفظ الصورة'))}finally{saving=false}};
   const click=HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click=function(){if(this.download&&!this.isConnected){saveFile(this.href,this.download);return}return click.call(this)};
   document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('a[href]');if(!a)return;
-    if(a.hasAttribute('download')){ev.preventDefault();saveFile(a.href,a.getAttribute('download')||'iron');return}
+    if(a.hasAttribute('download')){ev.preventDefault();const n=a.getAttribute('download')||'iron';if(/\.(png|jpe?g)$/i.test(n))savePhoto(a,n);else saveFile(a.href,n);return}
     const h=a.getAttribute('href');if(h.startsWith('#'))return;ev.preventDefault();
     nQuiet('open',{url:/^(https?|mailto|tel):/i.test(h)?h:SITE+'/'+h.replace(/^\.?\//,'')})},true);
   const perm=()=>nQuiet('alertsStatus').then(r=>{if(r&&r.state)N_ALERTS=r.state});
@@ -58,7 +69,7 @@ if(NATIVE)(function(){
   window.addEventListener('ironlink',()=>nLink());
 })();
 /* a coach's invite link opened the app: hand it to js/33. Until that script is there the link stays with the phone */
-async function nLink(){if(typeof cmTake!=='function')return;const r=await nQuiet('takeLink');const m=r&&/#coach=[a-f0-9.]+$/.exec(r.url||'');if(m)cmTake(m[0])}
+async function nLink(){if(typeof cmTake!=='function'||typeof liveOpen!=='function')return;const r=await nQuiet('takeLink');if(r&&/^trainiron:/.test(r.url||'')){liveOpen(r.url);return}const m=r&&/#coach=[a-f0-9.]+$/.exec(r.url||'');if(m)cmTake(m[0])}
 /* turn alerts on: asks the phone once, then remembers its answer */
 async function nAlertsOn(ask){if(ask&&N_ALERTS==='prompt'){const r=await nQuiet('alertsAsk');if(r&&r.state)N_ALERTS=r.state}return N_ALERTS==='granted'?{native:1}:null}
 /* replace one group of alerts on this phone (timer, reminders or test) */

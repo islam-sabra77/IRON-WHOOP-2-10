@@ -26,6 +26,7 @@ function readyWhy(d){
     if(rc&&rc.lvl===S.ready[d]&&rc.src==='checkin'&&typeof checkinScore==='function'){const w=checkinScore(rc,d).why;return LA(`your morning check-in scored ${rc.score}%${w.length?': '+w.join(', '):''}`,`سجّل فحصك الصباحي ${rc.score}%${w.length?': '+whyList(w):''}`)}
     if(rc&&rc.lvl===S.ready[d]){const w=readinessScore(d,rc.sore,rc.energy).why;return LA(`your readiness check scored ${rc.score} (soreness ${rc.sore}/5, energy ${rc.energy}/5${w.length?': '+w.join(', '):''})`,`سجّل فحص الجاهزية ${rc.score} (الألم العضلي ${rc.sore}/5، الطاقة ${rc.energy}/5${w.length?': '+whyList(w):''})`)}
     return LA(`you set this day to ${WHY_LVL[lv]}`,`اخترت لهذا اليوم ${WHY_LVL_AR[lv]}`)}
+  if(hkLed(d)){const x=hkLive()&&hkFull(d);return x&&x.lvl===lv?x.why.join(LA(', ','، ')):LA('set by Apple Health on your iPhone','حدده تطبيق صحتي على iPhone')}
   const w=whoopDay(d);if(!w)return null;
   const src=w.src==='oura'?'Oura':w.src==='checkin'?LA('Morning check-in','الفحص الصباحي'):'WHOOP';
   return isAr()?`${src}: ${w.why.join('، ')}`:src+' r'+w.why.join(', ').slice(1)}
@@ -83,10 +84,11 @@ function whySheet(d,slot){
 /* everything that differs from the standard plan for the whole session */
 function dayWhy(d){
   const k=tplOf(d),t=k&&T[k];if(!t)return[];
-  const out=[],r=readyOf(d),rw=readyWhy(d),ph=phaseOf(d),lift=!!t.blocks,hiit=!!(t.cardio&&t.cardio.z==='int');
-  if(lift&&r==='r')out.push({c:'var(--bad)',t:'Recovery only today',fx:'Lifting is off today. Do the mobility, core and an easy 30-minute Zone 2.',why:rw});
-  else if(lift&&r==='y')out.push({c:'var(--warn)',t:'Lighter session today',fx:`One set fewer on accessories and arms, main lifts stop at 2 reps in reserve${hiit?', and intervals become Zone 2':''}.`,why:rw});
-  else if(!lift&&hiit&&(r==='r'||r==='y'))out.push({c:r==='r'?'var(--bad)':'var(--warn)',t:'Easy cardio today',fx:'Intervals become Zone 2 today.',why:rw});
+  /* hk: the reason is Apple Health's, so this line stays on the phone and is never sent to AI */
+  const out=[],hk=hkLed(d),r=readyOf(d),rw=readyWhy(d),ph=phaseOf(d),lift=!!t.blocks,hiit=!!(t.cardio&&t.cardio.z==='int');
+  if(lift&&r==='r')out.push({c:'var(--bad)',t:'Recovery only today',fx:'Lifting is off today. Do the mobility, core and an easy 30-minute Zone 2.',why:rw,hk});
+  else if(lift&&r==='y')out.push({c:'var(--warn)',t:'Lighter session today',fx:`One set fewer on accessories and arms, main lifts stop at 2 reps in reserve${hiit?', and intervals become Zone 2':''}.`,why:rw,hk});
+  else if(!lift&&hiit&&(r==='r'||r==='y'))out.push({c:r==='r'?'var(--bad)':'var(--warn)',t:'Easy cardio today',fx:'Intervals become Zone 2 today.',why:rw,hk});
   if(lift&&r!=='r'){const cb=typeof comebackOf==='function'?comebackOf(d):null;if(cb)out.push({c:'var(--warn)',t:LA(`Back after ${cb.off} days off`,`عودة بعد ${arDays(cb.off)} من التوقف`),fx:cbFx(cb),why:cbWhy(cb)})}
   if(r!=='r'){
     const co=typeof coOn==='function'&&coOn(d),wi=co?null:weekInt(d);/* a coach's numbers don't follow IRON's own cycles */

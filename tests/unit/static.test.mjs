@@ -84,6 +84,15 @@ test('the privacy pages name everything IRON asks WHOOP for, in both languages',
   }
 });
 
+test('the privacy pages say what IRON reads from Apple Health and what the AI review gets, in both languages', () => {
+  const read = (f) => fs.readFileSync(path.join(root, f), 'utf8'), en = read('privacy.html'), ar = read('privacy-ar.html'), swift = read('mobile/ios/App/Iron/IronHealth.swift');
+  assert.deepEqual([...swift.matchAll(/HK(?:Category|Quantity)Type\(\.(\w+)\)/g)].map((m) => m[1]).sort(), ['heartRate', 'heartRateVariabilitySDNN', 'sleepAnalysis'], 'a new kind of data needs new privacy words first');
+  for (const w of [/<b>Sleep:<\/b> its times and stages/, /<b>Heart rate variability<\/b> while you slept/, /<b>Heart rate<\/b> while you slept/, /last 90 nights/, /body fat, nutrition totals, how much of your supplements and habits/]) assert.match(en, w);
+  for (const w of [/<b>النوم:<\/b> أوقاته ومراحله/, /<b>تغيّر معدل ضربات القلب<\/b>/, /<b>معدل ضربات القلب<\/b>/, /آخر 90 ليلة/, /ونسبة الدهون ومجاميع التغذية ومدى التزامك بمكملاتك وعاداتك/]) assert.match(ar, w);
+  assert.match(read('js/49-health.js'), /HK_DAYS = 90\b/);
+  for (const f of ['mobile/ios/App/App/Info.plist', 'mobile/ios/App/Iron/en.lproj/InfoPlist.strings', 'mobile/ios/App/Iron/ar.lproj/InfoPlist.strings']) for (const k of ['NSHealthShareUsageDescription', 'NSHealthUpdateUsageDescription']) assert.ok(read(f).includes(k), f + ' lacks ' + k);
+});
+
 test('every AI request goes through the permission question', () => {
   const ai = /[^i]fetch\('\/api\/(ask|coach|meal-photo|inbody-read|plan-ai)'/;
   for (const f of jsFiles) assert.ok(!ai.test(fs.readFileSync(path.join(root, 'js', f), 'utf8')), 'js/' + f + ' must use aiFetch');

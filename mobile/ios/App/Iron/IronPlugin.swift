@@ -3,30 +3,51 @@ import Capacitor
 import AuthenticationServices
 import SafariServices
 import UserNotifications
+import Photos
+import ActivityKit
+import WidgetKit
 
 /// What IRON's screens ask of the phone. The other side of this is js/00-native.js.
 @objc(IronPlugin)
 public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "IronPlugin"
     public let jsName = "IronNative"
-    public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "request", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "alertsStatus", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "alertsAsk", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "alertsSet", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "alertsClear", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "signIn", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "passkeyCreate", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "passkeyGet", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "awake", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "theme", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "share", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "phoneSettings", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "scan", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "takeLink", returnType: CAPPluginReturnPromise)
-    ]
+    public let pluginMethods: [CAPPluginMethod] = {
+        var methods: [CAPPluginMethod] = [
+            CAPPluginMethod(name: "request", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "alertsStatus", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "alertsAsk", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "alertsSet", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "alertsClear", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "signIn", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "passkeyCreate", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "passkeyGet", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "awake", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "theme", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "share", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "photoSave", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "phoneSettings", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "scan", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "takeLink", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "liveSet", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "liveTake", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "alarmAsk", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "widgetsSet", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "healthStatus", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "healthAsk", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "healthSleep", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "healthHeart", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "healthKeep", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "healthKept", returnType: CAPPluginReturnPromise),
+            CAPPluginMethod(name: "healthForget", returnType: CAPPluginReturnPromise)
+        ]
+        #if DEBUG
+        methods.append(CAPPluginMethod(name: "healthSeed", returnType: CAPPluginReturnPromise))
+        #endif
+        return methods
+    }()
 
     private let alerts = IronAlerts()
     private var session: ASWebAuthenticationSession?
@@ -43,6 +64,20 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
         NotificationCenter.default.addObserver(forName: IronLinks.opened, object: nil, queue: .main) { [weak self] _ in
             self?.bridge?.triggerWindowJSEvent(eventName: "ironlink")
         }
+        NotificationCenter.default.addObserver(forName: IronLive.changed, object: nil, queue: .main) { [weak self] _ in
+            self?.bridge?.triggerWindowJSEvent(eventName: "ironlive")
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            let task = UIApplication.shared.beginBackgroundTask()
+            Task { @MainActor in
+                await IronLive.shared.away()
+                UIApplication.shared.endBackgroundTask(task)
+            }
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in IronLive.shared.back() }
+        }
+        Task { @MainActor in if UIApplication.shared.applicationState != .background { IronLive.shared.back() } }
     }
 
     // MARK: IRON's server
@@ -116,12 +151,145 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
             return IronAlerts.Item(at: Date(timeIntervalSince1970: at / 1000),
                                    title: item["title"] as? String ?? "IRON", body: item["body"] as? String ?? "")
         }
-        alerts.set(group, items) { call.resolve(["count": $0]) }
+        guard group == .test, IronStore.bell == .alarm, let item = items.first else {
+            alerts.set(group, items) { call.resolve(["count": $0]) }
+            return
+        }
+        Task {
+            if await IronBell.ring(at: item.at, item.title, id: IronBell.test) { return call.resolve(["count": 1]) }
+            alerts.set(group, items) { call.resolve(["count": $0]) }
+        }
     }
 
     @objc func alertsClear(_ call: CAPPluginCall) {
         alerts.clear()
+        IronHealth.forget()
+        Task { @MainActor in
+            await IronLive.shared.clear() // the same moment empties the widgets and ends the live timer
+            call.resolve()
+        }
+    }
+
+    // MARK: Live timer and widgets (Shared/ and IronWidgets/)
+
+    /// One part of what js/48-live.js sent, as JSON text.
+    private func part<T: Decodable>(_ call: CAPPluginCall, _ name: String, _ type: T.Type) -> T? {
+        call.getString(name).flatMap { try? JSONDecoder().decode(type, from: Data($0.utf8)) }
+    }
+
+    @objc func liveSet(_ call: CAPPluginCall) {
+        let timer = part(call, "timer", IronTimer.self), scene = part(call, "scene", IronScene.self) ?? IronScene()
+        let live = call.getBool("live") ?? true, on = call.getBool("alerts") ?? false
+        let bell = IronBell(rawValue: call.getString("bell") ?? "") ?? .iron
+        Task { @MainActor in
+            await IronLive.shared.set(timer: timer, scene: scene, live: live, alerts: on, bell: bell, seen: call.getInt("seen"))
+            call.resolve(["shown": IronLive.shared.shown, "end": IronLive.shared.end * 1000, "allowed": ActivityAuthorizationInfo().areActivitiesEnabled, "alarm": IronBell.canRing])
+        }
+    }
+
+    /// Asks for Apple's alarms, for a rest that also rings in Silent mode.
+    @objc func alarmAsk(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            let state = await IronBell.ask() ? "granted" : "denied"
+            let waiting = await IronBell.waiting()
+            call.resolve(["state": state, "due": (IronBell.due?.timeIntervalSince1970 ?? 0) * 1000, "waiting": waiting, "story": IronBell.story])
+        }
+    }
+
+    @objc func liveTake(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            let now = IronLive.shared.take()
+            var out: JSObject = ["presses": now.presses]
+            if let data = now.timer.flatMap({ try? JSONEncoder().encode($0) }) { out["timer"] = String(decoding: data, as: UTF8.self) }
+            if let data = now.stopped.flatMap({ try? JSONEncoder().encode($0) }) { out["stopped"] = String(decoding: data, as: UTF8.self) }
+            call.resolve(out)
+        }
+    }
+
+    @objc func widgetsSet(_ call: CAPPluginCall) {
+        IronStore.board = part(call, "board", IronBoard.self)
+        WidgetCenter.shared.reloadTimelines(ofKind: "IronToday")
+        WidgetCenter.shared.reloadTimelines(ofKind: "IronRecovery")
         call.resolve()
+    }
+
+    // MARK: Apple Health (IronHealth.swift)
+
+    private func health(_ call: CAPPluginCall, _ work: @escaping () async throws -> [String: Any]) {
+        guard IronHealth.available else {
+            call.reject("no Apple Health", "UNAVAILABLE")
+            return
+        }
+        Task {
+            do { call.resolve(try await work()) } catch { call.reject(error.localizedDescription, "HEALTH\((error as NSError).code)") }
+        }
+    }
+
+    @objc func healthStatus(_ call: CAPPluginCall) {
+        guard IronHealth.available else { return call.resolve(["available": false]) }
+        Task {
+            // just after the phone starts, Health may not answer yet: "unsure" then, never a guess
+            do { call.resolve(["available": true, "ask": try await IronHealth.mustAsk()]) } catch {
+                call.resolve(["available": true, "unsure": true, "why": "\((error as NSError).code) \(error.localizedDescription)"])
+            }
+        }
+    }
+
+    /// Apple's own page with the switches. Whatever the person picks, IRON only learns that it was closed.
+    @objc func healthAsk(_ call: CAPPluginCall) {
+        health(call) {
+            try await IronHealth.ask()
+            return [:]
+        }
+    }
+
+    @objc func healthSleep(_ call: CAPPluginCall) {
+        let days = call.getInt("days") ?? 30
+        health(call) { ["sleep": try await IronHealth.nights(days: days)] }
+    }
+
+    /// HRV readings and the average heart rate of each night asked for, in the same order.
+    @objc func healthHeart(_ call: CAPPluginCall) {
+        let windows = numbers(call.getArray("windows")).filter { $0.count == 2 }
+        health(call) {
+            var out: [[String: Any]] = []
+            for window in windows {
+                let night = try await IronHealth.night(from: Date(timeIntervalSince1970: window[0] / 1000), to: Date(timeIntervalSince1970: window[1] / 1000))
+                out.append(["hrv": night.hrv, "hr": night.heart ?? 0])
+            }
+            return ["nights": out]
+        }
+    }
+
+    @objc func healthKeep(_ call: CAPPluginCall) {
+        do {
+            try IronHealth.keep(call.getString("text") ?? "{}")
+            call.resolve()
+        } catch { call.reject("not kept", "FILE") }
+    }
+
+    @objc func healthKept(_ call: CAPPluginCall) {
+        call.resolve(["text": IronHealth.kept ?? "{}"])
+    }
+
+    @objc func healthForget(_ call: CAPPluginCall) {
+        IronHealth.forget()
+        call.resolve()
+    }
+
+    #if DEBUG
+    @objc func healthSeed(_ call: CAPPluginCall) {
+        let nights = numbers(call.getArray("nights"))
+        health(call) {
+            try await IronHealth.unseed()
+            try await IronHealth.seed(nights)
+            return [:]
+        }
+    }
+    #endif
+
+    private func numbers(_ list: JSArray?) -> [[Double]] {
+        (list ?? []).compactMap { ($0 as? JSArray)?.compactMap { ($0 as? NSNumber)?.doubleValue } }
     }
 
     // MARK: WHOOP and Oura sign-in
@@ -238,6 +406,32 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// Puts a picture in Photos. IRON may only add: it never sees what is there. iOS asks the person the first time.
+    @objc func photoSave(_ call: CAPPluginCall) {
+        guard let data = Data(base64Encoded: call.getString("data") ?? ""), UIImage(data: data) != nil else {
+            call.reject("not a picture")
+            return
+        }
+        let name = ((call.getString("name") ?? "iron.png") as NSString).lastPathComponent
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { state in
+            guard state == .authorized || state == .limited else {
+                call.resolve(["state": "denied"])
+                return
+            }
+            PHPhotoLibrary.shared().performChanges({
+                let options = PHAssetResourceCreationOptions()
+                options.originalFilename = name
+                PHAssetCreationRequest.forAsset().addResource(with: .photo, data: data, options: options)
+            }, completionHandler: { done, error in
+                if done {
+                    call.resolve(["state": "saved"])
+                } else {
+                    call.reject(error?.localizedDescription ?? "not saved", "PHOTOS")
+                }
+            })
+        }
+    }
+
     /// IRON's own pages open inside the app; everything else (YouTube, mail) opens where it belongs.
     @objc func open(_ call: CAPPluginCall) {
         guard let text = call.getString("url"), let url = URL(string: text),
@@ -255,9 +449,11 @@ public class IronPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// IRON's page in the phone's Settings: the alerts part, or with page "app" the one with its permissions.
     @objc func phoneSettings(_ call: CAPPluginCall) {
+        let page = call.getString("page") == "app" ? UIApplication.openSettingsURLString : UIApplication.openNotificationSettingsURLString
         DispatchQueue.main.async {
-            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
+            if let url = URL(string: page) { UIApplication.shared.open(url) }
             call.resolve()
         }
     }

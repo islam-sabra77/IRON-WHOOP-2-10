@@ -8,7 +8,7 @@ function feedbackSheet(){UI.fb=UI.fb||{kind:'idea'};openSheet(`<h4 class="disp">
 function privacySheet(){const so=typeof syncOn==='function'&&syncOn();openSheet(`<h4 class="disp">Privacy and your data</h4>
   <p class="u-fs-14">Your plan, logs and body data live on this phone. Nothing is sold or shared.</p>
   <ul class="pvl"><li><b>Cloud backup</b> ${so?(typeof acct==='function'&&acct()?'is on. It is encrypted on your phone first. Your account keeps a locked copy of the key so a sign-in or password reset can restore it.':'is on. It is encrypted on your phone first, so the server can’t read it.'):'is off.'}</li>${typeof acct==='function'&&acct()?`<li><b>Your account</b> (${esc(acct().username)}) stores your username, email, a scrambled form of your password and when you last signed in. Delete it from Cloud backup, Account.</li>`:''}
-  <li><b>WHOOP</b> ${S.whoop&&S.whoop.connected?'is connected. IRON reads recovery, sleep, strain, workouts and body measurements, and never changes anything in WHOOP.':'is not connected.'}</li>
+  <li><b>WHOOP</b> ${S.whoop&&S.whoop.connected?'is connected. IRON reads recovery, sleep, strain, workouts and body measurements, and never changes anything in WHOOP.':'is not connected.'}</li>${NATIVE&&HK.on?`<li>${LA('<b>Apple Health</b> is connected. IRON reads HRV, heart rate and sleep and keeps them on this iPhone. They are never sent to AI or used for advertising. A coach sees them only if you switch that on.','<b>تطبيق صحتي</b> متصل. يقرأ IRON تقلب نبض القلب ونبض القلب والنوم ويحفظها على هذا الـ iPhone. لا تُرسل أبدًا إلى الذكاء الاصطناعي ولا تُستخدم للإعلانات. ولا يراها مدرب إلا إذا فعّلت ذلك.')}</li>`:''}
   <li><b>InBody photos</b> are read once to fill in your numbers, then discarded.</li>
   <li><b>Reminders and alerts</b> store only the notification text and time until it is sent.</li></ul>
   <a class="cta ghost" style="text-decoration:none;display:flex;align-items:center;justify-content:center" href="${LA('privacy.html','privacy-ar.html')}" target="_blank" rel="noopener">Read the full privacy policy</a>
@@ -23,12 +23,12 @@ async function wipeAll(){
   PHONE_OFF=true;clearTimeout(SYNC_T);TM=null;toast('Deleting…');for(let i=0;i<40&&SYNC_BUSY;i++)await new Promise(r=>setTimeout(r,250));if(NATIVE)await nQuiet('alertsClear');
   try{if(syncOn()){const{token}=await syncKeys(S.sync.key);await go('/api/sync',{method:'DELETE',headers:{'x-iron-sync':token}})}}catch(e){}
   try{const sub=PUSH_SUB||JSON.parse(localStorage.getItem(PUSH_LS)||'null');if(sub)await go('/api/push?step=reminders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:remDevice(),sub,items:[]})})}catch(e){}
-  try{if(S.whoop&&S.whoop.connected)await go('/api/whoop-logout',{method:'POST',headers:{'x-iron-key':S.whoop.key||''}})}catch(e){}
+  try{if(S.whoop&&S.whoop.connected)await Promise.race([whoopLeave(S.whoop.key),new Promise(r=>setTimeout(r,8000))])}catch(e){}
   try{if(S.oura&&S.oura.connected)await go('/api/oura-data',{method:'DELETE',headers:{'x-iron-key':wKey()}})}catch(e){}
   try{if(S.coach)await go('/api/share?id='+S.coach.id,{method:'DELETE',headers:{'x-share-del':S.coach.del}})}catch(e){}
   for(const L of[S.coachLink,...(typeof cmClients==='function'?cmClients():[])])if(L&&L.id&&L.tok)try{await cmApi('DELETE','id='+L.id,L.tok)}catch(e){/* already ended */}
   try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg){const s=await reg.pushManager.getSubscription();s&&await s.unsubscribe()}}catch(e){}
-  await cvClear();try{localStorage.clear();sessionStorage.clear()}catch(e){}
+  await cvClear();try{const wb=localStorage.getItem(WBYE);localStorage.clear();sessionStorage.clear();if(wb)localStorage.setItem(WBYE,wb)/* only when WHOOP couldn't be told yet; it goes once it has been */}catch(e){}
   try{if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}
   location.replace(location.pathname)}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;

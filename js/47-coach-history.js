@@ -29,7 +29,7 @@ const chAllDays = () => { const t = todayS(); return [...new Set([S.logs, S.done
 function chCount(sp) { const r = chDays(sp); return chAllDays().filter((d) => chIn(r, d) && ((S.done || {})[d] || chLogged(d))).length; }
 /* s: [day, name, finished, minutes, cardio minutes, [[exercise, [[weight, reps or seconds, effort]…]]…]]; p: the days that had a session planned */
 function chBuild(L) {
-  const r = chDays(L.span), sh = L.share || {}, t = todayS(), days = chAllDays().filter((d) => chIn(r, d)), h = { v: 1, at: Date.now(), span: L.span, a: r.a, b: r.b, nm: {} }, num = (v) => (v == null || isNaN(v) ? null : Math.round(v * 10) / 10);
+  const r = chDays(L.span), sh = L.share || {}, t = todayS(), days = [...new Set([...chAllDays(), ...(sh.health && hkOn() ? Object.keys(HK_D) : [])])].sort().filter((d) => chIn(r, d) && d <= t), h = { v: 1, at: Date.now(), span: L.span, a: r.a, b: r.b, nm: {} }, num = (v) => (v == null || isNaN(v) ? null : Math.round(v * 10) / 10);
   if (sh.train) {
     h.s = []; h.p = [];
     days.forEach((d) => { const l = S.logs[d] || {}, dn = (S.done || {})[d], ex = [];
@@ -39,7 +39,7 @@ function chBuild(L) {
       h.s.push([d, k && T[k] ? T[k].n : LA('Workout', 'تمرين'), dn ? 1 : 0, mins, cm, ex]); });
     for (let d = r.a && r.a > S.start ? r.a : S.start; d < t && d <= S.end && (!r.b || d <= r.b); d = addD(d, 1)) { const k = tplOf(d); if (isTraining(k) && T[k].k !== 'long') h.p.push(d); }
   }
-  if (sh.whoop) h.rec = days.map((d) => { const w = W(d); return w && (w.rec != null || w.hrv != null || (w.sleep && w.sleep.dur != null)) ? [d, num(w.rec), num(w.hrv), num(w.rhr), num(w.sleep && w.sleep.dur)] : null; }).filter(Boolean);
+  if (sh.whoop || sh.health && hkOn()) h.rec = days.map((d) => { const w = recShared(d, sh); return w && (w.rec != null || w.hrv != null || (w.sleep && w.sleep.dur != null)) ? [d, num(w.rec), num(w.hrv), num(w.rhr), num(w.sleep && w.sleep.dur)] : null; }).filter(Boolean);
   if (sh.body) h.wt = days.map((d) => { const w = mval('weight', d), f = mval('fat', d), m = mval('smm', d); return w != null || f != null || m != null ? [d, num(w), num(f), num(m)] : null; }).filter(Boolean);
   if (sh.food) h.food = days.map((d) => { const n = nutTot(d); if (!n.list.length) return null; const g = nutMacros(d); return [d, n.kcal, Math.round(n.p), g.kcal, g.prot]; }).filter(Boolean);
   return h;

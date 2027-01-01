@@ -95,11 +95,12 @@ function cpClientHTML(c) {
   if (typeof cvCoachCard === 'function') h += cvCoachCard(c);
   h += chClientCard(c);
   if (d && (d.habs || []).length) h += `<div class="card"><h4 class="disp" data-raw>${esc(LA('Habits', 'العادات'))}</h4>${d.habs.map((x) => `<div class="mvrow2 cxhab" data-raw><span>${esc((x.e || '') + ' ' + x.n)}</span><div class="mvbar"><i class="fill" style="width:${Math.round(x.done / x.of * 100)}%;background:var(--ok)"></i></div><b class="num">${Math.round(x.done / x.of * 100)}%</b></div>`).join('')}</div>`;
+  h += ccClientCards(c);
   if (a) h += cpAboutHTML(a);
   return h + cpRemoveBtn(c);
 }
 const cpSets = (x) => x.sets.slice(0, 4).map((q) => (x.t ? `${q[1] || 0} ${LA('s', 'ث')}` : (q[0] ? toDisp(q[0]) + '×' : '') + (q[1] || 0))).join(', ') + (x.sets.length > 4 ? ' …' : '');
-function cpWeekOf(c) { const p = c.lastPlan, co = p && p.plan && p.plan.co; if (!co || !co.weeks || !p.sent) return ''; const w = Math.floor(diffD(sunOf(ds(new Date(p.sent))), sunOf(todayS())) / 7) + 1; return w > co.weeks ? LA('Ended', 'انتهت') : LA(`Week ${w} of ${co.weeks}`, `الأسبوع ${w} من ${co.weeks}`); }
+function cpWeekOf(c) { const p = c.lastPlan, co = p && p.plan && p.plan.co; if (!co || !co.weeks || !p.sent) return ''; const w = Math.floor(diffD(sunOf(ds(new Date(p.since || p.sent))), sunOf(todayS())) / 7) + 1; return w > co.weeks ? LA('Ended', 'انتهت') : LA(`Week ${w} of ${co.weeks}`, `الأسبوع ${w} من ${co.weeks}`); }
 const cpRemoveBtn = (c) => `<button class="cta ghost u-tc-bad" data-a="cmremove" data-v="${c.id}" data-raw>${esc(LA('Remove client', 'احذف العميل'))}</button>`;
 function cpAboutHTML(a) {
   const two = (m, k) => (m[k] ? LA(m[k][0], m[k][1]) : ''), row = (l, v, bad) => (v ? `<div class="cxkv" data-raw><span>${esc(l)}</span><b class="${bad ? 'errtxt' : ''}">${esc(v)}</b></div>` : ''), sep = LA(', ', '، ');
@@ -115,9 +116,10 @@ function cpMeHTML() {
   else h += `<div class="card"><h4 class="disp" data-raw>${esc(L && L.ended ? LA('Your coach ended the link', 'أنهى مدربك الرابط') : LA('Join your coach', 'انضم إلى مدربك'))}</h4><div class="cxadd"><input type="text" id="cmpaste" autocomplete="off" placeholder="${esc(LA('Paste your invite link', 'ألصق رابط الدعوة'))}" aria-label="${esc(LA('Invite link', 'رابط الدعوة'))}"><button class="mini" data-a="cmpaste" data-raw>${esc(LA('Join', 'انضم'))}</button></div></div>`;
   if (on && L.note) h += `<div class="note" data-raw><b>${esc(LA('From your coach', 'من مدربك'))}</b> ${esc(L.note)}</div>`;
   if (using) { const co = using, m = {}, ks = S.prof.plan.tpls; for (let i = 0; i < 7; i++) m[i] = S.map[i]; h += `<div class="card"><div class="cxtop" data-raw><h4 class="disp">${esc(co.n || LA('Coach’s plan', 'خطة المدرب'))}</h4><span class="cxpill">${esc(todayS() < co.from ? LA('Starts tomorrow', 'تبدأ غدًا') : coWeekTag(todayS()))}</span></div>${bxWeek({ map: m, tpls: ks })}${S.coachPrev ? `<button class="cta ghost" data-a="cmundo" data-raw>${esc(LA('Go back to my previous plan', 'العودة إلى خطتي السابقة'))}</button>` : ''}</div>`; }
+  if (using) h += ccMineCard();
   if (on) h += chAskCard(L);
   if (on && typeof cvMineCard === 'function') h += cvMineCard(L);
-  if (on) { const sh = L.share || {}; h += `<details class="card cxmore" ${UI.cpShare ? 'open' : ''}><summary data-a="cpshare" data-raw><b class="disp">${esc(LA('What your coach sees', 'ما يراه مدربك'))}</b><span class="cxpill">${esc(chLabel(L.span))}</span><span class="chev">${CHEV}</span></summary>${chRow(L)}${CM_SHARE.map(([k, l]) => tgl(k === 'body' && !L.span ? LA('Body weight', 'وزن الجسم') : l, sh[k], `data-a="cmsh2" data-v="${k}"`)).join('')}</details>
+  if (on) { const sh = L.share || {}; h += `<details class="card cxmore" ${UI.cpShare ? 'open' : ''}><summary data-a="cpshare" data-raw><b class="disp">${esc(LA('What your coach sees', 'ما يراه مدربك'))}</b><span class="cxpill">${esc(chLabel(L.span))}</span><span class="chev">${CHEV}</span></summary>${chRow(L)}${cmShareList().map(([k, l]) => tgl(k === 'body' && !L.span ? LA('Body weight', 'وزن الجسم') : l, sh[k], `data-a="cmsh2" data-v="${k}"`)).join('')}</details>
     <div class="btnrow even"><button class="cta ghost" data-a="cmpush" data-raw>${esc(LA('Send update', 'أرسل تحديثًا'))}</button><button class="cta ghost u-tc-bad" data-a="cmleave" data-raw>${esc(LA('Leave coach', 'غادر المدرب'))}</button></div>`; }
   else h += `<button class="cta ghost" data-a="coach" data-raw>${esc(LA('Share a read-only link', 'شارك رابطًا للقراءة فقط'))}</button>`;
   return h;

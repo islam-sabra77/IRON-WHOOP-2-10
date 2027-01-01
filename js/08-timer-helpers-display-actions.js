@@ -16,9 +16,9 @@ function drawTimer(){
   <button data-a="tadj" data-v="-15" aria-label="15 seconds less">−15</button><button data-a="tadj" data-v="15" aria-label="15 seconds more">+15</button><button data-a="tpause" aria-label="${TM.paused?'Resume':'Pause'}">${TM.paused?'▶':'❚❚'}</button><button data-a="tstop" aria-label="Stop timer">✕</button>`;el.dataset.txt='';}
   const txt=fmtT(rem);if(el.dataset.txt!==txt){el.dataset.txt=txt;const b=el.querySelector('.tt b');if(b)b.textContent=txt;const c=el.querySelector('.tprog');if(c)c.setAttribute('stroke-dashoffset',String(C*(1-frac)))}
 }
-setInterval(()=>{if(!TM||TM.paused)return;const rem=(TM.end-Date.now())/1000;
+setInterval(()=>{if(!TM||TM.paused||TM_AWAY)return;const rem=(TM.end-Date.now())/1000,late=rem<-2;/* late: it ended while IRON was asleep, so no sound for it now */
   if(rem<=3.05&&rem>0&&Math.ceil(rem)!==TM.lastBeep){TM.lastBeep=Math.ceil(rem);beep(520,.07,1)}
-  if(rem<=0){if(TM.i<TM.phases.length-1){TM.i++;TM.end=Date.now()+TM.phases[TM.i].s*1000;TM.lastBeep=null;beep(880,.25,2)}else{const f=TM.done,ran=Math.round(timerSum(TM)),w=timerWords(TM,TM.i);TM=null;beep(990,.3,3);if(document.hidden)restAlert(w.title,w.body);drawTimer();f&&f(ran);return}}
+  if(rem<=0){if(TM.i<TM.phases.length-1){TM.i++;TM.end+=TM.phases[TM.i].s*1000;TM.lastBeep=null;if(!late)beep(880,.25,2)}else{const f=TM.done,ran=Math.round(timerSum(TM)),w=timerWords(TM,TM.i);TM=null;if(!late)beep(990,.3,3);if(document.hidden)restAlert(w.title,w.body);drawTimer();liveSoon();f&&f(ran);return}}
   drawTimer()},200);
 
 /* =====================================================================
@@ -153,6 +153,7 @@ function toggleSet(d,k,forceOn){
     const last=f.idx===f.b.items.length-1;
     if(last){const rest=Math.max(...f.b.items.map(x=>x.rx.rest));const more=+i<it.rx.sets-1;startTimer('Rest',[{l:more?'Set '+(+i+2)+' is next':'Next exercise is up',s:rest,c:COLORS.upper}])}
     else startTimer('Transition',[{l:'Go to '+E[f.b.items[f.idx+1].ex].n,s:15,c:COLORS.core}]);
+    TM.at=[d,k];
   }
   rerender();
 }
@@ -185,7 +186,7 @@ document.addEventListener('click',ev=>{
   case'wrange':UI.wrange=+el.dataset.v;renderWhoop();break;
   case'wdemo':UI.wdemo=!UI.wdemo;UI.wday=null;rerender();break;
   case'wconnect':S.whoop.pending=Date.now();save();if(NATIVE){nSignIn('/api/whoop-login?k='+wKey()).then(q=>{if(!q||q.get('whoop')!=='connected'){S.whoop.pending=0;save();if(q)toast(LA('WHOOP connection failed. Try again.','تعذّر ربط WHOOP. حاول مجددًا.'));return}S.whoop.last=0;whoopSync(true)});break}location.href='/api/whoop-login?k='+wKey();break;
-  case'wdisconnect':(async()=>{try{await fetch('/api/whoop-logout',{method:'POST',headers:{'x-iron-key':S.whoop.key||''}})}catch(e){}S.whoop.connected=false;S.whoop.key='';save();closeSheet();rerender();toast('WHOOP disconnected')})();break;
+  case'wdisconnect':(async()=>{const told=await whoopLeave(S.whoop.key);S.whoop.connected=false;S.whoop.key='';save();closeSheet();rerender();toast(told?LA('WHOOP disconnected on all your devices','تم فصل WHOOP على كل أجهزتك'):LA('WHOOP disconnected here. IRON finishes it when you’re online.','تم فصل WHOOP هنا، ويُكمل IRON الباقي عند اتصالك بالإنترنت.'))})();break;
   case'wauto':S.whoop.auto=!S.whoop.auto;save();rerender();settingsSheet();break;
   case'mob':{const on=!isChk(d,k);setChk(d,k,on);markStart(d);save();delete UI.exo[k];if(!checkComplete(d))rerender();break}
   case'mtimer':moveTimer(d,k);break;

@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { openApp, noErrors } from './helpers.mjs';
 
-// 200 days of made-up training: Sunday, Tuesday and Thursday, with the bench stuck at 80 kg, the squat climbing and every other Thursday missed
+// 200 days of made-up training: Sunday, Tuesday and Thursday, with the bench stuck at 80 kg, the squat climbing and every other Thursday missed, the latest one first, so it is at least half on any day of the week
 const train = (page) => page.evaluate(() => {
   const t = todayS(); S.start = addD(sunOf(t), -7 * 30); S.end = addD(t, 60); const k = Object.keys(T).find((x) => ['upper', 'full'].includes(T[x].k)); S.map = { 0: k, 1: 'rest', 2: k, 3: 'rest', 4: k, 5: 'rest', 6: 'rest' }; if (S.custom) S.custom.maps = [];
   for (let i = 205; i >= 1; i--) { const d = addD(t, -i), w = 205 - i; S.wdata[d] = { rec: 60, hrv: i < 14 ? 45 : 62, rhr: 52, sleep: { dur: 7.4, perf: 85 } }; if (i % 3 === 0) S.body[d] = { weight: 84 - w * 0.02 };
-    if (![0, 2, 4].includes(dow(d)) || (dow(d) === 4 && Math.floor(i / 7) % 2)) continue;
+    if (![0, 2, 4].includes(dow(d)) || (dow(d) === 4 && Math.floor((i - 1) / 7) % 2 === 0)) continue;
     S.logs[d] = { s0: { ex: 'bbBench', sets: [{ w: String(Math.min(80, 60 + w / 5)), r: '6', d: 1 }] }, s1: { ex: 'bbSquat', sets: [{ w: String(80 + w / 4), r: '5', d: 1 }] } }; S.done[d] = { t: 1 }; }
   save(); rerender();
 });

@@ -303,8 +303,12 @@ function wAvg(d,key){const vals=[];for(let i=1;i<=30;i++){const x=S.wdata[addD(d
 function LA(en,ar){return typeof isAr==='function'&&isAr()?ar:en}
 /* the day this phone started to keep yellow days as lighter lifting: earlier days stay as they were, so none of them turns into a missed workout */
 if(!S.yl)S.yl=todayS();
+/* Apple Health is this phone's source (js/49): its nights are kept apart from S.wdata, so they never mix with another source's averages */
+const hkLive=()=>typeof hkOn==='function'&&hkOn();
+const recDay=d=>hkLive()?hkDay(d):(S.wdata||{})[d];
 function whoopDay(d){
-  const x=S.wdata&&S.wdata[d];if(!x||x.rec==null)return null;
+  if(hkLive()){const a=hkFull(d);if(a)return a}
+  const x=S.wdata&&S.wdata[d];if(!x||x.rec==null||hkLive()&&x.src!=='checkin')return null;
   const hb=wAvg(d,'hrv'),rb=wAvg(d,'rhr');
   const hrvD=hb&&x.hrv!=null?(x.hrv-hb)/hb:null,rhrD=rb&&x.rhr!=null?x.rhr-rb:null;
   let lvl=x.rec>=67?'g':x.rec>=34?'y':'r';const why=[LA(`Recovery ${Math.round(x.rec)}%`,`التعافي ${Math.round(x.rec)}%`)];
@@ -315,29 +319,49 @@ function whoopDay(d){
   if(drop&&lvl==='g')lvl='y';else if(drop&&lvl==='y'&&S.yl&&d<S.yl)lvl='r';
   return{...x,lvl,hb,rb,hrvD,rhrD,drop,why}
 }
-function readyOf(d){if(S.ready[d])return S.ready[d];if((S.whoop&&S.whoop.connected&&S.whoop.auto)||(S.oura&&S.oura.connected&&S.oura.auto!==false)){const w=whoopDay(d);if(w)return w.lvl}return''}
+function readyOf(d){if(S.ready[d])return S.ready[d];if((S.whoop&&S.whoop.connected&&S.whoop.auto)||(S.oura&&S.oura.connected&&S.oura.auto!==false)){const w=whoopDay(d);if(w)return w.lvl}return(S.hlv||{})[d]||''}
 function lowStreak(d){let n=0;for(let i=0;i<3;i++){const w=whoopDay(addD(d,-i));if(w&&w.lvl!=='g')n++;else break}return n}
 function isoToLocal(iso){return ds(new Date(iso))}
+/* WHOOP counts every call IRON makes, for all its users together. So a phone that has its history asks only for the days since
+   its last full answer plus the 6 before them, which WHOOP may still correct: one call for each kind of data.
+   A new connection, a phone with no data and a gap get as much as they need, up to 90 days. */
+const WH_FULL=90;
+function whoopSpan(){const w=S.whoop,t=todayS();if(!w.connected||w.pending||!w.upto||w.upto>t||!Object.keys(S.wdata||{}).length)return WH_FULL;
+  return Math.min(WH_FULL,Math.round((Date.parse(t)-Date.parse(w.upto))/864e5)+7)}
+let WH_BUSY=0,WH_T=0,WH_TRY=0;
+/* force: true from a button, 'again' for the quiet retry after WHOOP was busy */
 async function whoopSync(force){
-  if(!WH_ON||!S.whoop.key)return;if(!force&&!S.whoop.pending&&Date.now()-(S.whoop.last||0)<20*60*1000)return;
-  try{const r=await fetch('/api/whoop-data?days=90',{cache:'no-store',headers:{'x-iron-key':S.whoop.key}});
+  const loud=force===true,now=Date.now(),wait=(S.whoop.wait||0)-now;
+  if(!WH_ON||!S.whoop.key)return;if(!force&&!S.whoop.pending&&now-(S.whoop.last||0)<20*60*1000)return;
+  if(wait>0&&wait<=36e5){if(loud)toast(LA('WHOOP is busy. IRON will try again soon.','WHOOP مشغول الآن. سيحاول IRON مجددًا قريبًا.'));return}
+  if(now-WH_BUSY<30000)return; /* one at a time */
+  WH_BUSY=now;clearTimeout(WH_T);
+  const t=todayS(),body=loud||S.whoop.bodyD!==t;
+  try{const r=await fetch(`/api/whoop-data?days=${whoopSpan()}${body?'':'&body=0'}`,{cache:'no-store',headers:{'x-iron-key':S.whoop.key}});
+    if(r.status===429){const j=await r.json().catch(()=>({})),sec=Math.min(3600,Math.max(5,+j.retryAfter||60));S.whoop.wait=Date.now()+sec*1000;save();
+      /* a short wait is tried again by itself, at a slightly different moment on every phone; a long one when IRON is next opened */
+      if(sec<=120&&WH_TRY<3){WH_TRY++;WH_T=setTimeout(()=>whoopSync('again'),(sec+1+Math.random()*20)*1000)}
+      if(loud)toast(LA('WHOOP is busy. IRON will try again soon.','WHOOP مشغول الآن. سيحاول IRON مجددًا قريبًا.'));return}
     if(r.status===401){if(S.whoop.pending&&Date.now()-S.whoop.pending>15*60*1000){S.whoop.pending=0;save()}if(S.whoop.connected){S.whoop.connected=false;save();rerender();toast('WHOOP disconnected. Reconnect in Settings.')}return}
-    if(!r.ok){if(force)toast('WHOOP sync failed. Try again in a minute.');return}
-    const j=await r.json();const wasNew=!S.whoop.connected;S.whoop.connected=true;S.whoop.pending=0;S.whoop.last=Date.now();if(wasNew)setTimeout(()=>toast('WHOOP connected'),200);
+    if(!r.ok){if(loud)toast('WHOOP sync failed. Try again in a minute.');return}
+    const j=await r.json();const wasNew=!S.whoop.connected;S.whoop.connected=true;S.whoop.pending=0;S.whoop.last=Date.now();S.whoop.wait=0;WH_TRY=0;if(!j.partial)S.whoop.upto=t;if(j.body)S.whoop.bodyD=t;if(wasNew)setTimeout(()=>toast('WHOOP connected'),200);
     const slp={},cyc={};(j.sleeps||[]).forEach(x=>slp[x.id]=x);(j.cycles||[]).forEach(x=>cyc[x.id]=x);
     const hrs=v=>v!=null?Math.round(v/36e3)/100:null;
     (j.records||[]).forEach(x=>{if(x.state!=='SCORED'||!x.created_at)return;const sl=slp[x.sleep_id],cy=cyc[x.cycle_id];
       const asleep=sl&&sl.inBed!=null?sl.inBed-(sl.awake||0):null;
-      S.wdata[isoToLocal(x.created_at)]={rec:x.rec,hrv:x.hrv!=null?Math.round(x.hrv*10)/10:null,rhr:x.rhr,spo2:x.spo2!=null?Math.round(x.spo2*10)/10:null,skin:x.skin!=null?Math.round(x.skin*10)/10:null,cal:!!x.calibrating,
-        sleep:sl?{perf:sl.perf,eff:sl.eff!=null?Math.round(sl.eff):null,cons:sl.cons,rr:sl.rr!=null?Math.round(sl.rr*10)/10:null,dur:hrs(asleep),light:hrs(sl.light),deep:hrs(sl.deep),rem:hrs(sl.rem),awake:hrs(sl.awake),need:hrs(sl.need),dist:sl.dist,bed:sl.start,wake:sl.end}:null,
-        strain:cy&&cy.strain!=null?Math.round(cy.strain*10)/10:null,kcal:cy&&cy.kj!=null?Math.round(cy.kj/4.184):null,ahr:cy?cy.ahr:null,mhr:cy?cy.mhr:null,steps:cy&&cy.steps!=null?cy.steps:null}});
+      /* the sleep or strain of a day at the edge of the answer can be missing: what the phone already has stays */
+      const day=isoToLocal(x.created_at),was=S.wdata[day]&&!S.wdata[day].src?S.wdata[day]:{},old=k=>was[k]!=null?was[k]:null;
+      S.wdata[day]={rec:x.rec,hrv:x.hrv!=null?Math.round(x.hrv*10)/10:null,rhr:x.rhr,spo2:x.spo2!=null?Math.round(x.spo2*10)/10:null,skin:x.skin!=null?Math.round(x.skin*10)/10:null,cal:!!x.calibrating,
+        sleep:sl?{perf:sl.perf,eff:sl.eff!=null?Math.round(sl.eff):null,cons:sl.cons,rr:sl.rr!=null?Math.round(sl.rr*10)/10:null,dur:hrs(asleep),light:hrs(sl.light),deep:hrs(sl.deep),rem:hrs(sl.rem),awake:hrs(sl.awake),need:hrs(sl.need),dist:sl.dist,bed:sl.start,wake:sl.end}:old('sleep'),
+        strain:cy&&cy.strain!=null?Math.round(cy.strain*10)/10:old('strain'),kcal:cy&&cy.kj!=null?Math.round(cy.kj/4.184):old('kcal'),ahr:cy?cy.ahr:old('ahr'),mhr:cy?cy.mhr:old('mhr'),steps:cy&&cy.steps!=null?cy.steps:old('steps')}});
     if(Array.isArray(j.workouts)){S.wwk=S.wwk||{};const cut=addD(todayS(),-120);j.workouts.forEach(x=>{const d=isoToLocal(x.start);if(d>=cut)S.wwk[x.id]=Object.assign({},x,{d,strain:x.strain!=null?Math.round(x.strain*10)/10:null,ahr:x.ahr!=null?Math.round(x.ahr):null,mhr:x.mhr!=null?Math.round(x.mhr):null})});Object.keys(S.wwk).forEach(k=>{if(S.wwk[k].d<cut)delete S.wwk[k]})}
     if(j.workoutAccess!=null)S.whoop.wkAccess=!!j.workoutAccess;
     whoopAfterSync(j);
-    save();rerender();if(force)toast('WHOOP synced');
-  }catch(e){if(force)toast('Couldn\u2019t reach WHOOP')}
+    save();rerender();if(loud)toast('WHOOP synced');
+  }catch(e){if(loud)toast('Couldn\u2019t reach WHOOP')}finally{WH_BUSY=0}
 }
 function whoopCard(d){
+  if(hkLive())return hkCard(d);
   if(!S.whoop.connected)return'';
   const w=whoopDay(d),t=todayS();
   if(!w){return d===t?`<div class="whoop"><div class="wtop"><b>WHOOP</b><button class="mini" data-a="wsync">Sync now</button></div><div class="muted u-fs-14">${LA("Waiting for today's recovery",'في انتظار تعافي اليوم')}</div></div>`:(d<t?'':'')}

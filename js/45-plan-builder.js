@@ -1,8 +1,8 @@
 "use strict";
 /* =====================================================================
    PLAN BUILDER FOR COACHES
-   A plan starts blank, from IRON's draft, from a saved plan or with AI, and is then written in three steps:
-   training (the week and its sessions), food, and send. In a session every exercise can carry the coach's own
+   A plan starts blank, from IRON's draft, from a saved plan or with AI, and is then written in five steps:
+   training (the week and its sessions), food, supplements, recovery (both in 51-coach-care-builder.js), and send. In a session every exercise can carry the coach's own
    numbers: sets, reps, reps in reserve, rest, tempo, weight, a note and a request for a video. They travel as the
    fourth item of an exercise entry, [id, role, 0, {s,r,i,q,t,w,pc,n,v}], which older versions of IRON leave alone.
    An exercise without them follows IRON's own sets and reps ("Auto").
@@ -84,11 +84,11 @@ function bxOpenPkg(p, c) {
   p = clone(p); const l = bxLists(cmAns(c));
   p.plan.mob = Object.assign({}, l.mob, p.plan.mob); p.plan.wu = Object.assign({}, l.wu, p.plan.wu);
   if (!p.plan.co) p.plan.co = Object.assign(bxMeta(), { deload: 0, prog: 'same' });
-  p.keys = [...new Set([...(p.keys || []), ...Object.keys(p.plan.tpls)])].filter((k) => p.plan.tpls[k]); p.habits = p.habits || []; return p;
+  p.keys = [...new Set([...(p.keys || []), ...Object.keys(p.plan.tpls)])].filter((k) => p.plan.tpls[k]); p.habits = p.habits || []; return ccReady(p);
 }
 /* before it leaves: no empty blocks, no session that isn't used, lists that match */
 function bxTidy(p) {
-  const used = new Set(Object.values(p.plan.map));
+  ccTidy(p); const used = new Set(Object.values(p.plan.map));
   p.keys = p.keys.filter((k) => used.has(k)); Object.keys(p.plan.tpls).forEach((k) => { if (!used.has(k)) delete p.plan.tpls[k]; });
   Object.values(p.plan.tpls).forEach((t) => { t.blocks = t.blocks.filter((b) => b.i.length); t.mob = t.wu = 'p_' + t.k; });
 }
@@ -113,7 +113,7 @@ function bxBegin(how, tid) {
   const st = UI.cm, c = st && cmById(st.cid); if (!c) return;
   if (how === 'blank') st.pkg = bxBlank(c);
   else if (how === 'draft') st.pkg = bxDraft(c);
-  else if (how === 'saved') { const x = bxSaved().find((q) => q.id === tid); if (!x) return; const b = bxBlank(c), p = clone(x.pkg); Object.assign(b.plan, { tpls: p.tpls, map: p.map, co: p.co }); b.keys = Object.keys(p.tpls); b.habits = p.habits || []; b.nplan.tips = p.tips || []; st.pkg = b; }
+  else if (how === 'saved') { const x = bxSaved().find((q) => q.id === tid); if (!x) return; const b = bxBlank(c), p = clone(x.pkg); Object.assign(b.plan, { tpls: p.tpls, map: p.map, co: p.co }); b.keys = Object.keys(p.tpls); b.habits = p.habits || []; b.nplan.tips = p.tips || []; b.supps = clone(p.supps); b.recov = clone(p.recov); if ((p.menu || []).length) { b.nplan.menu = p.menu; b.nplan.mode = 'meals'; } st.pkg = ccReady(b); }
   closeSheet(); bxKeep(); cpGo({ v: 'build', id: st.cid });
 }
 
@@ -183,35 +183,36 @@ function bxTrainHTML(p) {
 /* ---------- step 2: food and habits ---------- */
 function bxFoodHTML(p) {
   const n = p.nplan, box = (f, l, v, u) => `<div class="bxsel" data-raw><span>${esc(l)}</span><label class="bxunit"><input type="number" inputmode="numeric" data-in="bx" data-f="${f}" value="${v}" aria-label="${esc(l)}"><em>${u}</em></label></div>`;
-  const mac = (m) => `<p class="muted num u-fs-13 u-m-8-0-0" data-raw>${LA(`${m.c} g carbs · ${m.f} g fat`, `${m.c} غ كربوهيدرات · ${m.f} غ دهون`)}</p>`;
+  const g = LA('g', 'غ'), four = (k, m) => `<div class="grid2">${box(`n.${k}k`, LA('Calories', 'السعرات'), m.kcal, 'kcal')}${box(`n.${k}p`, LA('Protein', 'البروتين'), m.p, g)}${box(`n.${k}c`, LA('Carbs', 'الكربوهيدرات'), m.c, g)}${box(`n.${k}f`, LA('Fat', 'الدهون'), m.f, g)}</div>`;
   return `${bxChips('n.mode', [['targets', LA('Targets', 'أهداف')], ['meals', LA('Meal plan', 'خطة وجبات')], ['habits', LA('Habits only', 'عادات فقط')]], n.mode)}
-  ${n.mode === 'habits' ? '' : `<div class="card u-mt-12"><h4 class="disp" data-raw>${esc(LA('Training days', 'أيام التمرين'))}</h4><div class="grid2">${box('n.tk', LA('Calories', 'السعرات'), n.train.kcal, 'kcal')}${box('n.tp', LA('Protein', 'البروتين'), n.train.p, LA('g', 'غ'))}</div>${mac(n.train)}</div>
-  <div class="card"><h4 class="disp" data-raw>${esc(LA('Rest days', 'أيام الراحة'))}</h4><div class="grid2">${box('n.rk', LA('Calories', 'السعرات'), n.rest.kcal, 'kcal')}${box('n.rp', LA('Protein', 'البروتين'), n.rest.p, LA('g', 'غ'))}</div>${mac(n.rest)}</div>`}
+  ${n.mode === 'habits' ? '' : `<div class="card u-mt-12"><h4 class="disp" data-raw>${esc(LA('Training days', 'أيام التمرين'))}</h4>${four('t', n.train)}</div>
+  <div class="card"><h4 class="disp" data-raw>${esc(LA('Rest days', 'أيام الراحة'))}</h4>${four('r', n.rest)}</div>`}
+  ${n.mode === 'meals' ? ccMenuHTML(p) : ''}
   <div class="card ${n.mode === 'habits' ? 'u-mt-12' : ''}"><h4 class="disp" data-raw>${esc(LA('Eating tips', 'نصائح الأكل'))}</h4><textarea data-in="bx" data-f="n.tips" rows="3" placeholder="${esc(LA('One tip per line', 'نصيحة في كل سطر'))}" aria-label="${esc(LA('Eating tips', 'نصائح الأكل'))}">${esc((n.tips || []).join('\n'))}</textarea></div>
   <div class="card"><h4 class="disp" data-raw>${esc(LA('Habits', 'العادات'))}</h4>${(p.habits || []).map((h, i) => `<div class="cxline" data-raw><span>${esc((h.e || '✅') + ' ' + h.n)}</span><button class="mini" data-a="bxhabdel" data-v="${i}" aria-label="${esc(LA('Remove', 'احذف'))}">✕</button></div>`).join('')}
     <div class="cxadd"><input type="text" id="bxhab" maxlength="40" placeholder="${esc(LA('Walk after dinner', 'المشي بعد العشاء'))}" aria-label="${esc(LA('New habit', 'عادة جديدة'))}"><button class="mini" data-a="bxhabadd" aria-label="${esc(LA('Add habit', 'أضف عادة'))}">${IC.plus}</button></div></div>`;
 }
-/* ---------- step 3: check and send ---------- */
+/* ---------- the last step: check and send ---------- */
 function bxIssues(p, c) {
   const a = cmAns(c), out = [], inj = new Set(a.inj || []), T0 = p.plan.tpls, used = Object.values(p.plan.map).filter((k) => T0[k]);
   if (!used.length) out.push([1, LA('No session is on a day yet', 'لا توجد جلسة على أي يوم بعد')]);
   [...new Set(used)].forEach((k) => { if (!T0[k].blocks.some((b) => b.i.length)) out.push([1, LA(`${T0[k].n} has no exercises`, `لا تمارين في ${T0[k].n}`)]); });
   const hit = [...new Set(used)].flatMap((k) => T0[k].blocks.flatMap((b) => b.i)).filter((x) => injHit(x[0], inj)); if (hit.length) out.push([0, LA(`${hit.length} exercises load an injury`, `${hit.length} تمارين تحمّل إصابة`)]);
   if ((a.health || []).length && !a.cleared) out.push([0, LA('Health check not cleared by a doctor', 'الفحص الصحي لم يسمح به طبيب')]);
-  return out;
+  return out.concat(ccIssues(p, c)).sort((x, y) => y[0] - x[0]);
 }
 function bxSendHTML(p, c) {
   const is = bxIssues(p, c), stop = is.some((x) => x[0]), used = new Set(Object.values(p.plan.map).filter((k) => p.plan.tpls[k]));
-  return `<div class="card"><h4 class="disp" data-raw>${esc(cxPlanName(p))}</h4>${bxWeek(p.plan)}<div class="cxstats" data-raw><div><b class="num">${p.plan.co.weeks}</b><span>${esc(LA('Weeks', 'الأسابيع'))}</span></div><div><b class="num">${used.size}</b><span>${esc(LA('Sessions', 'الجلسات'))}</span></div><div><b class="num">${p.nplan.mode === 'habits' ? '–' : p.nplan.train.p + ' ' + LA('g', 'غ')}</b><span>${esc(LA('Protein', 'البروتين'))}</span></div></div></div>
+  return `<div class="card"><h4 class="disp" data-raw>${esc(cxPlanName(p))}</h4>${bxWeek(p.plan)}<div class="cxstats" data-raw><div><b class="num">${p.plan.co.weeks}</b><span>${esc(LA('Weeks', 'الأسابيع'))}</span></div><div><b class="num">${used.size}</b><span>${esc(LA('Sessions', 'الجلسات'))}</span></div><div><b class="num">${p.nplan.mode === 'habits' ? '–' : p.nplan.train.p + ' ' + LA('g', 'غ')}</b><span>${esc(LA('Protein', 'البروتين'))}</span></div></div>${ccSendStats(p)}</div>
   ${is.length ? `<div class="card">${is.map((x) => `<div class="cxissue ${x[0] ? 'stop' : ''}" data-raw>${IC.alert}<span>${esc(x[1])}</span></div>`).join('')}</div>` : ''}
   <div class="card"><h4 class="disp" data-raw>${esc(LA('Note', 'ملاحظة'))}</h4><textarea data-in="bx" data-f="note" rows="3" maxlength="600" placeholder="${esc(LA(`A word for ${cmName(c)}`, `كلمة إلى ${cmName(c)}`))}" aria-label="${esc(LA('Note to your client', 'ملاحظة لعميلك'))}">${esc(p.note || '')}</textarea></div>
   <div class="card settog">${tgl(esc(LA('Save it for other clients', 'احفظها لعملاء آخرين')), UI.cm.save, 'data-a="bxtog" data-f="save"')}</div>
   <button class="cta u-c-ok" data-a="bxsend" ${stop ? 'disabled' : ''}><span data-raw>${esc(LA(`Send to ${cmName(c)}`, `أرسل إلى ${cmName(c)}`))}</span></button>`;
 }
 function bxBuildHTML(c) {
-  const p = UI.cm.pkg, s = cpAt().step || 'train', steps = [['train', LA('Training', 'التمرين')], ['food', LA('Food', 'الأكل')], ['send', LA('Send', 'أرسل')]], nx = { train: 'food', food: 'send' }[s];
-  return bxTitle(LA(`${cmName(c)}’s plan`, `خطة ${cmName(c)}`)) + bxSeg(steps, s, 'bxstep')
-    + (s === 'train' ? bxTrainHTML(p) : s === 'food' ? bxFoodHTML(p) : bxSendHTML(p, c))
+  const p = UI.cm.pkg, s = cpAt().step || 'train', steps = [['train', LA('Training', 'التمرين')], ['food', LA('Food', 'الأكل')], ['supps', LA('Supps', 'مكمّلات')], ['recov', LA('Recovery', 'تعافٍ')], ['send', LA('Send', 'أرسل')]], nx = { train: 'food', food: 'supps', supps: 'recov', recov: 'send' }[s];
+  return bxTitle(LA(`${cmName(c)}’s plan`, `خطة ${cmName(c)}`)) + bxSeg(steps, s, 'bxstep').replace('cxseg', 'cxseg five')
+    + (s === 'train' ? bxTrainHTML(p) : s === 'food' ? bxFoodHTML(p) : s === 'supps' ? ccSuppsHTML(p, c) : s === 'recov' ? ccRecHTML(p) : bxSendHTML(p, c))
     + (nx ? `<button class="cta" data-a="bxstep" data-v="${nx}"><span data-raw>${esc(LA('Next', 'التالي'))}</span></button>` : '')
     + `<button class="cta ghost" data-a="bxover"><span data-raw>${esc(LA('Start over', 'ابدأ من جديد'))}</span></button>`;
 }
@@ -282,9 +283,10 @@ function bxCur() { const st = UI.cm, t = bxT(); if (!st.open || !t) return null;
 function bxOwn(x) { if (!x[3]) { const n = bxNums(x); delete n.auto; if (/^core/.test(x[1])) delete n.i; x[2] = 0; x[3] = n; } return x[3]; }
 function bxWrite(f, v, live) {
   const st = UI.cm, p = st.pkg, [a, b] = f.split('.'), t = bxT(), num = (lo, hi, d) => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+  if (ccWrite(f, v)) { bxKeep(); return; }
   if (f === 'note') p.note = String(v).slice(0, 600); else if (f === 'save') st.save = v;
   else if (a === 'co') p.plan.co[b] = b === 'n' ? String(v).slice(0, 40) : b === 'weeks' ? Math.round(num(1, 52, 8)) : b === 'deload' ? +v : v;
-  else if (a === 'n') { const n = p.nplan; if (b === 'mode') n.mode = v; else if (b === 'tips') n.tips = String(v).split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 6).map((x) => x.slice(0, 200)); else { const m = b[0] === 't' ? 'train' : 'rest'; n[m] = cmMac(b[1] === 'k' ? v : n[m].kcal, b[1] === 'p' ? v : n[m].p); } }
+  else if (a === 'n') { const n = p.nplan; if (b === 'mode') n.mode = v; else if (b === 'tips') n.tips = String(v).split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 6).map((x) => x.slice(0, 200)); else { const m = b[0] === 't' ? 'train' : 'rest'; const o = n[m]; if (b[1] === 'c' || b[1] === 'f') { const c = Math.round(num(0, 900, 0)), q = Math.round(num(0, 300, 0)); Object.assign(o, b[1] === 'c' ? { c } : { f: Math.max(20, q) }); o.kcal = Math.max(1000, Math.min(6000, o.p * 4 + o.c * 4 + o.f * 9)); } else n[m] = cmMac(b[1] === 'k' ? v : o.kcal, b[1] === 'p' ? v : o.p); } }
   else if (a === 't') { if (b === 'k') { t.k = v; t.mob = t.wu = 'p_' + v; } else t[b] = String(v).slice(0, b === 'n' ? 40 : 80); }
   else if (a === 'c') { const c = t.cardio = t.cardio || {}, base = String(c.m || '').replace(/^Intervals: /, '') || BX_CARDIO[0][0], fix = (m) => m.charAt(0).toUpperCase() + m.slice(1);
     if (b === 'z') { if (v === 'none') { c.none = 1; } else { delete c.none; c.z = v; if (!c.min) c.min = v === 'int' ? 16 : 20; c.m = v === 'int' ? 'Intervals: ' + base.toLowerCase() : fix(base); } } else if (b === 'm') c.m = c.z === 'int' ? 'Intervals: ' + String(v).toLowerCase() : v; else c.min = Math.round(num(5, 180, 20)); }
@@ -296,7 +298,7 @@ function bxWrite(f, v, live) {
     if (!live) { const c = cmNums(n, x[0]); if (c) x[3] = c; } }
   bxKeep();
 }
-function bxRead(f) { const p = UI.cm.pkg, [a, b] = f.split('.'), q = a === 'p' && bxCur(); if (f === 'save') return UI.cm.save; if (a === 'co') return p.plan.co[b]; if (a === 'c') return (bxT().cardio || {}).min || 0; if (!q) return null; const n = bxNums(q.l[q.i]); return b === 'w' ? (UI.cm.pc || n.pc ? n.pc : n.w ? toDisp(n.w) : null) : n[b]; }
+function bxRead(f) { const y = ccRead(f); if (y !== undefined) return y; const p = UI.cm.pkg, [a, b] = f.split('.'), q = a === 'p' && bxCur(); if (f === 'save') return UI.cm.save; if (a === 'co') return p.plan.co[b]; if (a === 'c') return (bxT().cardio || {}).min || 0; if (!q) return null; const n = bxNums(q.l[q.i]); return b === 'w' ? (UI.cm.pc || n.pc ? n.pc : n.w ? toDisp(n.w) : null) : n[b]; }
 function bxMoveEx(dir) {
   const q = bxCur(); if (!q) return; const x = q.l[q.i];
   if (q.part === 'c') { const j = q.i + dir; if (j < 0 || j >= q.l.length) return; q.l.splice(q.i, 1); q.l.splice(j, 0, x); UI.cm.open = 'c|0|' + j; return; }
@@ -312,7 +314,7 @@ function bxDaySheet(i) {
   openSheet(`<h4 class="disp" data-raw>${esc(LA(DN[i], AR_DAY[i]))}</h4>${p.keys.filter((k) => p.plan.tpls[k]).map((k) => row(k, trText(p.plan.tpls[k].n), KCOLOR(p.plan.tpls[k].k), trText(p.plan.tpls[k].f))).join('')}${row('rest', LA('Rest', 'راحة'), 'var(--rest)')}${row('long', LA('Long cardio', 'كارديو طويل'), COLORS.long)}
   <button class="cta" data-a="bxput" data-k="${i}" data-v="+">${IC.plus}<span data-raw>${esc(LA('New session', 'جلسة جديدة'))}</span></button>`);
 }
-function bxSaveTpl(p) { const t = { id: 't' + Date.now(), at: Date.now(), n: cxPlanName(p), pkg: clone({ tpls: p.plan.tpls, map: p.plan.map, co: p.plan.co, habits: p.habits || [], tips: (p.nplan && p.nplan.tips) || [] }) }; S.coachTpls = [t, ...bxSaved().filter((x) => x.n !== t.n)].slice(0, 20); }
+function bxSaveTpl(p) { const t = { id: 't' + Date.now(), at: Date.now(), n: cxPlanName(p), pkg: clone({ tpls: p.plan.tpls, map: p.plan.map, co: p.plan.co, habits: p.habits || [], tips: (p.nplan && p.nplan.tips) || [], menu: p.nplan && p.nplan.mode === 'meals' ? p.nplan.menu : [], supps: p.supps || [], recov: p.recov || [] }) }; S.coachTpls = [t, ...bxSaved().filter((x) => x.n !== t.n)].slice(0, 20); }
 function bxSavedSheet() {
   openSheet(`<h4 class="disp" data-raw>${esc(LA('Saved plans', 'الخطط المحفوظة'))}</h4>${bxSaved().map((x) => `<div class="cxline" data-raw><button class="cxrow" style="--c:var(--mob)" data-a="bxbegin" data-v="saved" data-k="${x.id}" ${UI.cm ? '' : 'disabled'}><i aria-hidden="true"></i><span><b>${esc(x.n)}</b><small class="num">${esc(LA(`${x.pkg.co.weeks} weeks · ${Object.keys(x.pkg.tpls).length} sessions`, `${x.pkg.co.weeks} أسابيع · ${Object.keys(x.pkg.tpls).length} جلسات`))}</small></span></button><button class="mini" data-a="bxtdel" data-v="${x.id}" aria-label="${esc(LA('Delete', 'احذف'))}">✕</button></div>`).join('')}
   <button class="cta ghost" data-a="close" data-raw>${esc(LA('Close', 'إغلاق'))}</button>`);
@@ -333,6 +335,7 @@ document.addEventListener('click', (ev) => {
   const st = UI.cm; if (!st) return;
   if (a === 'bxbegin') { bxBegin(v, k); return; } if (a === 'bxedit') { bxOpen(st.cid, 'last'); return; } if (a === 'bxsaved') { bxSavedSheet(); return; }
   const p = st.pkg; if (!p) return;
+  if (a === 'bxstep') st.open = null;
   if (a === 'bxstep') cpGo({ v: 'build', id: st.cid, step: v }, 1);
   else if (a === 'bxover') { if (!confirm(LA('Start this plan again? What you changed here is lost.', 'البدء من جديد؟ ستفقد ما غيّرته هنا.'))) return; const id = st.cid; bxDrop(id); bxOpen(id, 'new'); }
   else if (a === 'bxset') { bxWrite(f, v); bxDone(); }
@@ -349,7 +352,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'bxsess') { st.open = null; cpGo({ v: 'sess', id: st.cid, k: v }); }
   else if (a === 'bxcopy') { const key = bxAddSession(p, bxT()); bxKeep(); st.open = null; cpSwap({ v: 'sess', id: st.cid, k: key }); toast(LA('Copied. Pick its day under Week', 'نُسخت. اختر يومها من الأسبوع')); }
   else if (a === 'bxsdel') { if (!confirm(LA('Delete this session?', 'حذف هذه الجلسة؟'))) return; const key = cpAt().k; delete p.plan.tpls[key]; p.keys = p.keys.filter((x) => x !== key); for (let i = 0; i < 7; i++) if (p.plan.map[i] === key) p.plan.map[i] = 'rest'; bxKeep(); cpBack(); }
-  else if (a === 'bxopen') { st.open = st.open === k ? null : k; st.pc = 0; bxDone(); }
+  else if (a === 'bxopen') { st.open = st.open === k ? null : k; st.pc = 0; st.opt = 0; bxDone(); }
   else if (a === 'bxmove') { st.open = k; bxMoveEx(+v); bxDone(); }
   else if (a === 'bxdel') { st.open = k; const q = bxCur(); if (!q) return; q.l.splice(q.i, 1); if (q.part === 's' && !q.l.length) q.t.blocks.splice(q.bi, 1); st.open = null; bxDone(); }
   else if (a === 'bxlink') { st.open = k; const q = bxCur(); if (!q) return; const B = q.t.blocks;

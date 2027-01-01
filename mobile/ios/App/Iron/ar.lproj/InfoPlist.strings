@@ -1,1 +1,5 @@
 "NSCameraUsageDescription" = "يستخدم IRON الكاميرا عند تصوير وجبة أو ورقة InBody، أو عند مسح باركود أحد الأطعمة.";
+"NSPhotoLibraryAddUsageDescription" = "يضيف IRON صورة إلى تطبيق الصور عندما تحفظ ملخص تمرين أو ملخص الشهر، ولا يمكنه رؤية صورك الأخرى.";
+"NSAlarmKitUsageDescription" = "يرنّ IRON عند انتهاء راحتك، حتى في وضع الصامت والتركيز.";
+"NSHealthShareUsageDescription" = "يقرأ IRON نومك وتقلب نبض القلب ونبض القلب ليحسب تعافيك ويضبط تمرين كل يوم عليه.";
+"NSHealthUpdateUsageDescription" = "لا يضيف IRON شيئًا إلى تطبيق صحتي ولا يغيّر فيه شيئًا.";

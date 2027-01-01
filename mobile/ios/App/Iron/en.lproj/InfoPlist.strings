@@ -1,1 +1,5 @@
 "NSCameraUsageDescription" = "IRON uses the camera when you take a photo of a meal or an InBody sheet, or scan a food barcode.";
+"NSPhotoLibraryAddUsageDescription" = "IRON adds a picture to Photos when you save a workout or a monthly recap. It can’t see your other photos.";
+"NSAlarmKitUsageDescription" = "IRON rings when your rest is over, also in Silent mode and Focus.";
+"NSHealthShareUsageDescription" = "IRON reads your sleep, HRV and heart rate to work out your recovery and fit each day’s workout to it.";
+"NSHealthUpdateUsageDescription" = "IRON doesn’t add or change anything in Health.";
