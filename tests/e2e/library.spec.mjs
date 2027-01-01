@@ -118,6 +118,7 @@ test('a coach sees the demo and the how-to of a move, in the list and in the ses
   await page.fill('.bxex.open [data-f="p.n"]', 'Pause on the chest'); await page.locator('.bxex.open [data-f="p.n"]').blur();
   const top = await ex.evaluate((e) => e.getBoundingClientRect().top), before = plays; await ex.locator('.lkthumb').click();
   await expect(ex.locator('iframe')).toHaveAttribute('src', new RegExp(await page.evaluate(() => YT.bbBench))); expect(Math.abs(await ex.evaluate((e) => e.getBoundingClientRect().top) - top)).toBeLessThan(2); await expect.poll(() => plays).toBe(before + 1);
+  await page.waitForTimeout(600); await expect(ex.locator('iframe')).toBeVisible(); // the refresh after typing doesn't take the video away
   // changing a number keeps the space and the note, and no video starts over by itself
   const h = await ex.locator('.lkopen').evaluate((e) => e.offsetHeight); await ex.locator('button[data-a="bxadj"][data-f="p.s"]').last().click(); await expect(ex.locator('.lkstill')).toBeVisible(); expect(Math.abs(await ex.locator('.lkopen').evaluate((e) => e.offsetHeight) - h)).toBeLessThan(2); expect(plays).toBe(before + 1);
   await expect(ex.locator('[data-f="p.n"]')).toHaveValue('Pause on the chest'); await ex.locator('.lkstill').click(); await expect(ex.locator('iframe')).toBeVisible(); await ex.locator('[data-a="lkshut"]').click(); await expect(ex.locator('.lkstrip')).toBeVisible();

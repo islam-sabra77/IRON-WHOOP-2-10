@@ -380,6 +380,6 @@ document.addEventListener('input', (ev) => {
 let BX_T = null, BX_DOWN = false;
 document.addEventListener('pointerdown', () => { BX_DOWN = true; }, true);
 ['pointerup', 'pointercancel'].forEach((e) => document.addEventListener(e, () => { BX_DOWN = false; }, true));
-function bxSoon() { clearTimeout(BX_T); BX_T = setTimeout(() => { if (BX_DOWN) { bxSoon(); return; } if (UI.tab === 'coaching' && UI.cm && UI.cm.pkg && !cpTyping()) bxDone(); }, 350); }
+function bxSoon() { clearTimeout(BX_T); BX_T = setTimeout(() => { BX_T = null; if (BX_DOWN) { bxSoon(); return; } if (UI.tab === 'coaching' && UI.cm && UI.cm.pkg && !cpTyping()) bxDone(); }, 350); }
 document.addEventListener('change', (ev) => { const el = ev.target; if (!el.dataset || el.dataset.in !== 'bx' || !UI.cm || !UI.cm.pkg) return; bxWrite(el.dataset.f, el.value); if (el.dataset.f !== 'note' && el.dataset.f !== 'n.tips') bxSoon(); });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'bxhab') { ev.preventDefault(); const b = document.querySelector('[data-a="bxhabadd"]'); if (b) b.click(); } });
