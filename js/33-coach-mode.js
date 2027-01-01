@@ -201,7 +201,7 @@ function cmCard(){let h='';const L=S.coachLink;
   return h}
 function cmSub(){const L=S.coachLink,n=cmClients().length;return L&&!L.ended?(L.pending?LA('New plan from your coach','خطة جديدة من مدربك'):LA('Connected to your coach','متصل بمدربك')):n?LA(`${n} clients`,`${n} عملاء`):LA('Work with a coach, or coach clients','اعمل مع مدرب، أو درّب عملاء')}
 
-function cmTick(){if(document.visibilityState!=='visible'){cvFlush();return}cvFlush();cvResume();
+function cmTick(){if(typeof cvFlush!=='function')return;/* hidden while IRON is still loading */if(document.visibilityState!=='visible'){cvFlush();return}cvFlush();cvResume();
   if(S.coachLink&&!S.coachLink.ended){cmPull();cmPush(false).then(()=>chPush(false)).catch(()=>{})}
   if(cmClients().length)cmRefresh(false).catch(()=>{})}
 setTimeout(()=>{cmShow();cmTick()},900);
