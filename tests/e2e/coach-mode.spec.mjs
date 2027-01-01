@@ -40,7 +40,7 @@ test('a coach invites a client, sees their progress, sends a plan, and the clien
   await coach.locator('.bxexh').first().click();
   const before = await coach.evaluate(() => UI.cm.pkg.plan.tpls[cpAt().k].blocks[0].i[0][0]);
   await coach.locator('.bxex.open [data-a="bxpick"]').click();
-  await coach.locator('#panel .bxp').nth(1).click();
+  await coach.locator('#panel .lkadd').nth(1).click();
   const swapped = await coach.evaluate(() => UI.cm.pkg.plan.tpls[cpAt().k].blocks[0].i[0][0]);
   expect(swapped).not.toBe(before);
   await coach.click('.backlink[data-a="cpback"]');

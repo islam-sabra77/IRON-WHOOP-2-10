@@ -32,7 +32,7 @@ test('a plan from scratch: sessions, numbers, a superset, and the client trains 
   await coach.fill('input[data-f=\"t.n\"]', 'Push day');
   await coach.click('[data-a="bxpick"][data-p="s"]');
   await coach.fill('#panel [data-in="bxq"]', 'barbell bench press'); await coach.locator('#panel [data-a="bxadd"][data-v="bbBench"]').click();
-  await coach.fill('#panel [data-in="bxq"]', 'dumbbell row'); await coach.locator('#panel .bxp').first().click();
+  await coach.fill('#panel [data-in="bxq"]', 'dumbbell row'); await coach.locator('#panel .lkadd').first().click();
   await expect(coach.locator('.bxok')).toContainText('Add 2');
   await coach.click('.bxok');
   await coach.locator('.bxexh').first().click();
