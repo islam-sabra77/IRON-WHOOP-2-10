@@ -26,7 +26,7 @@ test('a coach finds every move: by words, by equipment, and the ones that do not
   // no words, each part of the body and each kind of equipment: every move can be reached and tapped
   const r = await page.evaluate(() => {
     const rows = () => [...document.querySelectorAll('#bxlist .bxp')].map((x) => x.dataset.v), out = {}; UI.bxp.q = ''; UI.bxp.lim = 1e5; document.getElementById('bxlist').innerHTML = bxPickRows(); out.all = rows().length;
-    const reach = (key, list) => { const s = new Set(); list.forEach((v) => { Object.assign(UI.bxp, { g: 'all', eq: '', [key]: v, lim: 1e5 }); document.getElementById('bxlist').innerHTML = bxPickRows(); rows().forEach((id) => s.add(id)); }); return s.size; };
+    const reach = (key, list) => { const s = new Set(); list.forEach((v) => { Object.assign(UI.bxp, { g: 'all', eq: '', [key]: v, lim: 1e5 }); document.getElementById('bxlist').innerHTML = bxPickRows(); rows().forEach((id) => s.add(E[id].n + MV_KIT[id])); }); return s.size; };
     out.parts = reach('g', LIB_PARTS.map((x) => x[0]).slice(1)); out.kits = reach('eq', LIB_EQG.map((x) => x[0]).slice(1)); out.want = EXDB_COUNT; Object.assign(UI.bxp, { g: 'all', eq: '', lim: 0 }); bxPickSheet(); return out;
   });
   expect(r.want).toBeGreaterThan(1200); expect(r).toEqual({ all: r.want, parts: r.want, kits: r.want, want: r.want });
