@@ -74,7 +74,7 @@
     const out = [], u = data.usage, a = data.accts, add = (b, t, act) => out.push({ b, t, act });
     if (u && u.whoop) {
       const w = u.whoop, c = w.connected, left = w.limit - c.members;
-      if (c.unknown) add('WHOOP', 'at least ' + many(c.members, 'member') + '. ' + many(c.unknown, 'login') + (c.unknown === 1 ? ' has' : ' have') + ' no known owner yet' + (c.unknownWeek ? ', and ' + num(c.unknownWeek) + (c.unknownWeek === 1 ? ' was' : ' were') + ' used this week' : '') + ', so there can be more. A login gets its owner when its member next opens IRON.', true);
+      if (c.unknown) add('WHOOP', 'at least ' + many(c.members, 'member') + '. ' + many(c.unknown, 'login') + (c.unknown === 1 ? ' has' : ' have') + ' no known owner yet' + (c.unknownWeek ? ', and ' + num(c.unknownWeek) + (c.unknownWeek === 1 ? ' was' : ' were') + ' used this week' : '') + ', so there can be more. IRON asks WHOOP about them one at a time.', true);
       if (left <= Math.max(2, w.limit * 0.2)) add('WHOOP places', left > 0 ? (c.unknown ? 'at most ' : 'only ') + many(left, 'place') + ' left of ' + num(w.limit) + '.' : 'all ' + num(w.limit) + ' are taken, so nobody new can connect.', true);
       if (c.idle) add('WHOOP', many(c.idle, 'connected member hasn\u2019t', 'connected members haven\u2019t') + ' used it in IRON for 30 days.', true);
     }
@@ -275,7 +275,7 @@
     const u = data.usage, start = new Date(Date.UTC(2026, 0, 1)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     $('defs').innerHTML = [
       ['WHOOP member', 'A person with a working WHOOP connection, counted once however many phones or browsers they use. WHOOP\u2019s own count can differ for a while: a member who takes IRON\u2019s access away inside WHOOP stays here until IRON next tries to sync for them.'],
-      ['Logins with no known owner', 'Left behind by a reconnect, or by a member who hasn\u2019t opened IRON since it started noting owners. They aren\u2019t in the member count, so a + stands beside it while there are any. Each finds its owner the next time it\u2019s used.'],
+      ['Logins with no known owner', 'Left behind by a reconnect, or by a member who hasn\u2019t opened IRON lately. They aren\u2019t in the member count, so a + stands beside it while there are any. IRON asks WHOOP whose they are, one at a time, once a login hasn\u2019t been used for a day. One that WHOOP has ended moves to \u201cLogins that ended\u201d.'],
       ['Phone', 'One browser, Home Screen app or iPhone app where IRON is in use. Someone who only opens the first page isn\u2019t counted. Earlier versions counted every visit, robots and test browsers too, so ' + (u && u.clean ? 'up to ' + day(u.clean + 'T12:00:00Z') : 'for now') + ' a phone counts only if it came back on another day. A person using two of them counts as two phones, and clearing a browser makes it look new. IRON can\u2019t tell people or website and app apart here.'],
       ['Account', 'An IRON sign-up. Sign-ups that never confirmed their email drop out after a day. Last sign-in isn\u2019t last use: people stay signed in for weeks.'],
       ['AI uses', 'Answers people got. An AI plan counts as 2, a first plan is free, and translations don\u2019t count. The budget counts every try, so it can be higher. Costs are estimates.'],

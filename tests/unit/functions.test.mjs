@@ -951,6 +951,109 @@ test('disconnecting WHOOP withdraws access with a fresh token, retries when WHOO
   if (was.s == null) delete process.env.WHOOP_CLIENT_SECRET; else process.env.WHOOP_CLIENT_SECRET = was.s; if (was.n == null) delete process.env.IRON_NO_LIMITS; else process.env.IRON_NO_LIMITS = was.n;
 });
 
+test('finding the owner of an unknown WHOOP login: one at a time, never at the cost of a connection', async () => {
+  const check = await load('whoop-owner-check.mjs'), data = await load('whoop-data.mjs'), logout = await load('whoop-logout.mjs'), callback = await load('whoop-callback.mjs');
+  const { hashKey } = await import(pathToFileURL(path.join(root, 'netlify/lib/whoop-token.mjs')).href), { census, lastUse } = await import(pathToFileURL(path.join(root, 'netlify/lib/whoop-members.mjs')).href), { findOwner } = await import(pathToFileURL(path.join(root, 'netlify/lib/whoop-owners.mjs')).href);
+  const realFetch = globalThis.fetch, was = { s: process.env.WHOOP_CLIENT_SECRET, n: process.env.IRON_NO_LIMITS }; process.env.WHOOP_CLIENT_SECRET = 's'; process.env.IRON_NO_LIMITS = '1';
+  const k = (c) => c.repeat(40), id = async (c) => 'tok:' + (await hashKey(k(c))), short = async (c) => (await hashKey(k(c))).slice(0, 16), H = 36e5, D = 24 * H, now = Date.now();
+  // WHOOP at its strictest: every refresh retires the token it used, and using a retired one ends the connection
+  let whoop, us, log, valid, people, mode, during, n;
+  const reset = () => { for (const s of ['whoop', 'usage']) stores.delete(s); whoop = globalThis.__ironStore('whoop'); us = globalThis.__ironStore('usage'); log = []; valid = new Map(); people = {}; mode = {}; during = null; n = 0; };
+  globalThis.fetch = async (url, init = {}) => {
+    const u = String(url), who = (init.headers && init.headers.Authorization || '').slice(7).split('.')[0];
+    if (u.includes('/oauth2/token')) {
+      const code = init.body.get('code'), rt = init.body.get('refresh_token'), c = code || valid.get(rt); log.push('refresh ' + (rt || code));
+      if (mode.token) return mode.token();
+      if (!c) { for (const [t, p] of valid) if (p === String(rt).split('.')[0]) valid.delete(t); return new Response('{"error":"invalid_grant"}', { status: 400 }); }
+      valid.delete(rt); const next = c + '.rt' + ++n; valid.set(next, c);
+      if (during) { const f = during; during = null; await f(); }
+      return Response.json({ access_token: c + '.at' + n, refresh_token: next, expires_in: 3600 });
+    }
+    log.push('ask ' + who);
+    if (mode.api) return mode.api();
+    if (u.endsWith('/v2/user/access')) return new Response(null, { status: 204 });
+    if (u.endsWith('/profile/basic')) return people[who] ? Response.json({ user_id: people[who], email: 'x@y.z' }) : new Response('no', { status: 403 });
+    return Response.json({ records: people[who] ? [{ id: 1, user_id: people[who], score_state: 'PENDING_SCORE' }] : [] });
+  };
+  const put = async (c, person, usedAgo = 9 * D) => { people[c] = person; valid.set(c + '.rt0', c); await whoop.setJSON(await id(c), { rt: c + '.rt0', at: c + '.at0', exp: now - usedAgo + 3480e3 }); };
+  const saved = async (c) => whoop.get(await id(c), { type: 'json' }), works = async (c) => valid.has((await saved(c)).rt);
+  const run = (at = now) => findOwner(whoop, us, at), sync = async (c) => data(new Request('http://x/api/whoop-data?days=3&body=0', { headers: { 'x-iron-key': k(c) } }));
+  const count = async (at = now) => { const c = await census(whoop, us, at); return [c.members, c.logins, c.ended, c.unknown]; };
+  const refreshes = () => log.filter((x) => x.startsWith('refresh')).length;
+
+  // two logins of one person, one of another and one that WHOOP has ended: one exact number
+  reset(); await put('a', 1, 9 * D); await put('b', 1, 8 * D); await put('c', 2, 7.5 * D); await put('d', 3, 9 * D); valid.delete('d.rt0');
+  const deadBefore = await whoop.get(await id('d')), usedBefore = lastUse(await saved('a'));
+  assert.deepEqual(await count(), [0, 0, 0, 4]);
+  const did = []; for (let i = 0; i < 4; i++) { const before = refreshes(); did.push(await run()); assert.equal(refreshes() - before, 1, 'one login a run'); }
+  assert.deepEqual(did.sort(), ['ended', 'found', 'found', 'found']);
+  assert.deepEqual(await count(), [2, 3, 1, 0]); assert.equal((await us.list({ prefix: 'w:' })).blobs.length, 2, 'both are among the members seen so far');
+  for (const c of 'abc') assert.ok(await works(c), c + ' stays connected');
+  assert.equal(await whoop.get(await id('d')), deadBefore, 'a login WHOOP ended is left as it was');
+  assert.equal(lastUse(await saved('a')), usedBefore, 'asking isn\u2019t using'); assert.equal((await census(whoop, us, now)).week, 0);
+  log.length = 0; assert.equal(await run(), 'none'); assert.equal(await run(now + 40 * D), 'none'); assert.equal(log.length, 0, 'nothing is asked twice');
+  assert.equal((await sync('a')).status, 200); assert.ok(await works('a')); assert.equal((await census(whoop, us)).week, 1, 'and their next sync works as always');
+  await us.setJSON('lu:' + (await short('a')), { u: 'e'.repeat(24) }); // a login that was ended and then used again counts again
+  await whoop.setJSON(await id('d'), { rt: 'x', at: 'd.at9', exp: now + 1e6 }); people.d = 3; assert.equal((await count())[2], 0);
+  const kept = JSON.stringify([...stores.get('usage')]); for (const s of ['x@y.z', '.rt', '.at', k('a')]) assert.ok(!kept.includes(s), 'keeps no ' + s);
+
+  // left alone: used within a day, or its owner known already; a token that still works is used as it is
+  reset(); await put('a', 1, 20 * H); assert.equal(await run(), 'none'); await put('b', 2); await us.setJSON('lu:' + (await short('b')), { u: 'f'.repeat(24) }); assert.equal(await run(), 'none');
+  await put('c', 3); await us.setJSON('dw:p', { k: await short('c'), u: 'd'.repeat(24) }); assert.equal(await run(), 'none'); assert.equal((await us.get('lu:' + (await short('c')), { type: 'json' })).u, 'd'.repeat(24), 'an older note answers it');
+  await put('e', 4, 0); assert.equal(await run(), 'found'); assert.deepEqual(log, ['ask e']);
+
+  // test copies of the site never touch a login
+  reset(); await put('a', 1);
+  for (const c of ['deploy-preview', 'branch-deploy', 'dev']) await check(null, { deploy: { context: c } });
+  assert.equal(log.length, 0); assert.ok((await saved('a')).rt === 'a.rt0');
+  assert.equal(await (await check(null, { deploy: { context: 'production' } })).text(), 'found');
+
+  // WHOOP is down, unreachable or misconfigured: nothing is lost, nobody is declared gone, and it waits
+  for (const token of [() => new Response('down', { status: 503 }), () => { throw new TypeError('network'); }, () => new Response('{"error":"invalid_client"}', { status: 401 })]) {
+    reset(); await put('a', 1); await put('b', 2); mode.token = token; const before = await whoop.get(await id('a'));
+    assert.equal(await run(), 'waiting'); assert.equal(await run(now + 6e5), 'waiting'); assert.equal(refreshes(), 1, 'one try, then a pause');
+    assert.equal(await whoop.get(await id('a')), before); assert.deepEqual(await count(), [0, 0, 0, 2]); assert.ok(!(await whoop.list({ prefix: 'ask:' })).blobs.length);
+    mode.token = null; const t = now + 2 * D; assert.equal(await run(t), 'found'); assert.equal(await run(t), 'found'); assert.deepEqual(await count(t), [2, 2, 0, 0]);
+  }
+  // 429: everything stops for as long as WHOOP says, and the try doesn't count
+  reset(); await put('a', 1); mode.token = () => new Response('{"error":"rate_limited"}', { status: 429, headers: { 'x-ratelimit-reset': '3000' } });
+  assert.equal(await run(), 'waiting'); assert.equal(await run(now + 2900e3), 'waiting'); assert.equal(refreshes(), 1); mode.token = null; assert.equal(await run(now + 3100e3), 'found');
+  // a 429 or an outage after the renewal: the renewed login is saved, and the next try needs no new one
+  for (const s of [429, 503]) { reset(); await put('a', 1); mode.api = () => new Response('no', { status: s }); assert.equal(await run(), 'waiting'); assert.ok(await works('a')); assert.equal((await saved('a')).rt, 'a.rt1'); mode.api = null; assert.equal(await run(now + 16 * 6e4), 'found'); assert.equal(refreshes(), 1); }
+  // WHOOP answers but names nobody: three renewals a day apart, then never again
+  reset(); await put('a', 0); for (let i = 0; i < 40; i++) await run(now + i * D / 4); assert.equal(refreshes(), 3); assert.ok(await works('a')); assert.deepEqual(await count(), [0, 0, 0, 1]);
+
+  // a phone opens IRON in the middle of it: it waits a moment, and nobody is disconnected
+  reset(); await put('a', 1); let seen; during = async () => { const r = await sync('a'); seen = [r.status, (await r.json()).retryAfter]; };
+  assert.equal(await run(), 'found'); assert.deepEqual(seen, [429, 15]); assert.ok(await works('a')); assert.equal((await sync('a')).status, 200); assert.ok(await works('a')); assert.equal(refreshes(), 2, 'never two at once');
+  // the other way round: a phone is renewing when the check comes by
+  reset(); await put('a', 1); during = async () => { seen = await run(); }; assert.equal((await sync('a')).status, 200); assert.equal(seen, 'skipped'); assert.equal(refreshes(), 1); assert.ok(await works('a'));
+  assert.deepEqual([...stores.get('whoop').keys()], [await id('a')], 'no flag stays up');
+  // a flag left behind by a function that was stopped runs out
+  await put('b', 2); await whoop.setJSON('ask:' + (await hashKey(k('b'))), { t: Date.now() - 2 * 60e3 }); assert.equal((await sync('b')).status, 200);
+  // a phone that read the login from a cache that was behind uses the newer one instead of a retired token
+  reset(); await put('a', 1); const store = globalThis.__ironStore, old = JSON.parse(JSON.stringify(await saved('a'))); assert.equal(await run(), 'found');
+  globalThis.__ironStore = (name) => { const s = store(name); return name !== 'whoop' ? s : { ...s, get: async (key, o) => (key.startsWith('tok:') && !(o && o.consistency === 'strong') ? old : s.get(key, o)) }; };
+  assert.equal((await sync('a')).status, 200); globalThis.__ironStore = store; assert.ok(await works('a'));
+  // storage that can't be read for certain: the check leaves every login alone
+  reset(); await put('a', 1); assert.equal(await findOwner({ ...whoop, get: async (key, o) => { if (o && o.consistency === 'strong') throw new Error('not set up'); return whoop.get(key, o); } }, us, now), 'skipped'); assert.equal(refreshes(), 0);
+  assert.equal(await findOwner({ ...whoop, setJSON: async () => { throw new Error('storage down'); } }, us, now), 'skipped'); assert.equal(refreshes(), 0);
+
+  // they disconnect, or connect again, in the middle of it
+  reset(); await put('a', 1); during = async () => { seen = await (await logout(new Request('http://x/api/whoop-logout', { method: 'POST', headers: { 'x-iron-key': k('a') } }))).json(); };
+  await run(); assert.deepEqual(seen, { ok: true, done: false }); assert.equal(await saved('a'), null, 'it stays disconnected');
+  const bye = (await whoop.list({ prefix: 'bye:' })).blobs[0].key, rec = await whoop.get(bye, { type: 'json' }); assert.equal(rec.rt, 'a.rt1', 'and the renewed login is there to tell WHOOP with');
+  await whoop.setJSON(bye, { ...rec, q: rec.q - H, t: rec.t - H }); await (await load('whoop-leave-sweep.mjs'))(); assert.equal((await whoop.list({ prefix: 'bye:' })).blobs.length, 0);
+  reset(); await put('a', 1); during = async () => { await whoop.setJSON('state:' + 'a'.repeat(32), { k: k('a'), t: Date.now() }); await callback(new Request('http://x/api/whoop-callback?state=' + 'a'.repeat(32) + '&code=a')); };
+  await run(); const fresh = await saved('a'); assert.ok(valid.has(fresh.rt)); assert.ok(fresh.exp > now, 'the new connection is the one that stays');
+  // WHOOP refuses the old login because they connected again at that moment: not a login that ended
+  reset(); await put('a', 1); mode.token = async () => { mode.token = null; await whoop.setJSON(await id('a'), { rt: 'a.rtN', at: 'a.atN', exp: now + 3480e3 }); return new Response('{"error":"invalid_grant"}', { status: 400 }); };
+  await run(); assert.equal((await count())[2], 0); assert.equal((await saved('a')).rt, 'a.rtN');
+
+  globalThis.fetch = realFetch; for (const s of ['whoop', 'usage']) stores.delete(s);
+  if (was.s == null) delete process.env.WHOOP_CLIENT_SECRET; else process.env.WHOOP_CLIENT_SECRET = was.s; if (was.n == null) delete process.env.IRON_NO_LIMITS; else process.env.IRON_NO_LIMITS = was.n;
+});
+
 test('user counter: comparisons with the days before, new against returning, and test copies of the site don\u2019t count', async () => {
   const usage = await load('usage.mjs'), was = { n: process.env.IRON_NO_LIMITS, k: process.env.ERROR_LOG_KEY };
   process.env.IRON_NO_LIMITS = '1'; process.env.ERROR_LOG_KEY = 'report-key'; stores.delete('usage'); stores.delete('whoop');
