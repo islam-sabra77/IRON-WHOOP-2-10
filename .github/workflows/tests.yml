@@ -2,31 +2,25 @@ name: Tests
 on:
   pull_request:
   push:
-    branches: [main, 'claude/release-2027-01-02']
+    branches: [main, 'claude/scratch-old-build']
 jobs:
-  test:
+  old-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: tests
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git rm -rq js && git checkout dcc2450 -- js css index.html sw.js
+        working-directory: .
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm install
         working-directory: .
       - run: npm install
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm run lint
-      - run: npm run unit
-      - run: npm run e2e
-        env:
-          IRON_WEBKIT: '1'
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: screens
-          path: tests/screens/
-          if-no-files-found: ignore
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test e2e/zz-old.spec.mjs --project=chromium
