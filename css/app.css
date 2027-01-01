@@ -662,19 +662,20 @@ html[dir="rtl"] .backlink svg{transform:scaleX(-1)}
 /* ---------- Home ---------- */
 .hg-hero{background:#191A4A;color:#EEF0FF;margin:-6px -14px 14px;padding:10px 14px 20px;border-radius:0 0 30px 30px}
 .hg-date,.hg-hi,.hg-note,.hg-coach{text-align:center}
-.hg-date{margin:0;font-size:14px;color:#A5AAD8}.hg-hi{margin:2px 0 14px;font-size:34px;line-height:1;color:#fff;text-wrap:balance}
-.hg-ready{width:100%;border:0;background:#23265C;color:#EEF0FF;border-radius:26px;padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;font:inherit;cursor:pointer;min-height:64px}
-.hg-ready:active{transform:scale(.98)}
+.hg-date{margin:0;font-size:14px;color:#A5AAD8}.hg-hi{margin:1px 0 12px;font-size:34px;line-height:1;color:#fff;text-wrap:balance}
+.hg-ready{width:100%;border:0;background:#23265C;color:#EEF0FF;border-radius:22px;padding:12px;position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font:inherit;cursor:pointer;min-height:64px}
+.hg-ready[aria-expanded]{padding-bottom:19px}.hg-ready:active{transform:scale(.98)}
 /* recovery in the middle column, a smaller ring on each side on the same center line. The side labels sit right under their ring, beside the big one; a long one takes the room it needs */
-.hg-rings{display:grid;grid-template-columns:1fr 35% 1fr;align-items:center;justify-items:center;width:100%;max-width:369px}
-.hg-gauge{grid-area:1/2;display:block;width:100%;height:auto}
-.hg-side{display:contents}.hg-mini-ring{grid-area:1/1;display:block;width:66%;height:auto}.hg-side small{grid-area:2/1;align-self:start;margin-top:calc(7px - 21%);font-size:12.5px;line-height:1.25;color:#A5AAD8}
+.hg-rings{display:grid;grid-template-columns:1fr 96px 1fr;align-items:center;justify-items:center;width:100%;max-width:340px}
+.hg-gauge{grid-area:1/2;display:block;width:96px;height:auto}
+.hg-side{display:contents}.hg-mini-ring{grid-area:1/1;display:block;width:min(88%,60px);height:auto}.hg-side small{grid-area:2/1;align-self:start;margin-top:-13px;font-size:12.5px;line-height:1.25;color:#A5AAD8}
 .hg-side.e .hg-mini-ring{grid-column:3}.hg-side.e small{grid-column:3}
-.hg-rtx{display:flex;flex-direction:column;gap:3px;min-width:0;max-width:100%}.hg-rtx b{font-size:20px;line-height:1.2;font-weight:800;color:#fff}.hg-rtx span{font-size:14.5px;line-height:1.35;color:#C9CCF2}
-.hg-rings+.hg-rtx{margin-top:4px}.hg-rtx em{font-style:normal;font-size:14px;font-weight:700;color:#A9BBFF;margin-top:3px}
+/* the day and its session share a line, and take two where they don't fit; without rings each has its own */
+.hg-rtx{display:flex;flex-flow:row wrap;justify-content:center;align-items:baseline;gap:1px 8px;min-width:0;max-width:100%}.hg-rtx b{font-size:17px;line-height:1.3;font-weight:800;color:#fff}.hg-rtx span{font-size:14px;line-height:1.35;color:#C9CCF2}
+.hg-rtx em{flex-basis:100%;font-style:normal;font-size:14px;font-weight:700;color:#A9BBFF}.hg-rtx:first-child{flex-direction:column;align-items:center}.hg-rtx:first-child em{flex-basis:auto}
 .hg-arc{animation:hgarc 1.1s cubic-bezier(.3,0,.2,1) .2s both}@keyframes hgarc{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}
-.hg-more{animation:infade .25s ease both}
-.hg-why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px;background:#23265C;border-radius:20px;padding:13px 0;text-align:center}
+.hg-more{animation:infade .25s ease both}.hg-more .hg-link{margin-bottom:-6px}
+.hg-why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px;background:#23265C;border-radius:18px;padding:9px 0;text-align:center}
 .hg-why div{padding:0 4px}.hg-why div+div{border-inline-start:1px solid #41447E}.hg-why b{display:block;font-size:18px;line-height:1.3;color:#fff}.hg-why div>span{font-size:12.5px;color:#A5AAD8}.hg-why bdi{color:#EEF0FF}
 .hg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .hg-note{margin:12px 8px 0;font-size:13.5px;color:#C9CCF2;text-wrap:balance}
@@ -1331,7 +1332,7 @@ textarea{border-radius:14px;padding:12px;font:inherit;font-size:16px}
 /* Home */
 .hg-hero{margin:0 -16px 12px;padding:4px 16px 16px;border-radius:0 0 24px 24px}
 .hg-hi{font-size:32px}
-.hg-ready .chev{background:none;color:#A5AAD8;flex:none;width:24px;height:16px;margin:-7px 0 -5px}
+.hg-ready .chev{background:none;color:#A5AAD8;position:absolute;bottom:3px;left:50%;width:24px;height:14px;margin-left:-12px}
 .hg-ready .chev.up{transform:rotate(180deg)}
 .hg-days{gap:4px;margin:0 0 12px}
 .hg-day{min-height:56px;border-radius:14px;gap:2px}.hg-day small{font-size:12px}.hg-day b{font-size:16px}
