@@ -6,8 +6,29 @@
 /* what today's session should be, and the name of a recovery score's color */
 const H_LVL={g:['Full session','Full session today'],y:['Lighter','Lighter session today'],r:['Recovery','Recovery only today']};
 const H_REC={g:'Green recovery',y:'Yellow recovery',r:'Red recovery'};
-function hGauge(rec,col,anim){const L=204.2,off=rec==null?L:L*(1-Math.max(0,Math.min(100,rec))/100);
-  return`<svg class="hg-gauge" width="128" height="74" viewBox="0 0 150 86" role="img" aria-label="Recovery ${rec==null?'unknown':Math.round(rec)+' percent'}"><path d="M10 78 A65 65 0 0 1 140 78" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="14" stroke-linecap="round"/><path class="${anim?'hg-arc':''}" d="M10 78 A65 65 0 0 1 140 78" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${off.toFixed(1)}" style="--off:${off.toFixed(1)}"/><text x="75" y="72" text-anchor="middle" font-size="31" font-weight="800" fill="#fff">${rec==null?'–':Math.round(rec)+'%'}</text></svg>`}
+/* a ring that fills clockwise from the top. With round ends, what you see starts at 12 o'clock and ends exactly at the share; past 100% it stays full */
+function hRing(o){const r=(o.size-o.w)/2,c=o.size/2,C=2*Math.PI*r,p=Math.max(0,Math.min(1,o.p||0)),len=p>=1?C:Math.max(.1,p*C-o.w),turn=p>=1?0:o.w/2/C*360;
+  return`<svg class="${o.cls}" viewBox="0 0 ${o.size} ${o.size}" role="img" aria-label="${o.say}" direction="ltr"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#3E4177" stroke-width="${o.w}"/>${p>0?`<circle class="${o.anim?'hg-arc':''}" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${o.col}" stroke-width="${o.w}" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)} ${(C+1).toFixed(1)}" style="--len:${len.toFixed(1)}" transform="rotate(${(turn-90).toFixed(2)} ${c} ${c})"/>`:''}${o.mid||`<text x="${c}" y="${c}" dy=".36em" text-anchor="middle" font-size="${o.fs}" font-weight="800" fill="#fff">${o.txt}</text>`}</svg>`}
+const hGauge=(rec,col,anim)=>hRing({cls:'hg-gauge',size:129,w:13,p:rec==null?0:rec/100,col,anim,fs:34,txt:rec==null?'–':Math.round(rec)+'%',say:rec==null?LA('Recovery unknown','التعافي غير معروف'):LA(`Recovery ${Math.round(rec)} percent`,`التعافي ${Math.round(rec)} بالمئة`)});
+/* the answers of the morning check-in a day's score came from, if it came from one */
+const hCheck=(x,d)=>{const q=x.src==='checkin'&&(S.rcheck||{})[d];return q&&q.sq?q:null};
+/* the two rings beside recovery: sleep and HRV. Each source is named for what it measures: WHOOP gives the share of your sleep need,
+   Oura its sleep score, and Apple Health only hours, held against the 7 its score counts from (js/49). A check-in has its own two answers */
+function hSides(x,wd,d){const q=hCheck(x,d),pc=v=>Math.round(v)+'%',none=LA('no data','لا بيانات');
+  if(q){const of=(v,lab)=>({p:v/5,txt:v+'/5',lab,say:LA(`${lab} ${v} out of 5`,`${lab} ${v} من 5`)});return[of(q.sq,LA('Rested','الراحة')),of(q.energy,LA('Energy','الطاقة'))]}
+  const sl=x.sleep||{},per=x.src!=='apple'&&sl.perf!=null,sv=per?sl.perf:x.src==='apple'&&sl.dur?sl.dur/7*100:null,sLab=x.src==='apple'?LA('of 7h sleep','من 7 ساعات نوم'):x.src==='oura'?LA('Sleep score','درجة النوم'):LA('Sleep need','من حاجة النوم');
+  const hv=wd&&wd.hrvD!=null?100+Math.round(wd.hrvD*100):null,hLab=hv==null&&x.hrv!=null?LA('HRV avg pending','متوسط HRV قيد الحساب'):LA('HRV vs avg','HRV من المتوسط');
+  if(sv==null&&!sl.dur&&x.hrv==null)return null; /* nothing but the score: one ring, in the middle */
+  return[{p:sv/100,txt:sv==null?'–':pc(sv),lab:sLab,say:`${sLab}${LA(', ','، ')}${sv==null?none:pc(sv)}`},{p:hv/100,txt:hv==null?'–':hv+'%',lab:hLab,say:hv==null&&x.hrv!=null?hLab:`${hLab}${LA(', ','، ')}${hv==null?none:hv+'%'}`}]}
+/* the three numbers under the card, or nothing when the day has none of them */
+function hStats(x,wd,d){const q=hCheck(x,d),sl=x.sleep||{},asleep=hkLive()&&!!HK_D[d],r=wd&&wd.rhrD!=null?Math.round(wd.rhrD):null;
+  const sleep=[sl.dur?hm(sl.dur):'–',LA('Sleep','النوم')],hr=[x.rhr!=null?Math.round(x.rhr)+' bpm':'–',(asleep?LA('HR asleep','نبض النوم'):LA('Resting HR','نبض الراحة'))+(r!=null?` <bdi dir="ltr">${r>0?'+':r?'':'±'}${r}</bdi><i class="hg-sr"> ${LA('vs avg','عن المتوسط')}</i>`:'')];
+  const say=(f,v)=>LA([['None','Slight','Some','Sore','Very'],['Calm','Low','Some','High','Max']][f][v-1],[['لا شيء','خفيف','بعض الألم','مؤلم','شديد'],['هادئ','منخفض','بعض التوتر','مرتفع','الأقصى']][f][v-1])||'–';
+  const a=q?[sleep,[say(0,q.sore),LA('Soreness','ألم العضلات')],x.rhr!=null?hr:[say(1,q.stress),LA('Stress','التوتر')]]:[sleep,[x.hrv!=null?Math.round(x.hrv)+' ms':'–','HRV'],hr];
+  return a.every(v=>v[0]==='–')?'':`<div class="hg-why">${a.map(v=>`<div><b>${v[0]}</b><span>${v[1]}</span></div>`).join('')}</div>`}
+/* the card itself: rings, the day's name, the session, and where a tap leads */
+const hCard=o=>`<button class="hg-ready" ${o.act}>${o.ring?`<span class="hg-rings">${o.ring}${(o.sides||[]).map((v,i)=>`<span class="hg-side ${i?'e':'s'}">${hRing({cls:'hg-mini-ring',size:78,w:8,p:v.p,col:i?'#35C9C0':'#7C8CFF',anim:o.anim,fs:18,txt:v.txt,say:v.say})}<small aria-hidden="true">${v.lab}</small></span>`).join('')}</span>`:''}<span class="hg-rtx"><b>${o.t}</b>${(o.sub||[]).filter(Boolean).map(v=>`<span>${v}</span>`).join('')}${o.go?`<em>${o.go} ›</em>`:''}</span>${o.open==null?'':`<span class="chev ${o.open?'up':''}" aria-hidden="true">${CHEV}</span>`}</button>`;
+const H_MOON='<path d="M77 72.5A20 20 0 1 1 56.5 45.5 16.5 16.5 0 0 0 77 72.5Z" fill="none" stroke="#C9CCF2" stroke-width="5" stroke-linejoin="round"/>';
 function hMoves(d){const out=[];blocksFor(d).forEach(b=>b.items.forEach(it=>{if(E[it.ex])out.push(E[it.ex].n)}));coreFor(d).forEach(it=>{if(E[it.ex])out.push(E[it.ex].n)});return out}
 function hSpark(pts,col){if(pts.length<2)return'';const mn=Math.min(...pts),mx=Math.max(...pts),rg=(mx-mn)||1;
   return`<svg width="150" height="60" viewBox="0 0 150 60" aria-hidden="true"><polyline points="${pts.map((v,i)=>(4+i*(142/(pts.length-1))).toFixed(1)+','+(54-(v-mn)/rg*48).toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
@@ -37,12 +58,16 @@ function renderHome(){
   let h=`<section class="hg-hero ${homeOn('recovery')?'':'slim'}" aria-label="Readiness"><p class="hg-date">${nice(t)}</p><h2 class="hg-hi disp">${hr<12?'Good morning':hr<18?'Good afternoon':'Good evening'}${name?', '+esc(name):''}</h2>`;
   if(!homeOn('recovery')){/* switched off in Settings, Home page */}
   else if(HLIVE&&x.rec!=null){
-    h+=`<button class="hg-ready" data-a="hwhy" aria-expanded="${!!UI.hwhy}">${hGauge(x.rec,recCol(x.rec),anim)}<span class="hg-rtx"><b>${H_REC[recBand(x.rec)]}</b><span>${hLevelTxt(t,lvl,wd&&wd.lvl)}</span></span><span class="chev ${UI.hwhy?'up':''}" aria-hidden="true">${CHEV}</span></button>`;
-    if(UI.hwhy){const sl=x.sleep,va=v=>`<bdi dir="ltr">${v}</bdi> ${LA('vs avg','عن المتوسط')}`,hrvT=wd&&wd.hrvD!=null?va((wd.hrvD>=0?'+':'')+Math.round(wd.hrvD*100)+'%'):LA('30-day avg pending','المتوسط قيد الحساب'),rhrT=wd&&wd.rhrD!=null?va((wd.rhrD>0?'+':'')+Math.round(wd.rhrD)):'';
-      h+=`<div class="hg-why"><div><b>${sl?hm(sl.dur):'–'}</b><span>Sleep${sl&&sl.perf!=null?', '+Math.round(sl.perf)+'% of need':''}</span></div><div><b>${x.hrv!=null?Math.round(x.hrv)+' ms':'–'}</b><span>HRV${LA(',','،')} ${hrvT}</span></div><div><b>${x.rhr!=null?Math.round(x.rhr)+' bpm':'–'}</b><span>${hkLive()?LA('HR asleep','نبض النوم'):'Resting HR'}${rhrT?LA(', ','، ')+rhrT:''}</span></div></div>
-      ${wd&&wd.why?`<p class="hg-note">${esc(wd.why.join(' · '))}${ld!==t?' · from '+short(ld):''}</p>`:''}${(()=>{const cn=hCoachNote(t);return cn&&!(L&&cn===L[1])?`<p class="hg-coach">${IC.bolt||''}<span>${esc(cn)}</span></p>`:''})()}<button class="hg-link" data-a="hgo" data-v="whoop">Open Body ›</button>`}
-  }else if(HLIVE){h+=`<button class="hg-ready" data-a="rcopen">${hGauge(null,'#8E97BF',false)}<span class="hg-rtx"><b>${L?L[1]:hl?hl[0]:'No recovery yet'}</b><span>${L?setBy:hl?hl[1]:LA('Do a quick check instead','أجرِ فحصًا سريعًا بدلًا منه')}</span></span><span class="lhgo">›</span></button>`}
-  else h+=`<div class="hg-cta2"><button class="hg-ready" data-a="rcopen"><span class="hg-rtx"><b>${L?L[1]:'How do you feel today?'}</b><span>${L?setBy:LA('20-second check-in','تسجيل صباحي في 20 ثانية')}</span></span><span class="lhgo">›</span></button><button class="hg-link" data-a="recsrc">${NATIVE?LA('Connect Apple Health, WHOOP or Oura','اربط تطبيق صحتي أو WHOOP أو Oura'):LA('Connect WHOOP or Oura','اربط WHOOP أو Oura')} ›</button></div>`;
+    /* a score from an earlier day names its day and doesn't say what today's session is: the plan doesn't follow it */
+    const old=ld!==t,now=old?readyOf(t):lvl,day=LA(`From ${short(ld)}`,`من ${nice(ld)}`);
+    h+=hCard({act:`data-a="hwhy" aria-expanded="${!!UI.hwhy}"`,ring:hGauge(x.rec,recCol(x.rec),anim),sides:hSides(x,wd,ld),anim,t:H_REC[recBand(x.rec)],sub:[now?hLevelTxt(t,now,old?null:wd&&wd.lvl):'',old?day:''],open:!!UI.hwhy});
+    if(UI.hwhy){const why=wd&&wd.why?wd.why.slice(1):[],cn=hCoachNote(t); /* the first reason is the score itself, which the ring shows */
+      h+=`<div class="hg-more">${hStats(x,wd,ld)}${why.length?`<p class="hg-note">${why.map(w=>esc(whyCap(w))).join('<br>')}</p>`:''}${cn&&!(L&&cn===L[1])?`<p class="hg-coach"><span>${esc(cn)}</span></p>`:''}<button class="hg-link" data-a="hgo" data-v="whoop">Open Body ›</button></div>`}
+  }else if(L)h+=hCard({act:'data-a="rcopen"',t:L[1],sub:[setBy],go:LA('Quick check','فحص سريع')});
+  else if(HLIVE)h+=hCard(hl?{act:'data-a="rcopen"',ring:hRing({cls:'hg-gauge',size:129,w:13,p:HK_D[t].n/HK_NEED,col:'#7C8CFF',anim,mid:H_MOON,say:hl[1]}),t:hl[0],sub:[hl[1]],go:LA('Morning check-in','الفحص الصباحي')}
+    :{act:'data-a="rcopen"',ring:hGauge(null),t:'No recovery yet',go:LA('Do a quick check instead','أجرِ فحصًا سريعًا بدلًا منه')});
+  else h+=hCard({act:'data-a="rcopen"',t:'How do you feel today?',go:LA('20-second check-in','تسجيل صباحي في 20 ثانية')});
+  if(homeOn('recovery')&&!HLIVE)h+=`<button class="hg-link" data-a="recsrc">${NATIVE?LA('Connect Apple Health, WHOOP or Oura','اربط تطبيق صحتي أو WHOOP أو Oura'):LA('Connect WHOOP or Oura','اربط WHOOP أو Oura')} ›</button>`;
   h+=`</section>`;
   if(typeof missedCard==='function')h+=missedCard();
   if(typeof cmCard==='function')h+=cmCard();
@@ -104,7 +129,7 @@ function renderHome(){
 function homeChrome(){document.body.classList.toggle('onhome',UI.tab==='home')}
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,t=todayS();
   if(a==='hday'){UI.hday=el.dataset.d;rerender()}
-  if(a==='hwhy'){UI.hwhy=!UI.hwhy;rerender()}
+  if(a==='hwhy'){const key=el.matches(':focus-visible');UI.hwhy=!UI.hwhy;rerender();const b=key&&document.querySelector('.hg-ready');if(b)b.focus({preventScroll:true})}
   if(a==='hlift'){UI.hlift=+el.dataset.v;rerender()}
   if(a==='hsupp'){const k=el.dataset.k;S.suppLog[t]=S.suppLog[t]||{};if(S.suppLog[t][k])delete S.suppLog[t][k];else S.suppLog[t][k]=1;if(!Object.keys(S.suppLog[t]).length)delete S.suppLog[t];save();rerender()}
   if(a==='hprot'){foodPush(t,'Protein (quick add)',20,90);rerender();toast('Added 20 g protein',()=>{const l=(S.food||{})[t]||[];const i=l.map(q=>q.n).lastIndexOf('Protein (quick add)');if(i>=0)l.splice(i,1)})}

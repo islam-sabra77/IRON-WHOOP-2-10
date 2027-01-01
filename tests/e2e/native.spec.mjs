@@ -264,6 +264,13 @@ test('Apple Health in Arabic', async ({ page }) => {
   await page.evaluate(() => settingsSheet('recovery')); await expect(page.locator('#set-rec')).toContainText('الليلة الماضية 6 س 30 د');
   noErrors(page);
 });
+test('Apple Health’s rings: hours against 7, never a sleep need it doesn’t measure', async ({ page }) => {
+  await phone(page); await openApp(page); await page.evaluate(() => { window.__asked = true; HK = { on: true, from: todayS() }; HK_HAS = true; UI.tab = 'home'; UI.hwhy = true; });
+  const say = () => page.locator('.hg-ready svg[role="img"]').evaluateAll((a) => a.map((e) => e.getAttribute('aria-label')));
+  await watch(page, 34, [51, 55, 6.3]); expect((await say())[1]).toBe('of 7h sleep, 90%'); expect((await say())[2]).toMatch(/^HRV vs avg, 10\d%$/); await expect(page.locator('.hg-why')).toContainText('HR asleep');
+  await expect(page.locator('.hg-ready')).not.toContainText('Sleep need'); await watch(page, 2, [50, 55, 7.5]); expect(await say()).toEqual(['3 of 7 nights']);
+  noErrors(page);
+});
 test('the website shows the session Apple Health led to on the phone, and AI doesn’t hear of it', async ({ page }) => {
   await openApp(page);
   await page.evaluate(() => { S.hlv = { [todayS()]: 'y' }; UI.tab = 'home'; save(); rerender(); }); await expect(page.locator('.hg-ready')).toContainText('From Apple Health on your iPhone');
