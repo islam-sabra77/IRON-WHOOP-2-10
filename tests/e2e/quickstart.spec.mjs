@@ -47,7 +47,7 @@ async function pickStays(page, box, el, what) {
 
 for (const lang of ['en', 'ar']) test(`setup (${lang}): picking an answer never moves the page, and every step opens at the top`, async ({ page }) => {
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
-  await page.setViewportSize({ width: 390, height: 520 }); // short, so that every long step scrolls
+  await page.setViewportSize({ width: 390, height: 420 }); // short, so that every step scrolls
   await localPhone(page);
   await page.goto('/');
   await page.click('[data-a="obstart"]');
@@ -74,7 +74,7 @@ for (const lang of ['en', 'ar']) test(`setup (${lang}): picking an answer never 
     await page.click('#onb [data-a="obnext"]'); expect(await step()).not.toBe(st);
   }
   expect(await step()).toBe('review');
-  for (const st of ['goal', 'health', 'equip', 'inj', 'test2', 'life', 'food', 'suppq']) expect(moved, 'scrolled on ' + st).toContain(st);
+  for (const st of ['goal', 'background', 'equip', 'inj', 'test2', 'life', 'food', 'suppq']) expect(moved, 'scrolled on ' + st).toContain(st);
   expect(errors).toEqual([]);
 });
 
