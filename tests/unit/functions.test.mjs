@@ -952,7 +952,7 @@ test('disconnecting WHOOP withdraws access with a fresh token, retries when WHOO
 });
 
 test('finding the owner of an unknown WHOOP login: one at a time, never at the cost of a connection', async () => {
-  const check = await load('whoop-owner-check.mjs'), data = await load('whoop-data.mjs'), logout = await load('whoop-logout.mjs'), callback = await load('whoop-callback.mjs');
+  const check = await load('whoop-leave-sweep.mjs'), data = await load('whoop-data.mjs'), logout = await load('whoop-logout.mjs'), callback = await load('whoop-callback.mjs');
   const { hashKey } = await import(pathToFileURL(path.join(root, 'netlify/lib/whoop-token.mjs')).href), { census, lastUse } = await import(pathToFileURL(path.join(root, 'netlify/lib/whoop-members.mjs')).href), { findOwner } = await import(pathToFileURL(path.join(root, 'netlify/lib/whoop-owners.mjs')).href);
   const realFetch = globalThis.fetch, was = { s: process.env.WHOOP_CLIENT_SECRET, n: process.env.IRON_NO_LIMITS }; process.env.WHOOP_CLIENT_SECRET = 's'; process.env.IRON_NO_LIMITS = '1';
   const k = (c) => c.repeat(40), id = async (c) => 'tok:' + (await hashKey(k(c))), short = async (c) => (await hashKey(k(c))).slice(0, 16), H = 36e5, D = 24 * H, now = Date.now();
@@ -1006,7 +1006,7 @@ test('finding the owner of an unknown WHOOP login: one at a time, never at the c
   reset(); await put('a', 1);
   for (const c of ['deploy-preview', 'branch-deploy', 'dev']) await check(null, { deploy: { context: c } });
   assert.equal(log.length, 0); assert.ok((await saved('a')).rt === 'a.rt0');
-  assert.equal(await (await check(null, { deploy: { context: 'production' } })).text(), 'found');
+  assert.equal(await (await check(null, { deploy: { context: 'production' } })).text(), '0 found');
 
   // WHOOP is down, unreachable or misconfigured: nothing is lost, nobody is declared gone, and it waits
   for (const token of [() => new Response('down', { status: 503 }), () => { throw new TypeError('network'); }, () => new Response('{"error":"invalid_client"}', { status: 401 })]) {

@@ -1,7 +1,7 @@
 // Finds out whose the WHOOP logins without a known owner are, so the reports page can give one exact number.
 //
 // Most logins name their owner at their next sync. One that nobody opens any more never would, so this asks WHOOP, in
-// the background, one login per run. Asking needs a working access token, and a new one retires the saved login, so:
+// the background, one login an hour (whoop-leave-sweep.mjs runs it). Asking needs a working access token, and a new one retires the saved login, so:
 //   - only a login with no known owner, that no phone has used for a day, and never while a phone is using it
 //   - the renewed login is saved before anything else is done with it, by the same code the phones use
 //   - a login that has its owner is never touched again; one that gives no answer is tried 3 times, a day apart
