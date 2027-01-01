@@ -40,7 +40,7 @@ test('a coach finds every move: by words, by equipment, and the ones that do not
 test('a lift, a cardio move, a jump, a core move, a stretch and a warm-up drill all train like the rest', async ({ page }) => {
   await session(page, { equip: 'gym', inj: [] });
   const ids = [];
-  for (const q of ['landmine squat', 'ski erg', 'kettlebell snatch', 'dead bug', 'butterfly stretch', 'walking knee hug']) { await page.fill('#panel [data-in="bxq"]', q); const b = page.locator('#bxlist .bxp').first(); ids.push(await b.getAttribute('data-v')); await b.click(); }
+  for (const q of ['landmine squat', 'ski erg', 'kettlebell snatch', 'dead bug', 'butterfly stretch', 'walking knee hug']) { await page.fill('#panel [data-in="bxq"]', q); const b = page.locator('#bxlist .bxp').first(); ids.push(await b.getAttribute('data-v')); await b.locator('.lkadd').click(); }
   expect(new Set(ids).size).toBe(6); await expect(page.locator('.bxok')).toContainText('Add 6'); await page.click('.bxok');
   await expect(page.locator('.bxex')).toHaveCount(6);
   // what the client gets, put in place the way their app does it
@@ -91,4 +91,44 @@ test('a move this copy does not know yet keeps its place, and every screen still
   // what came from the other device is still there to go back, and the library doesn't offer it
   expect(await page.evaluate((d) => [JSON.stringify(S.logs[d]), JSON.stringify(S.custom).includes('zzNewMove'), libFind('newer', 'all', '').filter((id) => /^zz/.test(id)).length], d)).toEqual([sets, true, 0]);
   noErrors(page);
+});
+
+test('a coach sees the demo and the how-to of a move, in the list and in the session, without adding or losing anything', async ({ page }) => {
+  // the videos themselves are not loaded here: only where they come from, and that they start once
+  let plays = 0; await page.route(/youtube-nocookie\.com/, (r) => { plays++; return r.fulfill({ contentType: 'text/html', body: '<p>video</p>' }); }); await page.route(/i\.ytimg\.com/, (r) => r.abort());
+  await session(page, { equip: 'gym', inj: [] }); const panel = page.locator('#panel'), row = (id) => page.locator(`#bxlist .lkrow[data-v="${id}"]`);
+  await page.evaluate(() => { S.vids = { bbBench: 'AAAAAAAAAAA' }; }); // the coach's own pick is not what the client gets
+  await page.fill('#panel [data-in="bxq"]', 'barbell'); await row('bbBench').locator('.lkadd').click(); await expect(page.locator('.bxok')).toContainText('Add 1');
+  const second = await page.locator('#bxlist .lkrow').nth(14).getAttribute('data-v'); await row(second).scrollIntoViewIfNeeded();
+  await row(second).locator('.lkname').click(); await expect(row(second).locator('iframe')).toBeVisible();
+  const want = await page.evaluate((id) => ({ cue: E[id].c, vid: YT[id] }), second);
+  await expect(row(second).locator('.lkcue')).toHaveText(want.cue); await expect(row(second).locator('iframe')).toHaveAttribute('src', new RegExp(want.vid)); await expect(row(second).locator('.lkfoot a')).toHaveAttribute('href', `https://www.youtube.com/shorts/${want.vid}`);
+  await expect(page.locator('.bxok')).toContainText('Add 1'); await expect(row(second).locator('.lkadd')).toHaveAttribute('aria-pressed', 'false'); // looking adds nothing
+  await row(second).locator('.lkadd').click(); await expect(page.locator('.bxok')).toContainText('Add 2'); await expect(row(second).locator('iframe')).toBeVisible(); // adding doesn't close it
+  // another one: a single demo at a time, and the tapped row stays in view
+  const next = await page.locator('#bxlist .lkrow').nth(16).getAttribute('data-v'); await row(next).locator('.lkname').click(); await expect(page.locator('#bxlist iframe')).toHaveCount(1); await expect(row(next).locator('.lkname')).toBeInViewport();
+  const y = await page.evaluate(() => document.getElementById('panel').scrollTop); expect(y).toBeGreaterThan(200);
+  await row(next).locator('.lkname').click(); await expect(page.locator('#bxlist .lkopen')).toHaveCount(0); await expect(page.locator('#panel [data-in="bxq"]')).toHaveValue('barbell');
+  // no connection: it says so, and the how-to is still there
+  await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { value: false, configurable: true })); await row(next).locator('.lkname').click(); await expect(row(next)).toContainText('You’re offline'); await expect(row(next).locator('.lkcue')).not.toBeEmpty(); await expect(row(next).locator('iframe')).toHaveCount(0);
+  await page.evaluate(() => { delete navigator.onLine; }); await page.click('.bxok');
+
+  // in the session: the picture and the how-to are there as soon as an exercise is opened
+  await page.locator('.bxexh').first().click(); const ex = page.locator('.bxex.open'); await expect(ex.locator('.lkstrip .lkcue')).toContainText(await page.evaluate(() => E.bbBench.c));
+  await page.fill('.bxex.open [data-f="p.n"]', 'Pause on the chest'); await page.locator('.bxex.open [data-f="p.n"]').blur();
+  const top = await ex.evaluate((e) => e.getBoundingClientRect().top), before = plays; await ex.locator('.lkthumb').click();
+  await expect(ex.locator('iframe')).toHaveAttribute('src', new RegExp(await page.evaluate(() => YT.bbBench))); expect(Math.abs(await ex.evaluate((e) => e.getBoundingClientRect().top) - top)).toBeLessThan(2); await expect.poll(() => plays).toBe(before + 1);
+  // changing a number keeps the space and the note, and no video starts over by itself
+  const h = await ex.locator('.lkopen').evaluate((e) => e.offsetHeight); await ex.locator('button[data-a="bxadj"][data-f="p.s"]').last().click(); await expect(ex.locator('.lkstill')).toBeVisible(); expect(Math.abs(await ex.locator('.lkopen').evaluate((e) => e.offsetHeight) - h)).toBeLessThan(2); expect(plays).toBe(before + 1);
+  await expect(ex.locator('[data-f="p.n"]')).toHaveValue('Pause on the chest'); await ex.locator('.lkstill').click(); await expect(ex.locator('iframe')).toBeVisible(); await ex.locator('[data-a="lkshut"]').click(); await expect(ex.locator('.lkstrip')).toBeVisible();
+  expect(await page.evaluate(() => Object.keys(E).filter((id) => id !== 'rampUp' && (!cueOf(E[id]).trim() || !/^[\w-]{11}$/.test(YT[id] || ''))))).toEqual([]); // every move has both
+  noErrors(page);
+});
+
+test('the demo fits a small phone and reads right to left', async ({ page }) => {
+  await page.route(/youtube-nocookie\.com/, (r) => r.fulfill({ contentType: 'text/html', body: '' })); await page.route(/i\.ytimg\.com/, (r) => r.abort()); await page.setViewportSize({ width: 320, height: 568 });
+  await session(page, { equip: 'gym', inj: [] }); await page.evaluate(() => { prefs().lang = 'ar'; applyDisplay(); AR_DYN[E.bbBench.c] = 'اخفض البار إلى الصدر ثم ادفعه'; bxPickSheet(); });
+  await page.fill('#panel [data-in="bxq"]', 'بنش'); const r = page.locator('#bxlist .lkrow[data-v="bbBench"]'); await r.locator('.lkname').click(); await expect(r.locator('.lkcue')).toHaveText('اخفض البار إلى الصدر ثم ادفعه'); await expect(r.locator('.lkfoot')).toContainText('افتح على يوتيوب');
+  await expect(r.locator('.lkname')).toBeInViewport(); expect(await page.evaluate(() => { const p = document.getElementById('panel'); return p.scrollWidth <= p.clientWidth; })).toBe(true);
+  expect(await r.locator('.lkadd').evaluate((e) => e.getBoundingClientRect().left < e.parentNode.querySelector('.lkname').getBoundingClientRect().left)).toBe(true); noErrors(page);
 });
