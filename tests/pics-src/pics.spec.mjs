@@ -20,5 +20,4 @@ for (const [name, mode] of [['en', {}], ['dark', { dark: 1 }], ['ar', { ar: 1 }]
   await openDay(page, d); await page.click('.daytools [data-a="mvopen"]'); await shot('5-add-a-move');
   await ev(() => { closeSheet(); searchSheet(''); }); await page.fill('#srq', mode.ar ? 'كيتلبل' : 'kettlebell'); await shot('6-search');
   await ev(() => { closeSheet(); UI.pk = { mode: 'add', kind: 's', q: '', g: 'back' }; drawPicker(); }); await shot('7-builder');
-  await ev(() => { UI.pl = { ex: 'lmSquat' }; drawPlayer(); }); await page.waitForTimeout(2500); await shot('8-video');
 });
