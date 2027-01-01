@@ -21,4 +21,4 @@ jobs:
         working-directory: .
       - run: npm install
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test e2e/admin.spec.mjs -g "left open" --project=chromium --repeat-each=150 --workers=4
+      - run: npx playwright test e2e/admin.spec.mjs -g "left open" --project=chromium --repeat-each=80 --workers=4

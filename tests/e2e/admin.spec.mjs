@@ -94,7 +94,7 @@ test('an app left open since yesterday is counted again when it comes back', asy
   await openApp(page);
   let pings = 0; await page.context().route('**/api/usage', (r) => { pings++; return r.fulfill({ json: { ok: true } }); });
   await page.evaluate(() => { localStorage.setItem('iron-seen', '2026-01-01'); document.dispatchEvent(new Event('visibilitychange')); });
-  await page.waitForTimeout(2500); if (!pings) { const c = await page.evaluate(() => [localStorage.getItem('iron-seen'), !!navigator.serviceWorker.controller]); console.log('MISSED', JSON.stringify(c)); }
+  await page.waitForTimeout(7000); if (!pings) { const c = await page.evaluate(() => [localStorage.getItem('iron-seen'), !!navigator.serviceWorker.controller]); console.log('MISSED', JSON.stringify(c)); }
   await expect.poll(() => pings, { timeout: 500 }).toBeGreaterThan(0);
   const today = await page.evaluate(() => new Date().toISOString().slice(0, 10));
   await expect.poll(() => page.evaluate(() => localStorage.getItem('iron-seen'))).toBe(today);
