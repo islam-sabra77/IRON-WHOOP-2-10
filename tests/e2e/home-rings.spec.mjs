@@ -24,6 +24,7 @@ test('three rings, and a tap opens the numbers', async ({ page }) => {
   await expect(card(page)).toContainText('Green recovery'); await expect(card(page)).toContainText('Full session today');
   await expect(card(page)).toHaveAttribute('aria-expanded', 'false'); await expect(page.locator('.hg-more')).toHaveCount(0);
   expect(await balanced(page)).toBeLessThan(1.5); for (const s of ['.hg-gauge', '.hg-rtx', '.hg-hi', '.brandlogo']) expect(await off(page, s), s).toBeLessThan(1.5);
+  await page.evaluate(() => document.fonts.ready); expect((await card(page).boundingBox()).height).toBeLessThan(185); // short: a third less than its first version
   // from the keyboard: open, and the focus stays on the card
   await card(page).focus(); await page.keyboard.press('Enter');
   await expect(card(page)).toHaveAttribute('aria-expanded', 'true'); await expect(card(page)).toBeFocused();
