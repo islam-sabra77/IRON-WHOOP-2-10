@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { openApp } from './helpers.mjs';
 
+// The app's service worker takes over the page a moment after it opens, and a request in that moment slips past the stand-in server below.
+test.use({ serviceWorkers: 'block' });
+
 test('reports page groups errors, lists feedback and keeps the key out of the address', async ({ page }) => {
   const seen = [];
   const now = Date.now();
