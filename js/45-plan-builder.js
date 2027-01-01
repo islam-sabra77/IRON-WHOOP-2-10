@@ -220,7 +220,7 @@ function bxBuildHTML(c) {
 /* ---------- one session ---------- */
 const bxFlat = (t) => t.blocks.flatMap((b, bi) => b.i.map((x, ii) => ({ x, bi, ii, n: b.i.length })));
 function bxExHTML(t, x, part, bi, ii, lab, last) {
-  const id = part + '|' + bi + '|' + ii, open = UI.cm.open === id, n = bxNums(x), e = E[x[0]], a = cmAns(cmById(UI.cm.cid)), inj = injHit(x[0], new Set(a.inj || [])), load = !e.bw && !e.t;
+  const id = part + '|' + bi + '|' + ii, open = UI.cm.open === id, n = bxNums(x), e = E[x[0]], a = cmAns(cmById(UI.cm.cid)), inj = libHit(x[0], new Set(a.inj || [])), load = !e.bw && !e.t;
   const sum = [`${n.s} × ${n.r}${e.t ? ' ' + LA('s', 'ث') : ''}`, n.i != null && part === 's' ? `RIR ${n.i}` : '', n.q != null ? `${n.q} ${LA('s', 'ث')}` : '', n.t, n.w ? `${toDisp(n.w)} ${unitW()}` : n.pc ? `${n.pc}%` : ''].filter(Boolean).map((q) => `<bdi>${esc(q)}</bdi>`).join(' · ');
   const b = (act, l, x2, dis) => `<button class="mini" data-a="${act}" data-k="${id}" ${x2 || ''} ${dis ? 'disabled' : ''}>${l}</button>`;
   return `<article class="bxex ${open ? 'open' : ''}"><button class="bxexh" data-a="bxopen" data-k="${id}" aria-expanded="${open}"><span class="lab">${lab}</span><span class="bxtx"><b>${esc(e.n)}</b><small class="num" data-raw>${n.auto ? `<i class="cxpill">${esc(LA('Auto', 'تلقائي'))}</i> ` : ''}${sum}${n.v ? ' ' + IC.cam : ''}</small>${n.n ? `<small class="bxn" data-raw>${esc(n.n)}</small>` : ''}${inj ? `<small class="bxwarn" data-raw>${esc(LA(`Loads the ${INJ_SHORT[inj]}`, `يحمّل ${INJ_SHORT_AR[inj]}`))}</small>` : ''}</span><span class="chev">${CHEV}</span></button>
@@ -253,22 +253,21 @@ function bxSessHTML() {
 }
 
 /* ---------- picking exercises: several at once ---------- */
-const BX_EQ = ['bb', 'db', 'gym', 'kb', 'bw', 'band'];
+/* does this move suit the client's equipment and injuries: 0 yes, otherwise why not */
+function bxNo(id) { const a = cmAns(cmById(UI.cm.cid)); return (eqList(a.equip).includes(libEq(id)) ? 0 : 2) + (libHit(id, new Set(a.inj || [])) ? 1 : 0); }
 function bxPickRows() {
-  const q = UI.bxp, a = cmAns(cmById(UI.cm.cid)), eqs = eqList(a.equip), inj = new Set(a.inj || []), g = PICK_GROUPS.find((x) => x[0] === q.g) || PICK_GROUPS[0], s = srNorm(q.q || '').trim();
-  const isCore = (id) => IN_CORE_PATS.includes(META[id].pat), pat = q.rep && META[q.rep] ? META[q.rep].pat : '';
-  let l = Object.keys(META).filter((id) => E[id] && !['cardio', 'power'].includes(META[id].pat) && (q.part === 'c' ? isCore(id) || META[id].pat === 'carry' : !isCore(id)) && (!g[2] || q.part === 'c' || g[2].includes(META[id].pat)) && (!s || srNorm(E[id].n + ' ' + trText(E[id].n)).includes(s)));
-  const no = (id) => (!eqs.includes(META[id].eq) ? 2 : 0) + (injHit(id, inj) ? 1 : 0); if (q.fit) l = l.filter((id) => !no(id)); if (q.rep) l = l.filter((id) => id !== q.rep);
-  l.sort((x, y) => (META[y].pat === pat) - (META[x].pat === pat) || no(x) - no(y) || (META[y].main ? 1 : 0) - (META[x].main ? 1 : 0) || BX_EQ.indexOf(META[x].eq) - BX_EQ.indexOf(META[y].eq) || E[x].n.localeCompare(E[y].n));
-  const more = l.length > 60;
-  return l.slice(0, 60).map((id) => { const on = q.got.includes(id), j = injHit(id, inj); return `<button class="bxp ${on ? 'on' : ''}" data-a="bxadd" data-v="${id}" aria-pressed="${on}"><span><b>${esc(E[id].n)}</b><small data-raw>${esc(LA(EQ_L[META[id].eq], AR[EQ_L[META[id].eq]] || EQ_L[META[id].eq]))}${eqs.includes(META[id].eq) ? '' : ' · ' + esc(LA('not in their kit', 'ليس ضمن معداته'))}${j ? ' · ' + esc(LA(`loads the ${INJ_SHORT[j]}`, `يحمّل ${INJ_SHORT_AR[j]}`)) : ''}</small></span><i aria-hidden="true">${on ? IC.check : IC.plus}</i></button>`; }).join('')
-    + (more ? `<p class="muted u-fs-13 u-ta-center" data-raw>${esc(LA('Search to see more', 'ابحث لرؤية المزيد'))}</p>` : '') || `<p class="muted u-fs-14" data-raw>${esc(LA('Nothing matches', 'لا نتائج'))}</p>`;
+  const q = UI.bxp, a = cmAns(cmById(UI.cm.cid)), inj = new Set(a.inj || []), pat = q.rep ? libPat(q.rep) : '', lim = q.lim || LIB_PAGE, no = {};
+  const all = libFind(q.q, q.part === 'c' ? 'core' : q.g, q.eq, { ok: (id) => id !== q.rep, first: (id) => (pat && libPat(id) === pat ? 4 : 0) - (id in no ? no[id] : (no[id] = bxNo(id))) });
+  const l = q.fit ? all.filter((id) => !no[id]) : all, hid = all.length - l.length;
+  return `<div class="bxcount" data-raw><span class="num">${esc(LA(`${l.length} ${l.length === 1 ? 'exercise' : 'exercises'}`, `${l.length} تمرينًا`))}</span>${hid ? `<button data-a="bxfit">${esc(LA(`Show ${hid} that don’t fit`, `أظهر ${hid} لا تناسبه`))}</button>` : ''}</div>`
+    + l.slice(0, lim).map((id) => { const on = q.got.includes(id), j = libHit(id, inj); return `<button class="bxp ${on ? 'on' : ''}" data-a="bxadd" data-v="${id}" aria-pressed="${on}"><span><b>${esc(E[id].n)}</b><small data-raw>${esc([libKitL(id), libMusL(id)].filter(Boolean).join(' · '))}${no[id] > 1 ? ' · ' + esc(LA('not in their kit', 'ليس ضمن معداته')) : ''}${j ? ' · ' + esc(LA(`loads the ${INJ_SHORT[j]}`, `يحمّل ${INJ_SHORT_AR[j]}`)) : ''}</small></span><i aria-hidden="true">${on ? IC.check : IC.plus}</i></button>`; }).join('')
+    + libMore(l.length, lim, 'bxmore') + (l.length || hid ? '' : `<p class="muted u-fs-14" data-raw>${esc(LA('Nothing matches', 'لا نتائج'))}</p>`);
 }
 function bxPickSheet() {
   const q = UI.bxp;
   openSheet(`<h4 class="disp" data-raw>${esc(q.rep ? LA('Replace with', 'استبدل بـ') : q.part === 'c' ? LA('Add core', 'أضف تمارين الجذع') : LA('Add exercises', 'أضف تمارين'))}</h4>
-  <input type="search" data-in="bxq" value="${esc(q.q)}" placeholder="${esc(LA('Search', 'بحث'))}" autocomplete="off" aria-label="${esc(LA('Search', 'بحث'))}">
-  ${q.part === 'c' ? '' : `<div class="cxscroll">${PICK_GROUPS.filter((x) => !['core', 'cond'].includes(x[0])).map((x) => `<button class="${x[0] === q.g ? 'on' : ''}" data-a="bxpg" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`}
+  <input type="search" data-in="bxq" value="${esc(q.q)}" placeholder="${esc(LA(`Search ${EXDB_COUNT} exercises`, `ابحث في ${EXDB_COUNT} تمرينًا`))}" autocomplete="off" aria-label="${esc(LA('Search', 'بحث'))}">
+  ${q.part === 'c' ? libBar(LIB_EQG, q.eq, 'bxpe', 'kit') : libFilters(q.g, q.eq, 'bxpg', 'bxpe')}
   ${tgl(esc(LA('Fits their equipment and injuries', 'يناسب معداته وإصاباته')), q.fit, 'data-a="bxfit"')}
   <div id="bxlist">${bxPickRows()}</div>
   ${q.rep ? '' : `<button class="cta bxok" data-a="bxok"><span data-raw>${esc(bxOkText())}</span></button>`}`);
@@ -358,13 +357,14 @@ document.addEventListener('click', (ev) => {
   else if (a === 'bxlink') { st.open = k; const q = bxCur(); if (!q) return; const B = q.t.blocks;
     if (q.i) { const rest = q.l.splice(q.i); B.splice(q.bi + 1, 0, { i: rest }); st.open = `s|${q.bi + 1}|0`; } else { const n = B[q.bi + 1]; if (!n) return; if (q.l.length + n.i.length > 3) { toast(LA('A superset holds up to 3 exercises', 'المجموعة المزدوجة حتى 3 تمارين')); return; } q.l.push(...n.i); B.splice(q.bi + 1, 1); }
     bxDone(); }
-  else if (a === 'bxpick') { if (k) st.open = k; const q = v === 'rep' ? bxCur() : null; UI.bxp = { part: el.dataset.p || 's', rep: q ? q.l[q.i][0] : '', g: 'all', q: '', fit: 1, got: [] }; bxPickSheet(); }
-  else if (a === 'bxpg') { UI.bxp.g = v; const pn = document.getElementById('panel'), x = pn.querySelector('.cxscroll').scrollLeft; bxPickSheet(); pn.querySelector('.cxscroll').scrollLeft = x; }
-  else if (a === 'bxfit') { UI.bxp.fit = UI.bxp.fit ? 0 : 1; bxPickSheet(); }
+  else if (a === 'bxpick') { if (k) st.open = k; const q = v === 'rep' ? bxCur() : null; UI.bxp = { part: el.dataset.p || 's', rep: q ? q.l[q.i][0] : '', g: 'all', eq: '', q: '', fit: 1, got: [] }; bxPickSheet(); }
+  else if (a === 'bxpg' || a === 'bxpe') { UI.bxp[a === 'bxpg' ? 'g' : 'eq'] = v; UI.bxp.lim = 0; libKeep(bxPickSheet); }
+  else if (a === 'bxmore') { UI.bxp.lim = (UI.bxp.lim || LIB_PAGE) + LIB_PAGE; document.getElementById('bxlist').innerHTML = bxPickRows(); }
+  else if (a === 'bxfit') { UI.bxp.fit = UI.bxp.fit ? 0 : 1; UI.bxp.lim = 0; libKeep(bxPickSheet); }
   else if (a === 'bxadd') { const q = UI.bxp, t = bxT();
     if (q.rep) { const c = bxCur(), x = c && c.l[c.i]; if (!x) return; const own = x[3]; if (own && !!E[v].t !== !!E[x[0]].t) x[3] = bxDef(v, x[1]); if (own && (E[v].bw || E[v].t)) { delete x[3].w; delete x[3].pc; } x[0] = v; if (q.part === 'c') x[1] = bxRole(v, t, 'c'); closeSheet(); bxDone(); return; }
     q.got = q.got.includes(v) ? q.got.filter((x) => x !== v) : [...q.got, v]; el.classList.toggle('on', q.got.includes(v)); el.setAttribute('aria-pressed', q.got.includes(v)); el.querySelector('i').innerHTML = q.got.includes(v) ? IC.check : IC.plus; document.querySelector('.bxok span').textContent = bxOkText(); }
-  else if (a === 'bxok') { const q = UI.bxp, t = bxT(); q.got.forEach((id) => { const r = bxRole(id, t, q.part), x = [id, r, 0, bxDef(id, r)]; if (q.part === 'c') { t.core = (t.core || []).concat([x]).slice(0, 4); } else if (t.blocks.length < 12) t.blocks.push({ i: [x] }); }); closeSheet(); bxDone(); }
+  else if (a === 'bxok') { const q = UI.bxp, t = bxT(), free = q.part === 'c' ? 4 - (t.core || []).length : 12 - t.blocks.length; if (q.got.length > free) toast(q.part === 'c' ? LA('Core holds up to 4 exercises', 'الجذع حتى 4 تمارين') : LA('A session holds up to 12 exercises', 'الجلسة حتى 12 تمرينًا')); q.got.forEach((id) => { const r = bxRole(id, t, q.part), x = [id, r, 0, bxDef(id, r)]; if (q.part === 'c') { t.core = (t.core || []).concat([x]).slice(0, 4); } else if (t.blocks.length < 12) t.blocks.push({ i: [x] }); }); closeSheet(); bxDone(); }
   else if (a === 'bxhabadd') { const i = document.getElementById('bxhab'), t = i && i.value.trim(); if (!t) return; if (p.habits.length >= 8) { toast(LA('Up to 8 habits', 'حتى 8 عادات')); return; } p.habits.push({ n: t.slice(0, 40), e: '✅' }); bxDone(); }
   else if (a === 'bxhabdel') { p.habits.splice(+v, 1); bxDone(); }
   else if (a === 'bxsend') { const id = st.cid, c = cmById(id), sv = st.save; el.disabled = true; bxTidy(p);
@@ -372,7 +372,7 @@ document.addEventListener('click', (ev) => {
 });
 document.addEventListener('input', (ev) => {
   const el = ev.target; if (!el.dataset) return;
-  if (el.dataset.in === 'bxq' && UI.bxp) { UI.bxp.q = el.value; const l = document.getElementById('bxlist'); if (l) l.innerHTML = bxPickRows(); return; }
+  if (el.dataset.in === 'bxq' && UI.bxp) { UI.bxp.q = el.value; UI.bxp.lim = 0; const l = document.getElementById('bxlist'); if (l) l.innerHTML = bxPickRows(); return; }
   if (el.dataset.in === 'bx' && UI.cm && UI.cm.pkg) bxWrite(el.dataset.f, el.value, true);
 });
 /* leaving a box tidies what was typed and refreshes the totals around it. The refresh waits until no finger is down:

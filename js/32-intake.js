@@ -65,7 +65,7 @@ function inTargets(a,training){
 /* ---------- the AI request ---------- */
 const IN_CORE_PATS=['coreAE','coreAR','coreLat','coreFlex'];
 function inAllowed(a,sc){const eqs=eqList(a.equip),inj=new Set(a.inj||[]),cap=Math.min(3,(sc&&sc.lvl)||1);
-  const ok=id=>E[id]&&META[id]&&eqs.includes(META[id].eq)&&!META[id].av.some(j=>inj.has(j))&&META[id].lvl<=cap;
+  const ok=id=>E[id]&&META[id]&&!META[id].x&&eqs.includes(META[id].eq)&&!META[id].av.some(j=>inj.has(j))&&META[id].lvl<=cap;
   const ids=Object.keys(META).filter(ok);
   return{lift:ids.filter(id=>!IN_CORE_PATS.includes(META[id].pat)&&META[id].pat!=='cardio'&&META[id].pat!=='power'),core:ids.filter(id=>IN_CORE_PATS.includes(META[id].pat))}}
 function inFoods(a){const veg=(a.diet||[]).includes('veg'),pesc=(a.diet||[]).includes('pesc');
