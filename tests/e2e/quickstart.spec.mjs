@@ -61,6 +61,7 @@ for (const lang of ['en', 'ar']) test(`setup (${lang}): picking an answer never 
     // the lowest choice of the step, and one in the middle
     for (const [a, f, v] of [all.at(-1), all[Math.floor(all.length / 2)]].filter(Boolean)) {
       const el = page.locator(`#onb [data-a="${a}"][data-v="${v}"]${f ? `[data-f="${f}"]` : ''}`).first();
+      if (!(await el.count())) continue; // the first pick took this question away
       if (await pickStays(page, '#onb', el, `${st} ${f} ${v}`)) moved.push(st);
       if (a === 'obtog' || a === 'obday') await pickStays(page, '#onb', el, `${st} ${f} ${v} again`); // and taken back
     }
@@ -104,6 +105,7 @@ for (const lang of ['en', 'ar']) test(`other forms (${lang}): a sheet stays in p
   await expect(page.locator('#mcrhr')).toHaveValue('58'); // typed before the answers were picked
   await page.evaluate(() => goalSheet()); expect(await page.evaluate(() => document.getElementById('panel').scrollTop)).toBe(0);
   await page.evaluate(() => { document.getElementById('panel').scrollTop = 999; closeSheet(); goalSheet(); }); expect(await page.evaluate(() => document.getElementById('panel').scrollTop)).toBe(0);
+  await page.setViewportSize({ width: 390, height: 360 }); // a shorter form
   await page.evaluate(() => { closeSheet(); S.wdata[todayS()] = { rec: 70, hrv: 60, rhr: 50 }; S.whoop.connected = true; S.whoop.last = Date.now(); readinessSheet(todayS()); });
   await expect(page.locator('#panel [data-a="rcset"]')).toHaveCount(10);
   expect(await pickStays(page, '#panel', page.locator('#panel [data-a="rcset"][data-f="energy"][data-v="5"]'), 'readiness')).toBeGreaterThan(0);
