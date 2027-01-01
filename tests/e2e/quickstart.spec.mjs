@@ -34,11 +34,14 @@ test('quick start builds a plan in a few taps and the first-week guide appears',
 });
 
 // Where a choice sits on the screen, before and after it is picked: the page must not move under the finger.
-async function pickStays(page, box, el) {
+// The one exception: an answer that makes the page shorter (a note at the end goes away) can only leave it at its new end.
+async function pickStays(page, box, el, what) {
   await el.evaluate((b) => b.scrollIntoView({ block: 'center' }));
-  const at = async () => ({ top: Math.round((await el.boundingBox()).y), scroll: await page.locator(box).evaluate((b) => Math.round(b.scrollTop)) });
+  const at = () => el.evaluate((e, q) => { const b = document.querySelector(q); return { top: e.getBoundingClientRect().top, scroll: b.scrollTop, max: b.scrollHeight - b.clientHeight }; }, box);
   const was = await at(); await el.click(); const now = await at();
-  expect(Math.abs(now.top - was.top)).toBeLessThanOrEqual(1); expect(Math.abs(now.scroll - was.scroll)).toBeLessThanOrEqual(1);
+  const want = Math.min(was.scroll, now.max);
+  expect(Math.abs(now.scroll - want), `${what}: the page stays (${JSON.stringify([was, now])})`).toBeLessThanOrEqual(1);
+  expect(Math.abs(now.top - was.top - (was.scroll - want)), `${what}: nothing above it moves (${JSON.stringify([was, now])})`).toBeLessThanOrEqual(1);
   return was.scroll;
 }
 
@@ -58,8 +61,8 @@ for (const lang of ['en', 'ar']) test(`setup (${lang}): picking an answer never 
     // the lowest choice of the step, and one in the middle
     for (const [a, f, v] of [all.at(-1), all[Math.floor(all.length / 2)]].filter(Boolean)) {
       const el = page.locator(`#onb [data-a="${a}"][data-v="${v}"]${f ? `[data-f="${f}"]` : ''}`).first();
-      if (await pickStays(page, '#onb', el)) moved.push(st);
-      if (a === 'obtog' || a === 'obday') await pickStays(page, '#onb', el); // and taken back
+      if (await pickStays(page, '#onb', el, `${st} ${f} ${v}`)) moved.push(st);
+      if (a === 'obtog' || a === 'obday') await pickStays(page, '#onb', el, `${st} ${f} ${v} again`); // and taken back
     }
     if (st === 'review') break;
     if (st === 'life') { // back and forward again also start at the top
@@ -83,8 +86,8 @@ test('setup: typed text, lists and the keyboard focus stay when an answer is pic
   // as on an iPhone, where tapping a button leaves the text box selected
   await page.evaluate(() => document.querySelector('#onb [data-f="mealsN"][data-v="4"]').click());
   await expect(page.locator('#onb textarea[data-f="avoid"]')).toHaveValue('mushrooms');
-  await page.focus('#onb [data-f="budget"][data-v="tight"]'); await page.keyboard.press('Enter');
-  expect(await page.evaluate(() => [document.activeElement.dataset.f, document.activeElement.dataset.v, UI.ob.a.budget])).toEqual(['budget', 'tight', 'tight']);
+  await page.focus('#onb [data-f="budget"][data-v="low"]'); await page.keyboard.press('Enter');
+  expect(await page.evaluate(() => [document.activeElement.dataset.f, document.activeElement.dataset.v, UI.ob.a.budget])).toEqual(['budget', 'low', 'low']);
   await page.evaluate(() => { UI.ob.step = OB_STEPS.indexOf('schedule'); drawOb(); });
   const day = page.locator('#onb select[data-f="longDay"]'); await day.evaluate((b) => b.scrollIntoView({ block: 'center' }));
   const y = await page.evaluate(() => document.getElementById('onb').scrollTop); await day.selectOption('2');
@@ -92,16 +95,17 @@ test('setup: typed text, lists and the keyboard focus stay when an answer is pic
 });
 
 for (const lang of ['en', 'ar']) test(`other forms (${lang}): a sheet stays in place when an answer is picked, and another sheet opens at the top`, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // the sheet slides up as it opens
   await openApp(page); await page.setViewportSize({ width: 390, height: 480 });
   if (lang === 'ar') await page.evaluate(() => { prefs().lang = 'ar'; applyDisplay(); });
   await page.evaluate(() => morningSheet(todayS()));
   await page.fill('#mcrhr', '58');
-  for (const f of ['stress', 'energy', 'sore']) expect(await pickStays(page, '#panel', page.locator(`#panel [data-a="mcset"][data-f="${f}"][data-v="4"]`))).toBeGreaterThan(0);
+  for (const f of ['stress', 'energy', 'sore']) expect(await pickStays(page, '#panel', page.locator(`#panel [data-a="mcset"][data-f="${f}"][data-v="4"]`), f)).toBeGreaterThan(0);
   await expect(page.locator('#mcrhr')).toHaveValue('58'); // typed before the answers were picked
   await page.evaluate(() => goalSheet()); expect(await page.evaluate(() => document.getElementById('panel').scrollTop)).toBe(0);
   await page.evaluate(() => { document.getElementById('panel').scrollTop = 999; closeSheet(); goalSheet(); }); expect(await page.evaluate(() => document.getElementById('panel').scrollTop)).toBe(0);
   await page.evaluate(() => { closeSheet(); S.wdata[todayS()] = { rec: 70, hrv: 60, rhr: 50 }; S.whoop.connected = true; S.whoop.last = Date.now(); readinessSheet(todayS()); });
   await expect(page.locator('#panel [data-a="rcset"]')).toHaveCount(10);
-  expect(await pickStays(page, '#panel', page.locator('#panel [data-a="rcset"][data-f="energy"][data-v="5"]'))).toBeGreaterThan(0);
+  expect(await pickStays(page, '#panel', page.locator('#panel [data-a="rcset"][data-f="energy"][data-v="5"]'), 'readiness')).toBeGreaterThan(0);
   noErrors(page);
 });
