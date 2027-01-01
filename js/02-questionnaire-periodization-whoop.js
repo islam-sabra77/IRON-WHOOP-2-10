@@ -13,8 +13,15 @@ const OB_IC=/^((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u2
 const ch=(f,v,label,sub,multi)=>{const a=UI.ob.a;const on=multi?(a[f]||[]).includes(v):a[f]==v;const m=String(label).match(OB_IC);const ic=m?m[1]:'',tx=m?String(label).slice(m[0].length):label;
   return`<button class="obopt ${on?'on':''} ${ic?'hasic':''}" data-a="${multi?'obtog':'obpick'}" data-f="${f}" data-v="${v}" aria-pressed="${on}">${ic?`<i class="obic" aria-hidden="true">${ic}</i>`:''}<span class="obtx"><b>${tx}</b>${sub?`<small>${sub}</small>`:''}</span><i class="obck" aria-hidden="true"></i></button>`};
 const inp=(f,label,ph,type,unit)=>`<div class="obf">${label?`<label class="fl2">${label}</label>`:''}<div class="obin"><input type="${type||'text'}" ${type==='number'?'inputmode="decimal"':''} data-in="ob" data-f="${f}" value="${esc(UI.ob.a[f]??'')}" aria-label="${label||f}" placeholder="${ph||''}">${unit?`<em>${unit}</em>`:''}</div></div>`;
+/* the button or list that had the keyboard focus, to find it again after a redraw. Lists are left alone on touch screens, where focus would open them */
+function obFocus(onb){const e=document.activeElement;if(!e||!onb.contains(e)||!(e.tagName==='BUTTON'||(e.tagName==='SELECT'&&!('ontouchstart' in window))))return null;
+  const d=Object.entries(e.dataset).filter(([k])=>['a','in','f','v'].includes(k)),q=l=>[...onb.querySelectorAll(e.tagName)].filter(x=>l.every(([k,v])=>x.dataset[k]===v));
+  return()=>{const same=q(d)[0],near=q(d.filter(([k])=>k!=='v'));const t=same||(near.length===1?near[0]:null);if(t)t.focus({preventScroll:true})}}
+/* Picking an answer draws the same step again: the page stays where it is. A new step opens at the top */
 function drawOb(){
   const st=OB_STEPS[UI.ob.step],a=UI.ob.a,n=OB_STEPS.length;let h='';
+  const onb=document.getElementById('onb'),here=UI.ob.land||UI.ob.auth?'':st,stay=!!here&&UI.ob.at===here,y=stay?onb.scrollTop:0,refocus=stay?obFocus(onb):null;
+  UI.ob.at=here;
   const head=(t,s)=>`<div class="obtop"><span class="obstep">${LA('Step','الخطوة')} ${UI.ob.step} ${LA('of','من')} ${n-1}</span></div><div class="obbar"><span style="width:${Math.round(UI.ob.step/(n-1)*100)}%"></span></div><h2 class="disp obh">${t}</h2>${s?`<p class="sub obsub">${s}</p>`:''}`;
   if(UI.ob.land){obLanding();return}
   if(UI.ob.auth)return;
@@ -52,9 +59,9 @@ function drawOb(){
     ${typeof aiReviewHTML==='function'?aiReviewHTML(a):''}
     ${!UI.fresh?'<div class="note"><b>This replaces your current program</b> from the start date. Your logs, WHOOP and history stay, and you can restore the previous plan in Settings.</div>':''}`}
   const last=UI.ob.step===n-1,first=UI.ob.step===0;
-  const onb=document.getElementById('onb');onb.classList.remove('onb-dark');
+  onb.classList.remove('onb-dark');
   onb.innerHTML=`<div class="obwrap">${h}<div class="obnav">${first?(UI.fresh?(typeof acct==='function'&&acct()?'':`<button class="cta ghost" data-a="obland">${LA('Back','رجوع')}</button>`):'<button class="cta ghost" data-a="obclose">Cancel</button>'):`<button class="cta ghost" data-a="obback">${LA('Back','رجوع')}</button>`}<button class="cta u-c-upper" data-a="${last?'obfinish':'obnext'}">${first?LA('Start full setup','ابدأ الإعداد الكامل'):last?'Build my plan':'Next'}</button></div>${first&&!UI.fresh?OB_TERMS():''}</div>`;
-  onb.scrollTop=0;
+  onb.scrollTop=y;if(refocus)refocus();
 }
 /* ---------- the first screen a new person sees: create an account or sign in ----------
    Everyone signs up (no guests) whenever accounts are switched on. Someone already using IRON without an account

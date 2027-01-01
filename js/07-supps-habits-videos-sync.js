@@ -266,8 +266,10 @@ function infoTap(title,text){return`<details class="itap"><summary>${IC.info}<sp
 /* every sheet ends the same way: Cancel on the left, the main action on the right */
 function sheetButtons(pn){const c=pn.querySelector('.cta.ghost[data-a="close"]');if(!c||c.nextElementSibling||c.closest('.btnrow'))return;const p=c.previousElementSibling;if(!p||!p.matches('button.cta:not(.ghost)'))return;
   const r=document.createElement('div');r.className='btnrow';p.before(r);r.append(c,p)}
-function openSheet(html){resetPanelDrag();const pn=document.getElementById('panel');pn.innerHTML='<div class="grab"></div>'+html;sheetButtons(pn);document.getElementById('sheet').classList.remove('hide');pn.scrollTop=0}
-function closeSheet(){document.getElementById('sheet').classList.add('hide');UI.pl=null;document.getElementById('panel').innerHTML='';resetPanelDrag()}
+/* an open sheet that is drawn again (an answer was picked) stays where it is; another sheet opens at the top */
+let SHEET_T='';
+function openSheet(html){resetPanelDrag();const pn=document.getElementById('panel'),y=pn.scrollTop,was=SHEET_T;pn.innerHTML='<div class="grab"></div>'+html;const h=pn.querySelector('h4');SHEET_T=h?h.textContent:'';sheetButtons(pn);document.getElementById('sheet').classList.remove('hide');pn.scrollTop=was&&was===SHEET_T?y:0}
+function closeSheet(){SHEET_T='';document.getElementById('sheet').classList.add('hide');UI.pl=null;document.getElementById('panel').innerHTML='';resetPanelDrag()}
 (function sheetDrag(){
   const sheet=document.getElementById('sheet'),pn=document.getElementById('panel'),sc=sheet.querySelector('.scrim');
   let sy=0,sx=0,lock=null,dy=0,mouse=false;
