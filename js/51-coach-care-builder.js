@@ -133,7 +133,7 @@ function ccRecHTML(p) {
       ${ccWarn(iss)}<div class="ccchips seven" data-raw>${BX_DAY.map((d, j) => `<button class="${x.d.includes(j) ? 'on' : ''}" aria-pressed="${x.d.includes(j)}" data-a="ccday" data-v="${j}">${esc(LA(d[0], d[1]))}</button>`).join('')}</div>
       <div class="ccchips four" data-raw>${CC_WHEN.map((w) => `<button class="${x.w === w[0] ? 'on' : ''}" aria-pressed="${x.w === w[0]}" data-a="bxset" data-f="r.w" data-v="${w[0]}">${esc(LA(...w[1]))}</button>`).join('')}</div>
       ${ccNoteIn('r.note', x.note, 120)}${ccTools(f)}`, 1); }).join('')}</div>` : ''}
-  ${L.length < 8 ? `<div class="card"><h4 class="disp" data-raw>${esc(LA('Add a session', 'أضف جلسة'))}</h4><div class="ccgrid" data-raw>${Object.keys(CC_REC).map((k) => { const no = (ccRecIssue({ k }, a) || {}).lv === 2; return `<button data-a="ccradd" data-v="${k}" style="--c:${ccRecCol(k)}" ${no ? 'disabled' : ''}><i aria-hidden="true">${ccRecIc(k)}</i><b>${esc(ccRecN(k))}</b></button>`; }).join('')}</div>${ccRecIssue({ k: 'sauna' }, a) ? ccWarn(ccRecIssue({ k: 'sauna' }, a)) : ''}</div>` : ''}`;
+  ${L.length < 8 ? `<div class="card"><h4 class="disp" data-raw>${esc(LA('Add a session', 'أضف جلسة'))}</h4><div class="ccgrid" data-raw>${Object.keys(CC_REC).map((k) => { const no = (ccRecIssue({ k }, a) || {}).lv === 2; return `<button data-a="ccradd" data-v="${k}" style="--c:${ccRecCol(k)}" ${no ? 'disabled' : ''}><i aria-hidden="true">${ccRecIc(k)}</i><b>${esc(ccRecN(k))}</b></button>`; }).join('')}</div>${ccRecIssue({ k: 'sauna' }, a) ? ccWarn(ccRecIssue({ k: 'sauna' }, a)) : ''}</div>` : ''}${rcOwnCard(cmById(UI.cm.cid))}`;
 }
 
 /* =========================== THE LAST CHECK =========================== */
@@ -153,9 +153,9 @@ function ccClientCards(c) {
   const d = c.data, last = c.lastPlan, row = (n, sub, x, raw) => `<div class="mvrow2 cxhab"><span ${raw ? 'data-raw' : ''}>${esc(n)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><div class="mvbar"><i class="fill" style="width:${x.of ? Math.round(x.done / x.of * 100) : 0}%;background:var(--ok)"></i></div><b class="num" data-raw>${x.of ? x.done + '/' + x.of : '–'}</b></div>`; if (!d || !d.care) return '';
   const on = d.plan && last && d.plan.coachV === c.planV && d.plan.on, off = (l, has) => (on ? (l || []).filter((x) => !has(x)) : []), no = (n, raw) => `<div class="cxkv"><span ${raw ? 'data-raw' : ''}>${esc(n)}</span><b data-raw>${esc(LA('Not taken on', 'لم يعتمده'))}</b></div>`;
   let h = ''; const s = d.sup || [], r = d.rcv || [];
-  const sOff = d.sup ? off(last && last.supps, (x) => s.some((q) => q.c && q.k === x.k)) : [], rOff = d.rcv ? off(last && last.recov, (x) => r.some((q) => q.on && q.k === x.k)) : [];
+  const sOff = d.sup ? off(last && last.supps, (x) => s.some((q) => q.c && q.k === x.k)) : [], rOff = d.rcv ? off(last && last.recov, (x) => r.some((q) => q.on && !q.own && q.k === x.k)) : [];
   if (s.length || sOff.length) h += `<div class="card ccgo2"><h4 class="disp" data-raw>${esc(LA('Supplements, 2 weeks', 'المكمّلات، أسبوعان'))}</h4>${s.map((x) => row(x.n, x.d, x)).join('')}${sOff.map((x) => no(ccSup(x.k) ? ccSup(x.k).n : x.k)).join('')}</div>`;
-  if (r.length || rOff.length) h += `<div class="card ccgo2"><h4 class="disp" data-raw>${esc(LA('Recovery, 2 weeks', 'التعافي، أسبوعان'))}</h4>${r.filter((x) => ccRec(x.k)).map((x) => row(ccRecN(x.k), '', x, 1)).join('')}${rOff.map((x) => no(ccRecN(x.k), 1)).join('')}</div>`;
+  if (r.length || rOff.length) h += `<div class="card ccgo2"><h4 class="disp" data-raw>${esc(LA('Recovery, 2 weeks', 'التعافي، أسبوعان'))}</h4>${r.filter((x) => ccRec(x.k)).map((x) => row(ccRecN(x.k), x.own ? LA('Own', 'خاصة') : '', x, 1)).join('')}${rOff.map((x) => no(ccRecN(x.k), 1)).join('')}</div>`;
   return h;
 }
 

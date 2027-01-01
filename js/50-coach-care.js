@@ -179,21 +179,21 @@ const ccAmtEn = (a, u) => `${ccNum(+a)} ${CC_UNITS[u][0]}${['capsule', 'scoop', 
 AR_PART.push([/^([\d,.]+) (g|mg|mcg|IU|ml|capsule|scoop|serving)s?$/, (m, n, u) => `${n} ${CC_UNITS[u][1]}`]);
 /* sessions that end keep their days: they stop yesterday instead of vanishing */
 function ccPutRec(list) {
-  const t = todayS(), y = addD(t, -1), old = (S.recov || []).filter((x) => !x.to || x.to >= addD(t, -60)), live = old.filter((x) => !x.to), used = new Set(), out = [];
+  rcMakeRoom(list); const t = todayS(), y = addD(t, -1), mine = (S.recov || []).filter((x) => rcMine(x) && (!x.to || x.to >= addD(t, -400))), old = (S.recov || []).filter((x) => !rcMine(x) && (!x.to || x.to >= addD(t, -60))), live = old.filter((x) => !x.to), used = new Set(), out = [];
   list.forEach((x, n) => { const prev = live.find((o) => o.k === x.k && !used.has(o.id)), done = prev && ccRecDone(prev.id, t); if (prev && JSON.stringify([prev.min, prev.c, prev.r, prev.d, prev.w, prev.note]) === JSON.stringify([x.min, x.c, x.r, x.d, x.w, x.note])) { used.add(prev.id); out.push(prev); return; } out.push(Object.assign({}, x, { id: 'cr' + Date.now().toString(36) + n, from: 'coach', since: done ? addD(t, 1) : t })); });
   const keep = new Set(out.map((x) => x.id)); live.filter((x) => !keep.has(x.id)).forEach((x) => { x.to = ccRecDone(x.id, t) ? t : y; });
-  S.recov = old.filter((x) => !keep.has(x.id) && x.to >= x.since).concat(out);
+  S.recov = old.filter((x) => !keep.has(x.id) && x.to >= x.since).concat(out, mine);
 }
 const ccRecDone = (id, d) => !!(((S.recLog || {})[d] || {})[id]);
-const ccRecFor = (d) => (S.recov || []).filter((x) => ccRec(x.k) && x.d.includes(dow(d)) && d >= x.since && (!x.to || d <= x.to));
+const ccRecFor = (d) => (S.recov || []).filter((x) => ccRec(x.k) && x.d.includes(dow(d)) && d >= x.since && (!x.to || d <= x.to) && !(x.skip || []).includes(d));
 function ccRecTick(id, d, on) { S.recLog = S.recLog || {}; const m = S.recLog[d] = S.recLog[d] || {}; if (on == null ? m[id] : !on) delete m[id]; else m[id] = 1; if (!Object.keys(m).length) delete S.recLog[d]; }
 /* Train: the day's recovery sessions, after the workout */
 function ccRecCards(d) {
   const l = ccRecFor(d); if (!l.length) return ''; const ok = d <= todayS();
   return `<div class="sec"><div class="sechead" style="--c:#00B39A"><span class="sq">${ccSvg('<path d="M12 21s-8-4.7-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.3-8 11-8 11z"/>')}</span><h3 class="disp" data-raw>${esc(LA('Recovery', 'التعافي'))}</h3><span class="cnt num">${l.filter((x) => ccRecDone(x.id, d)).length}/${l.length}</span></div></div>${l.map((x) => { const on = ccRecDone(x.id, d), s = ccSafe(x.k);
-    return `<div class="actcard ccrec ${on ? 'done' : ''}" style="--c:${ccRecCol(x.k)}"><div class="acthead"><i class="ccic" aria-hidden="true">${ccRecIc(x.k)}</i><div data-raw><b>${esc(ccRecN(x.k))}</b><span class="muted num">${esc(ccRecTxt(x))}</span></div>${ok ? `<button class="tick ${on ? 'on' : ''}" data-a="ccrec" data-k="${x.id}" data-d="${d}" aria-label="${esc(LA('Mark done: ', 'تم: ') + ccRecN(x.k))}">${IC.check}</button>` : ''}</div>
-    ${x.note ? `<div class="cocue" data-raw><b>${esc(LA('Coach', 'المدرب'))}</b><span>${esc(x.note)}</span></div>` : ''}${s && !on ? `<p class="ccsafe" data-raw>${esc(s)}</p>` : ''}
-    ${ok && !on ? `<div class="ccgos" data-raw><button class="mini play ccgo" data-a="cctimer" data-k="${x.id}" data-d="${d}">${IC.play}<span>${esc(LA('Start timer', 'ابدأ المؤقت'))}</span></button><button class="mini" data-a="ccend" data-k="${x.id}" aria-label="${esc(LA('Take out of my plan: ', 'أزل من خطتي: ') + ccRecN(x.k))}">✕</button></div>` : ''}</div>`; }).join('')}`;
+    return `<div class="actcard ccrec ${on ? 'done' : ''}" style="--c:${ccRecCol(x.k)}"><div class="acthead"><i class="ccic" aria-hidden="true">${ccRecIc(x.k)}</i><div data-raw><b>${esc(ccRecN(x.k))}</b><span class="muted num">${esc(ccRecTxt(x))}</span>${rcMine(x) ? '' : `<small class="rccoach">${esc(LA('Coach', 'المدرب'))}</small>`}</div>${ok ? `<button class="tick ${on ? 'on' : ''}" data-a="ccrec" data-k="${x.id}" data-d="${d}" aria-label="${esc(LA('Mark done: ', 'تم: ') + ccRecN(x.k))}">${IC.check}</button>` : ''}</div>
+    ${x.note ? `<div class="cocue" data-raw><span>${esc(x.note)}</span></div>` : ''}${s && !on ? `<p class="ccsafe" data-raw>${esc(s)}</p>` : ''}
+    ${on ? '' : `<div class="ccgos" data-raw>${ok ? `<button class="mini play ccgo" data-a="cctimer" data-k="${x.id}" data-d="${d}">${IC.play}<span>${esc(LA('Start timer', 'ابدأ المؤقت'))}</span></button>` : ''}${rcMine(x) ? `<button class="mini" data-a="rcedit" data-k="${x.id}" data-d="${d}" aria-label="${esc(LA('Edit ', 'عدّل ') + ccRecN(x.k))}">${IC.pen}</button>` : ''}<button class="mini" data-a="rcout" data-k="${x.id}" data-d="${d}" aria-label="${esc(LA('Remove ', 'أزل ') + ccRecN(x.k))}">✕</button></div>`}</div>`; }).join('')}`;
 }
 function ccTimer(id, d) {
   const x = (S.recov || []).find((q) => q.id === id); if (!x) return; const c = ccRecCol(x.k), ph = []; if (ccRec(x.k).r) for (let i = 0; i < x.r; i++) ph.push({ l: LA('Hot', 'ساخن'), s: x.min * 60, c: CC_GRP.heat[2] }, { l: LA('Cold', 'بارد'), s: 60, c: CC_GRP.cold[2] }); else ph.push({ l: ccMin(x.min), s: x.min * 60, c });
@@ -224,7 +224,7 @@ function ccDayPlan(d) {
 
 /* ---------- My coach: what else is in the plan ---------- */
 function ccMineCard() {
-  const menu = ccMyMenu(), s = new Set((S.supps || []).filter((x) => x.from === 'coach').map((x) => x.k)).size, r = (S.recov || []).filter((x) => !x.to).reduce((a, x) => a + x.d.length, 0), l = [];
+  const menu = ccMyMenu(), s = new Set((S.supps || []).filter((x) => x.from === 'coach').map((x) => x.k)).size, r = (S.recov || []).filter((x) => !x.to && !rcMine(x)).reduce((a, x) => a + x.d.length, 0), l = [];
   if (menu) l.push(['data-a="tab" data-v="food"', '#12B76A', LA('Meals', 'الوجبات'), LA(`${menu.length} planned`, `${menu.length} مخططة`)]);
   if (s) l.push(['data-a="tab" data-v="supps"', 'var(--cardio)', LA('Supplements', 'المكمّلات'), String(s)]);
   if (r) l.push(['data-a="tab" data-v="train"', '#00B39A', LA('Recovery', 'التعافي'), LA(`${r} a week`, `${r} أسبوعيًا`)]);
@@ -234,7 +234,8 @@ function ccMineCard() {
 function ccShare(sh, days) {
   const t = todayS(), cnt = (l, due, done) => { const q = l.filter((d) => due(d) && (d < t || done(d))); return { done: q.filter(done).length, of: q.length }; };
   return { care: 1, sup: sh.supps ? (S.supps || []).slice(0, 30).map((s) => Object.assign({ n: s.n, d: s.d || '', s: s.slot || '', k: s.k || '', c: s.from === 'coach' ? 1 : 0 }, cnt(days, (d) => suppOn(s, d), (d) => sTaken(s.id, d)))) : null,
-    rcv: sh.recov ? (S.recov || []).filter((x) => ccRec(x.k)).map((x) => Object.assign({ k: x.k, on: x.to ? 0 : 1 }, cnt(days, (d) => ccRecFor(d).includes(x), (d) => ccRecDone(x.id, d)))).filter((x) => x.on || x.of) : null };
+    /* one line for each kind, the coach's and the client's own apart */
+    rcv: sh.recov ? Object.values((S.recov || []).filter((x) => ccRec(x.k)).reduce((m, x) => { const own = rcMine(x) ? 1 : 0, k = x.k + own, n = cnt(days, (d) => ccRecFor(d).includes(x), (d) => ccRecDone(x.id, d)), o = m[k] = m[k] || { k: x.k, own, on: 0, d: [], done: 0, of: 0 }; if (!x.to) { o.on = 1; o.d = [...new Set(o.d.concat(x.d))].sort(); } o.done += n.done; o.of += n.of; return m; }, {})).filter((x) => x.on || x.of) : null };
 }
 
 document.addEventListener('click', (ev) => {
@@ -242,7 +243,6 @@ document.addEventListener('click', (ev) => {
   if (a === 'ccpick' && UI.ccp) { const p = UI.ccp, f = el.dataset.f, pn = document.getElementById('panel'), y = pn.scrollTop; if (f === 'sh') p.sh = p.sh ? 0 : 1; else p[f][+v] = p[f][+v] ? 0 : 1; const open = [...pn.querySelectorAll('details')].map((q) => q.open); cmPlanSheet(); pn.querySelectorAll('details').forEach((q, i) => { q.open = !!open[i]; }); pn.scrollTop = y; }
   else if (a === 'ccrec') { ccRecTick(k, d); save(); rerender(); }
   else if (a === 'cctimer') ccTimer(k, d);
-  else if (a === 'ccend') { const x = (S.recov || []).find((q) => q.id === k); if (!x) return; const was = clone(S.recov); x.to = addD(todayS(), -1); S.recov = S.recov.filter((q) => !q.to || q.to >= q.since); save(); rerender(); toast(LA(`${ccRecN(x.k)} taken out of your plan`, `أُزيلت من خطتك: ${ccRecN(x.k)}`), () => { S.recov = was; }); }
   else if (a === 'ccopt') { const x = (ccMyMenu() || [])[+k]; if (x) { x.pick = +v; save(); rerender(); } }
   else if (a === 'ccmeal') { const i = +v, was = clone((S.food || {})[d] || []); ccLogMeal(d, i); rerender(); toast(LA('Logged', 'سُجلت'), () => { S.food[d] = was; }); }
 });
