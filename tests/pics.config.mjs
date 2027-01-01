@@ -1,0 +1,2 @@
+import { defineConfig, devices } from '@playwright/test';
+export default defineConfig({ testDir: './pics-src', timeout: 120_000, reporter: [['list']], use: { ...devices['iPhone 14'], baseURL: 'http://localhost:8790', browserName: 'webkit', viewport: { width: 393, height: 740 }, deviceScaleFactor: 2, serviceWorkers: 'block' }, webServer: { command: 'node dev-server.mjs 8790', url: 'http://localhost:8790/index.html', timeout: 30_000 } });
