@@ -72,3 +72,23 @@ test('in Arabic the names, the filters and the search are Arabic', async ({ page
   for (const t of await page.locator('#panel .cxscroll button').allTextContents()) expect(t).toMatch(/[\u0600-\u06FF]/);
   noErrors(page);
 });
+
+// A phone app can be older than the website: a plan, a swap or a log from there may hold a move it doesn't have
+test('a move this copy does not know yet keeps its place, and every screen still opens', async ({ page }) => {
+  await openApp(page);
+  const d = await liftingDay(page);
+  const sets = await page.evaluate((d) => {
+    const C = { tpls: clone(T), mob: {}, wu: {}, rot: {} };
+    for (const t of Object.values(C.tpls)) { if (t.blocks && t.blocks.length) t.blocks.at(-1).i[0][0] = 'zzNewMove'; if (t.core && t.core.length) t.core[0][0] = 'zzNewCore'; }
+    S.custom = C; S.swapsAll.bbRow = 'zzNewSwap'; S.logs[d] = { s9: { ex: 'zzNewMove', sets: [{ w: '60', r: '5', d: 1 }] } }; save();
+    return JSON.stringify(S.logs[d]);
+  }, d);
+  await page.reload(); await page.waitForFunction(() => typeof newerMoves === 'function' && UI.tab);
+  for (const tab of ['train', 'plan', 'home', 'build', 'progress', 'goals', 'more']) {
+    const t = await page.evaluate(({ tab, d }) => { S.prefs.fold = false; UI.date = d; UI.tab = tab; rerender(); return document.getElementById('view').textContent; }, { tab, d });
+    expect(t.length, tab).toBeGreaterThan(20); expect(t, tab).not.toContain('zzNew'); if (tab === 'train') expect(t).toContain('A newer exercise');
+  }
+  // what came from the other device is still there to go back, and the library doesn't offer it
+  expect(await page.evaluate((d) => [JSON.stringify(S.logs[d]), JSON.stringify(S.custom).includes('zzNewMove'), libFind('newer', 'all', '').filter((id) => /^zz/.test(id)).length], d)).toEqual([sets, true, 0]);
+  noErrors(page);
+});
