@@ -28,7 +28,7 @@ async function cvApi(method, L, qs, body) {
 
 /* ---------- shrinking on the phone ---------- */
 const cvType = () => (typeof MediaRecorder === 'undefined' ? '' : ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find((t) => MediaRecorder.isTypeSupported(t)) || '');
-const cvWait = (el, ok, ms) => new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('slow')), ms || 15000); el.addEventListener(ok, () => { clearTimeout(t); res(); }, { once: true }); el.addEventListener('error', () => { clearTimeout(t); rej(new Error('read')); }, { once: true }); });
+const cvWait = (el, ok, ms) => new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('slow')), ms || 120000); el.addEventListener(ok, () => { clearTimeout(t); res(); }, { once: true }); el.addEventListener('error', () => { clearTimeout(t); rej(new Error('read')); }, { once: true }); });
 async function cvShrink(file, step, stop) {
   const type = cvType(); if (!type || !HTMLCanvasElement.prototype.captureStream) throw new Error('phone');
   const v = document.createElement('video'), url = URL.createObjectURL(file); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
