@@ -673,6 +673,9 @@ html[dir="rtl"] .backlink svg{transform:scaleX(-1)}
 /* the day and its session share a line, and take two where they don't fit; without rings each has its own */
 .hg-rtx{display:flex;flex-flow:row wrap;justify-content:center;align-items:baseline;gap:1px 8px;min-width:0;max-width:100%}.hg-rtx b{font-size:17px;line-height:1.3;font-weight:800;color:#fff}.hg-rtx span{font-size:14px;line-height:1.35;color:#C9CCF2}
 .hg-rtx em{flex-basis:100%;font-style:normal;font-size:14px;font-weight:700;color:#A9BBFF}.hg-rtx:first-child{flex-direction:column;align-items:center}.hg-rtx:first-child em{flex-basis:auto}
+/* folded: the score in the middle, the day's name on one side and its session on the other */
+.hg-ready.slim{display:grid;grid-template-columns:1fr 54px 1fr;gap:0 10px;padding-block:9px}.hg-ready.slim[aria-expanded]{padding-bottom:16px}.slim .hg-gauge{width:54px}
+.slim b{grid-area:1/1;font-size:15.5px;line-height:1.25;font-weight:800;color:#fff;text-wrap:balance}.hg-rs{grid-area:1/3;display:grid;gap:1px;font-size:14px;line-height:1.25;color:#C9CCF2;text-wrap:balance}.hg-rs em{font-style:normal;font-weight:700;color:#A9BBFF}
 .hg-arc{animation:hgarc 1.1s cubic-bezier(.3,0,.2,1) .2s both}@keyframes hgarc{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}
 .hg-more{animation:infade .25s ease both}.hg-more .hg-link{margin-bottom:-6px}
 .hg-why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px;background:#23265C;border-radius:18px;padding:9px 0;text-align:center}
