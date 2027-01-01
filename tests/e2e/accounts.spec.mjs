@@ -135,9 +135,41 @@ test('a passkey made while signed in signs in to the account on a new phone, and
   // delete the account: the passkey stops working
   await page.evaluate(() => acctSheet('del')); await page.fill('#adelpw', pw);
   await Promise.all([page.waitForEvent('load', { timeout: 30_000 }), page.click('[data-a="acctdel"]')]);
-  await page.evaluate(() => passkeySignIn());
-  await expect(page.locator('#toast')).toContainText('isn’t linked');
+  await page.evaluate(() => { ACCT_ON = true; });
+  await page.click('#onb [data-a="pksignin"]');
+  await expect(page.locator('#onb #acctmsg')).toContainText('IRON no longer knows that passkey');
+  await expect(page.locator('#onb #ainuser')).toBeVisible(); // the way in with a password is right there
   expect(await page.evaluate(() => !!acct())).toBe(false);
+});
+
+test('a passkey IRON no longer knows says so, the password brings the training back, and a new passkey takes its place', async ({ page, request }) => {
+  test.setTimeout(150_000);
+  const cdp = await page.context().newCDPSession(page); await cdp.send('WebAuthn.enable');
+  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+  const onPhone = async () => (await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials.map((c) => c.credentialId);
+  const { user, pw } = await account(page, request, '2026-12-03');
+  const signOut = async () => { await page.evaluate(() => acctSheet('out')); await Promise.all([page.waitForEvent('load', { timeout: 60_000 }), page.click('[data-a="acctout"]')]); };
+  // the phone makes a passkey, but IRON never gets to save it
+  await page.route('**/api/passkey?step=reg-verify', (r) => r.fulfill({ status: 400, json: { error: 'verify' } }));
+  await page.click('[data-a="pkreg"]');
+  await expect(page.locator('#toast')).toContainText('wasn’t saved'); expect(await onPhone()).toHaveLength(1);
+  expect(await page.evaluate(() => !!S.sync.pk)).toBe(false);
+  await page.unroute('**/api/passkey?step=reg-verify');
+  const dead = (await onPhone())[0];
+  // signing in with it says what happened, in the form that has the other way in
+  await signOut(); await page.click('#onb [data-a="acctsignin"]'); await page.click('#onb .auth-card [data-a="pksignin"]');
+  await expect(page.locator('#onb #acctmsg')).toContainText('sign in with your password');
+  await page.fill('#ainuser', user); await page.fill('#ainpw', pw);
+  await Promise.all([page.waitForEvent('load', { timeout: 40_000 }), page.click('[data-a="acctin"]')]);
+  await expect.poll(() => page.evaluate(() => typeof S !== 'undefined' && !!S.logs['2026-12-03'] && acct() && acct().username)).toBe(user);
+  // adding one again replaces the dead one on the phone, so there is nothing to choose between
+  await page.evaluate(() => acctSheet('me')); await page.click('[data-a="pkreg"]');
+  await expect.poll(() => page.evaluate(() => S.sync.pk && S.sync.pk.u)).toBe(user);
+  const now = await onPhone(); expect(now).toHaveLength(1); expect(now[0]).not.toBe(dead);
+  await page.evaluate(() => acctSheet('me')); await expect(page.locator('#panel')).toContainText('Passkey added');
+  await signOut();
+  await Promise.all([page.waitForEvent('load', { timeout: 40_000 }), page.click('#onb [data-a="pksignin"]')]);
+  await expect.poll(() => page.evaluate(() => typeof S !== 'undefined' && !!S.logs['2026-12-03'] && acct() && acct().username)).toBe(user);
 });
 
 async function account(page, request, log) {
